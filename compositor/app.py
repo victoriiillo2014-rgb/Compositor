@@ -124,9 +124,12 @@ class App(tk.Tk):
                 self.component_ids=[f"component_{i+1}" for i in range(len(self.components))]
             raw_notes=data.get("component_instructions",{})
             self.component_instructions=raw_notes if isinstance(raw_notes,dict) else {}
-            self.saved_layout=data.get("saved_layout")
-            self._saved_instructions=data.get("instructions","")
-            self._saved_style=data.get("style","Automático")
+            raw_layout=data.get("saved_layout")
+            self.saved_layout=raw_layout if isinstance(raw_layout,dict) else None
+            raw_instructions=data.get("instructions","")
+            self._saved_instructions=raw_instructions if isinstance(raw_instructions,str) else ""
+            raw_style=data.get("style","Automático")
+            self._saved_style=raw_style if isinstance(raw_style,str) else "Automático"
         except (OSError,ValueError,TypeError):
             pass
 
@@ -293,10 +296,14 @@ class App(tk.Tk):
                         "Conserva proporciones anatómicas, perspectiva, iluminación, sombras y escala coherentes. No inventes personas ni objetos.")
                 (phase/"mensaje.txt").write_text(prompt,encoding="utf-8")
                 phases.append((phase,prompt))
-            self._copy_phase_to_clipboard(phases[0][0],phases[0][1])
+            clipboard_notice="La primera parte y su mensaje se han copiado al portapapeles."
+            try:
+                self._copy_phase_to_clipboard(phases[0][0],phases[0][1])
+            except Exception as clipboard_error:
+                clipboard_notice=f"No se pudo copiar automáticamente al portapapeles ({clipboard_error}). Puedes adjuntar las imágenes desde la carpeta."
             self.status.configure(text=f"Paquete preparado: {package}")
             messagebox.showinfo("Composición preparada",
-                f"Paquete guardado en:\n{package}\n\nPartes: {len(phases)}. La primera parte se ha copiado al portapapeles. "
+                f"Paquete guardado en:\n{package}\n\nPartes: {len(phases)}. {clipboard_notice} "
                 "Envía las partes en orden y continúa en la misma conversación. Si las imágenes no aparecen adjuntas, abre la carpeta de la parte y adjúntalas manualmente.",parent=self)
             try: os.startfile(phases[0][0])
             except Exception: pass
