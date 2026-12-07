@@ -1,4 +1,4 @@
-"""Actualizador transaccional de CambiadorChroma (prototipo para pruebas)."""
+"""Actualizador transaccional de Compositor (prototipo para pruebas)."""
 from __future__ import annotations
 import hashlib, json, os, queue, shutil, subprocess, sys, tempfile, threading, time, urllib.request, zipfile
 from datetime import datetime, timezone
@@ -6,16 +6,16 @@ from pathlib import Path, PurePosixPath
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-REPO = "victoriiillo2014-rgb/CambiadorChroma"
+REPO = "victoriiillo2014-rgb/Compositor"
 MANIFEST_URL = f"https://github.com/{REPO}/releases/download/latest/manifest.json"
 UPDATER_VERSION = "0.2.0"
-CONFIG_DIR = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Cambiador" / "Actualizador"
+CONFIG_DIR = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Compositor" / "Actualizador"
 CONFIG_FILE = CONFIG_DIR / "config.json"
 STATE_FILE = CONFIG_DIR / "pending.json"
 RECOVERY_NAME = "Actualizador_Recuperacion"
 MARKER = "actualziacon exitosa.txt"
-APP_EXE_NAME = "Cambiador.exe"
-MODULE_PREFIX = "cambiador/"
+APP_EXE_NAME = "Compositor.exe"
+MODULE_PREFIX = "compositor/"
 
 def sha256(path):
     h = hashlib.sha256()
@@ -58,10 +58,10 @@ def manifest():
 def locate(exe):
     exe = Path(exe).expanduser().resolve()
     if not exe.is_file() or exe.name.casefold() != APP_EXE_NAME.casefold():
-        raise FileNotFoundError("Selecciona Cambiador.exe.")
+        raise FileNotFoundError("Selecciona Compositor.exe.")
     root = exe.parent
-    modules = next((p.resolve() for p in (root/"_internal"/"cambiador", root/"cambiador") if p.is_dir()), None)
-    if modules is None: raise FileNotFoundError("No encuentro la carpeta de módulos cambiador.")
+    modules = next((p.resolve() for p in (root/"_internal"/"compositor", root/"compositor") if p.is_dir()), None)
+    if modules is None: raise FileNotFoundError("No encuentro la carpeta de módulos compositor.")
     return exe, modules, root
 
 def target_path(raw, modules, root):
@@ -109,7 +109,7 @@ def extract_checked(archive, staging, expected):
             if name in found: raise ValueError("ZIP con archivos duplicados.")
             found.add(name)
             if ((info.external_attr>>16)&0o170000)==0o120000: raise ValueError("ZIP con enlace simbólico no permitido.")
-            target_path(name, staging/"cambiador", staging)
+            target_path(name, staging/"compositor", staging)
             out=staging.joinpath(*PurePosixPath(name).parts)
             out.parent.mkdir(parents=True,exist_ok=True)
             with z.open(info) as src, out.open("wb") as dst: shutil.copyfileobj(src,dst)
@@ -167,7 +167,7 @@ def app_update(exe, report, progress):
     app,modules,root=locate(exe)
     recovery_base=CONFIG_DIR/RECOVERY_NAME
     recovery=recovery_base/(datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")+"-"+str(os.getpid()))
-    lock=root/".cambiador_update.lock"
+    lock=root/".compositor_update.lock"
     try: fd=os.open(lock,os.O_CREAT|os.O_EXCL|os.O_WRONLY); os.close(fd)
     except FileExistsError: raise RuntimeError("Ya hay otra actualización en curso.")
     try:
@@ -189,7 +189,7 @@ def app_update(exe, report, progress):
         url=package.get("url"); digest=package.get("sha256"); size=package.get("size")
         if not isinstance(url,str) or not url.startswith("https://") or not isinstance(size,int) or size<=0:
             raise ValueError("Paquete de actualización no válido.")
-        with tempfile.TemporaryDirectory(prefix="cambiador-v2-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="compositor-v2-") as tmp:
             work=Path(tmp); archive=work/"update.zip"
             report("Descargando actualización",3,7,"")
             download_file(url,archive,digest,size,lambda n,t:progress("Descargando",n,t))
@@ -232,7 +232,7 @@ def updater_update(report, progress):
     url=info.get("url"); digest=info.get("sha256"); size=info.get("size")
     if not isinstance(url,str) or not url.startswith("https://") or not isinstance(size,int): raise ValueError("Paquete del actualizador no válido.")
     current=Path(sys.executable).resolve().parent
-    work=Path(tempfile.mkdtemp(prefix="cambiador-updater-new-"))
+    work=Path(tempfile.mkdtemp(prefix="compositor-updater-new-"))
     try:
         archive=work/"updater.zip"
         report("Descargando actualización del actualizador",3,7,"")
@@ -279,7 +279,7 @@ def updater_update(report, progress):
 
 class Updater:
     def __init__(self,root):
-        self.root=root; self.q=queue.Queue(); root.title("Actualizador de Cambiador")
+        self.root=root; self.q=queue.Queue(); root.title("Actualizador de Compositor")
         root.geometry("690x500"); root.minsize(650,470); root.resizable(False,False)
         try: saved=json.loads(CONFIG_FILE.read_text(encoding="utf-8")); initial=saved.get("exe_path","")
         except Exception: initial=""
@@ -287,9 +287,9 @@ class Updater:
         ttk.Label(root,text="Actualizador de Cambiador",font=("Segoe UI",17,"bold")).pack(anchor="w",padx=24,pady=(20,5))
         ttk.Label(root,text="Elige qué componente actualizar. Los datos personales y Modelos quedan excluidos.").pack(anchor="w",padx=24,pady=(0,12))
         ttk.Separator(root).pack(fill="x",padx=24,pady=8)
-        ttk.Radiobutton(root,text="Actualizar solo Cambiador",variable=self.mode,value="app").pack(anchor="w",padx=28,pady=4)
+        ttk.Radiobutton(root,text="Actualizar solo Compositor",variable=self.mode,value="app").pack(anchor="w",padx=28,pady=4)
         ttk.Radiobutton(root,text="Actualizar solo Actualizador",variable=self.mode,value="updater").pack(anchor="w",padx=28,pady=4)
-        ttk.Label(root,text="Ubicación de Cambiador.exe:").pack(anchor="w",padx=24,pady=(14,3))
+        ttk.Label(root,text="Ubicación de Compositor.exe:").pack(anchor="w",padx=24,pady=(14,3))
         row=ttk.Frame(root); row.pack(fill="x",padx=24)
         ttk.Entry(row,textvariable=self.exe).pack(side="left",fill="x",expand=True)
         ttk.Button(row,text="Buscar…",command=self.browse).pack(side="left",padx=(8,0))
@@ -323,7 +323,7 @@ class Updater:
             return False
         except Exception: return False
     def browse(self):
-        p=filedialog.askopenfilename(title="Selecciona Cambiador.exe",filetypes=[("Cambiador","Cambiador.exe"),("Ejecutables","*.exe")])
+        p=filedialog.askopenfilename(title="Selecciona Compositor.exe",filetypes=[("Compositor","Compositor.exe"),("Ejecutables","*.exe")])
         if p:
             self.exe.set(p)
             CONFIG_DIR.mkdir(parents=True,exist_ok=True); write_json_atomic(CONFIG_FILE,{"exe_path":p})
@@ -388,7 +388,7 @@ class Updater:
                 elif kind=="done":
                     self.runbtn.config(state="normal"); self.stage.set(item[1])
                     if item[1].startswith("ALREADY:"):
-                        messagebox.showinfo("Actualizador",f"Cambiador ya está actualizado ({item[1].split(':',1)[1]}). Los archivos están verificados.")
+                        messagebox.showinfo("Actualizador",f"Compositor ya está actualizado ({item[1].split(':',1)[1]}). Los archivos están verificados.")
                     elif item[1]=="OK":
                         if messagebox.askyesno("Actualización exitosa","Actualización exitosa. ¿Deseas ejecutarlo ahora?"):
                             self.root.destroy()
