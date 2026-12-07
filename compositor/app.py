@@ -817,7 +817,9 @@ class CompositionWindow(tk.Toplevel):
                     self.canvas.create_image(x+ww/2,y+hh/2,image=photo,tags=("placed",item["id"]))
                 except Exception: pass
             self.canvas.create_rectangle(x,y,x+ww,y+hh,outline="#ff8a65",width=2,tags=("placed",item["id"]))
-            self.canvas.create_rectangle(x+ww-9,y+hh-9,x+ww+2,y+hh+2,fill="#ff8a65",outline="#ffffff",width=1,tags=("resize",item["id"]))
+            for corner,hx,hy in (("nw",x,y),("ne",x+ww,y),("sw",x,y+hh),("se",x+ww,y+hh)):
+                self.canvas.create_rectangle(hx-5,hy-5,hx+5,hy+5,fill="#ff8a65",outline="#ffffff",
+                    width=1,tags=("resize",f"resize_{corner}",item["id"]))
             self.canvas.create_rectangle(x,y-22,x+max(ww,80),y,fill="#102b40",outline="",tags=("placed",item["id"]))
             self.canvas.create_text(x+5,y-11,text=item["label"],anchor="w",fill="white",font=("Segoe UI",9,"bold"),tags=("placed",item["id"]))
         self.occupied={item["id"]:item for item in self.placed}
@@ -883,9 +885,11 @@ class CompositionWindow(tk.Toplevel):
         resize_id=next((t for t in tags if t.startswith(("person_","component_"))),None) if "resize" in tags else None
         if resize_id:
             item=next((z for z in self.placed if z["id"]==resize_id),None)
+            corner=next((t.split("_",1)[1] for t in tags if t.startswith("resize_")), "se")
             if item:
                 self._snapshot()
-                self.drag={"mode":"resize","item":item,"sx":event.x,"sy":event.y,"ow":item["w"],"oh":item["h"]}
+                self.drag={"mode":"resize","item":item,"corner":corner,"sx":event.x,"sy":event.y,
+                           "ox":item["x"],"oy":item["y"],"ow":item["w"],"oh":item["h"]}
             return
         pid=next((t for t in tags if t.startswith(("person_","component_"))),None)
         if pid:
@@ -906,11 +910,15 @@ class CompositionWindow(tk.Toplevel):
             item=self.drag["item"]
             scale,w,h,left,top=self._view_geometry()
             cw=w/self.cols.get(); ch=h/self.rows.get()
-            nw=max(1,self.drag["ow"]+round((event.x-self.drag["sx"])/cw))
-            nh=max(1,self.drag["oh"]+round((event.y-self.drag["sy"])/ch))
-            trial={**item,"w":nw,"h":nh}
+            dx=round((event.x-self.drag["sx"])/cw); dy=round((event.y-self.drag["sy"])/ch)
+            corner=self.drag.get("corner","se")
+            nx=self.drag["ox"]+(dx if "w" in corner else 0)
+            ny=self.drag["oy"]+(dy if "n" in corner else 0)
+            nw=max(1,self.drag["ow"]-(dx if "w" in corner else 0)+(dx if "e" in corner else 0))
+            nh=max(1,self.drag["oh"]-(dy if "n" in corner else 0)+(dy if "s" in corner else 0))
+            trial={**item,"x":nx,"y":ny,"w":nw,"h":nh}
             if self._free(trial,ignore=item["id"]):
-                item["w"],item["h"]=nw,nh
+                item["x"],item["y"],item["w"],item["h"]=nx,ny,nw,nh
                 self.redraw()
             return
         item=self.drag["item"]
