@@ -151,6 +151,7 @@ class App(tk.Tk):
         ttk.Label(lower,text="Instrucciones adicionales:").pack(anchor="w")
         self.instructions=tk.Text(lower,height=3,wrap="word"); self.instructions.pack(fill="x")
         row=ttk.Frame(lower); row.pack(fill="x",pady=5)
+        ttk.Button(row,text="Borrar proyecto",command=self.clear_project).pack(side="left",padx=(0,8))
         ttk.Label(row,text="Estilo artístico:").pack(side="left")
         self.style=ttk.Combobox(row,state="readonly",values=["Automático","Fotográfico","Cinematográfico","Ilustración","Anime","Pintura","3D"]); self.style.current(0); self.style.pack(side="left",padx=6)
         self.delete_comp_button=ttk.Button(row,text="Borrar composición",command=self.delete_composition)
@@ -248,6 +249,43 @@ class App(tk.Tk):
         except Exception as exc:
             if hasattr(self,"status"): self.status.configure(text=f"No se pudo guardar el proyecto: {exc}")
             return False
+
+    def clear_project(self):
+        if not messagebox.askyesno(
+            "Borrar proyecto",
+            "¿Quieres borrar el proyecto actual y empezar uno nuevo?\\n\\n"
+            "Se quitarán el fondo, las fotos de personas, los componentes, las instrucciones "
+            "y la composición guardada. Los paquetes de generación anteriores no se borrarán.",
+            parent=self
+        ):
+            return
+        self.people=[{"identity":None,"pose":None,"instruction":""} for _ in range(4)]
+        self.background=None
+        self.components=[]
+        self.component_ids=[]
+        self.component_instructions={}
+        self.component_names={}
+        self.selected_component_index=None
+        self.saved_layout=None
+        self._saved_instructions=""
+        self._saved_style="Automático"
+        self.grid_resolution="1920 × 1080"
+        self.grid_divisor=3
+        for var in self.person_instruction_vars:
+            var.set("")
+        self.instructions.delete("1.0","end")
+        self.style.set("Automático")
+        self.grid_resolution_var.set(self.grid_resolution)
+        self.grid_divisor_var.set(str(self.grid_divisor))
+        self.grid_result_label.configure(text=self._grid_description())
+        self._refresh_background_thumbnail()
+        for i in range(4):
+            self._refresh_person_thumbnails(i)
+        self._refresh_pieces()
+        self.compose_button.configure(text="Composición",command=self.open_composition)
+        self.delete_comp_button.pack_forget()
+        self._persist_state()
+        self.status.configure(text="Proyecto borrado. Ya puedes empezar una composición nueva.")
 
     def delete_composition(self):
         if not self.saved_layout: return
