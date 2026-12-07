@@ -475,7 +475,7 @@ class App(tk.Tk):
                 refs.append((f"componente_{i}.png",path,f"COMPONENTE {i} · {component_name}",self.component_instructions.get(path,"")))
             # Primera parte: hasta 9 referencias; las siguientes, hasta 8 referencias nuevas
             # para continuar en la misma conversación desde el resultado anterior.
-            phase_groups=[refs[:9]]+[refs[start:start+8] for start in range(9,len(refs),8)]
+            phase_groups=[refs[start:start+9] for start in range(0,len(refs),9)]
             phase_count=len(phase_groups)
             if phase_count>1:
                 accepted=messagebox.askokcancel("Generación por partes",
@@ -494,7 +494,7 @@ class App(tk.Tk):
             grid_cols,grid_rows=self._grid_dimensions()
             layout=self.saved_layout or {"rows":grid_rows,"cols":grid_cols,"pieces":[]}
             rows=max(1,int(layout.get("rows",18))); cols=max(1,int(layout.get("cols",32)))
-            active_labels={f"person_{i+1}":f"PERSONA {i+1}" for i,p in enumerate(self.people) if p.get("pose")}
+            active_labels={f"person_{i+1}":f"PERSONA {i+1}" for i,p in enumerate(self.people) if p.get("identity") or p.get("pose")}
             active_labels.update({piece_id:self.component_names.get(piece_id,f"COMPONENTE {i+1}") for i,piece_id in enumerate(self.component_ids)})
             placements=[]
             for item in layout.get("pieces",[]):
@@ -528,7 +528,8 @@ class App(tk.Tk):
                     intro=("PARTE 1 — COMPOSICIÓN INICIAL. Utiliza la fotografía FONDO / AMBIENTACIÓN como imagen base "
                            "del escenario y compón en ella las personas y componentes solicitados. Aplica las modificaciones "
                            "del fondo que indique el usuario, pero conserva todo lo que no haya pedido cambiar. Esta primera "
-                           "parte establece el encuadre, el escenario y la composición inicial.")
+                           "parte establece el encuadre, el escenario y la composición inicial. Respeta con especial precisión "
+                           "la ubicación asignada a cada elemento en la distribución del lienzo.")
                 else:
                     intro=("FASE DE INTEGRACIÓN — CONTINUACIÓN OBLIGATORIA. Utiliza como BASE la última imagen resultante "
                            "de esta misma conversación, que contiene el fondo ya preparado. NO vuelvas a generar, "
@@ -538,10 +539,7 @@ class App(tk.Tk):
                 reference_list="\n".join(
                     f"{i}. {label} — archivo {name}"+(f"\n   INSTRUCCIÓN ESPECÍFICA: {note}" if note else "")
                     for i,(name,label,note) in enumerate(mapping,1))
-                role_rules=("\n\nFUNCIONES DE LAS REFERENCIAS: IDENTIDAD determina exclusivamente los rasgos "
-                    "reconocibles de cada persona. POSE determina exclusivamente postura, orientación corporal, escala "
-                    "y colocación. Nunca intercambies identidades ni copies la identidad de una pose. "
-                    "Cada componente es independiente: reproduce el elemento de su propia referencia.")
+                role_rules=("\n\nFUNCIONES DE LAS REFERENCIAS: IDENTIDAD define los rasgos reconocibles de cada persona y tiene prioridad absoluta para rostro, cabello, cuerpo, ropa, calzado y accesorios. La referencia de POSE, si existe, es solo orientativa: consérvala únicamente cuando encaje de forma natural con el escenario, la acción solicitada y la ubicación exacta asignada a esa persona. Si resulta incompatible, adapta libremente postura, articulaciones, orientación, distribución del peso y posición de brazos y piernas para integrarla de forma anatómicamente creíble. Respeta siempre el lugar solicitado; no cambies a la persona de ubicación para acomodar una pose. Si no hay referencia de pose, crea una postura natural apropiada al escenario y a la ubicación indicada. Nunca copies la identidad de una pose ni intercambies identidades. Cada componente es independiente: reproduce el elemento de su propia referencia.\n\nINTEGRACIÓN NATURAL CON EL ESCENARIO Y EL MOBILIARIO: integra a cada persona orgánicamente con sillas, sofás, mesas, camas, vehículos y arquitectura. Adapta ángulos articulares, apoyos, peso corporal, mirada y colocación de extremidades para sentarse, apoyarse o interactuar de forma realista. Añade sombras de contacto, compresión natural de cojines y tejidos, oclusiones correctas detrás de mesas y reposabrazos, iluminación ambiental y profundidad de campo coherentes. Conserva la identidad y apariencia de cada persona.")
                 grid_rules=("\n\n"+grid_text+"\nEl origen de coordenadas está en la esquina superior izquierda. "
                     "Respeta exactamente el rectángulo de celdas, centro, anchura, altura, giro y posición indicados "
                     "para cada pieza. No desplaces las piezas para hacerlas caber: pueden sobresalir del lienzo y el "
@@ -707,7 +705,7 @@ class CompositionWindow(tk.Frame):
         self.occupied={}
         self.zoom=1.0; self.pan_x=0.0; self.pan_y=0.0
         self.fit=1.0; self.base_left=0; self.base_top=0
-        self.drag=None; self._photos={}; self._thumbs=[]
+        self.drag=None; self.selected_id=None; self._photos={}; self._thumbs=[]
         self.background_image=None; self.background_photo=None
         self.history=[]; self.redo_stack=[]
         controls=ttk.Frame(self,padding=7); controls.grid(row=0,column=0,sticky="ew")
@@ -716,6 +714,7 @@ class CompositionWindow(tk.Frame):
         ttk.Button(controls,text="−",width=3,command=lambda:self.zoom_at(-1)).pack(side="left",padx=(12,2))
         ttk.Button(controls,text="+",width=3,command=lambda:self.zoom_at(1)).pack(side="left",padx=2)
         ttk.Button(controls,text="Ajustar vista",command=self.fit_view).pack(side="left",padx=3)
+        ttk.Button(controls,text="Eliminar de la foto",command=self.remove_selected).pack(side="left",padx=8)
         ttk.Label(controls,text=f"Cuadrícula: {self.cols.get()} × {self.rows.get()} celdas",font=("Segoe UI",9,"bold")).pack(side="left",padx=(16,4))
         ttk.Label(controls,text="Ruleta: zoom · Arrastra el lienzo: mover · Arrastra una pieza: colocar/mover",foreground="#536273").pack(side="right",padx=10)
         body=ttk.Frame(self); body.grid(row=1,column=0,sticky="nsew")
@@ -724,7 +723,7 @@ class CompositionWindow(tk.Frame):
         self.canvas.grid(row=0,column=0,sticky="nsew")
         panel=ttk.Frame(body,padding=7,width=245); panel.grid(row=0,column=1,sticky="ns"); panel.grid_propagate(False)
         ttk.Label(panel,text="PIEZAS DISPONIBLES",font=("Segoe UI",10,"bold")).pack(anchor="w",pady=(0,4))
-        ttk.Label(panel,text="Arrastra la pose o el componente al escenario",wraplength=220,foreground="#64748b").pack(anchor="w",pady=(0,8))
+        ttk.Label(panel,text="Arrastra la persona (su identidad o pose) o el componente al escenario",wraplength=220,foreground="#64748b").pack(anchor="w",pady=(0,8))
         self.piece_canvas=tk.Canvas(panel,highlightthickness=0,width=225)
         scroll=ttk.Scrollbar(panel,orient="vertical",command=self.piece_canvas.yview)
         self.piece_canvas.configure(yscrollcommand=scroll.set)
@@ -790,8 +789,9 @@ class CompositionWindow(tk.Frame):
     def _pieces(self):
         result=[]
         for i,p in enumerate(self.app.people):
-            if p.get("pose"):
-                result.append({"id":f"person_{i+1}","label":f"PERSONA {i+1}","kind":"person","path":p["pose"],"identity":p.get("identity")})
+            if p.get("identity") or p.get("pose"):
+                source=p.get("pose") or p.get("identity")
+                result.append({"id":f"person_{i+1}","label":f"PERSONA {i+1}","kind":"person","path":source,"identity":p.get("identity"),"pose":p.get("pose")})
         for i,path in enumerate(self.app.components):
             piece_id=self.app.component_ids[i] if i<len(self.app.component_ids) else f"component_{i+1}"
             name=self.app.component_names.get(piece_id,f"COMPONENTE {i+1}")
@@ -812,16 +812,18 @@ class CompositionWindow(tk.Frame):
             card.pack(fill="x",pady=4)
             if p["kind"]=="person":
                 refs=ttk.Frame(card); refs.pack(fill="x")
-                for path,caption,draggable in ((p.get("identity"),"IDENTIDAD",False),(p["path"],"POSE · ARRASTRA",True)):
+                entries=[]
+                if p.get("identity"):
+                    entries.append((p["identity"],"IDENTIDAD",not p.get("pose")))
+                if p.get("pose"):
+                    entries.append((p["pose"],"POSE · ARRASTRA",True))
+                for path,caption,draggable in entries:
                     tile=ttk.Frame(refs); tile.pack(side="left",expand=True,fill="x",padx=2)
                     try:
-                        im=self._open_image(path) if path else None
-                        if im:
-                            im.thumbnail((96,82),Image.Resampling.LANCZOS)
-                            photo=ImageTk.PhotoImage(im); self._thumbs.append(photo)
-                            pic=ttk.Label(tile,image=photo); pic.pack(anchor="center")
-                        else:
-                            ttk.Label(tile,text="Sin foto",width=12,anchor="center").pack(pady=25)
+                        im=self._open_image(path)
+                        im.thumbnail((96,82),Image.Resampling.LANCZOS)
+                        photo=ImageTk.PhotoImage(im); self._thumbs.append(photo)
+                        pic=ttk.Label(tile,image=photo); pic.pack(anchor="center")
                     except Exception:
                         ttk.Label(tile,text="No disponible",width=12,anchor="center").pack(pady=25)
                     cap=ttk.Label(tile,text=caption,font=("Segoe UI",8,"bold"),foreground="#0b7890" if draggable else "#64748b")
@@ -896,7 +898,8 @@ class CompositionWindow(tk.Frame):
                     photo=ImageTk.PhotoImage(im); self._photos[item["id"]]=photo
                     self.canvas.create_image(x+ww/2,y+hh/2,image=photo,tags=("placed",item["id"]))
                 except Exception: pass
-            self.canvas.create_rectangle(x,y,x+ww,y+hh,outline="#ff8a65",width=2,tags=("placed",item["id"]))
+            border="#ff3b30" if self.selected_id==item["id"] else "#e05252"
+            self.canvas.create_rectangle(x,y,x+ww,y+hh,outline=border,width=1,tags=("placed",item["id"]))
             for corner,hx,hy in (("nw",x,y),("ne",x+ww,y),("sw",x,y+hh),("se",x+ww,y+hh)):
                 self.canvas.create_rectangle(hx-5,hy-5,hx+5,hy+5,fill="#ff8a65",outline="#ffffff",
                     width=1,tags=("resize",f"resize_{corner}",item["id"]))
@@ -945,7 +948,12 @@ class CompositionWindow(tk.Frame):
         scale,w,h,left,top=self._view_geometry()
         # Se permite iniciar una pieza dentro o fuera del rectángulo del fondo.
         cellw=w/self.cols.get(); cellh=h/self.rows.get()
-        pw=max(2,self.cols.get()//8); ph=max(2,self.rows.get()//5)
+        pw=max(2,self.cols.get()//8)
+        try:
+            source=Image.open(piece["path"]); aspect=max(0.08,source.width/max(1,source.height)); source.close()
+        except Exception:
+            aspect=1.0
+        ph=max(1,round(pw*cellw/(max(0.001,cellh)*aspect)))
         gx=round((x-left)/cellw-pw/2)
         gy=round((y-top)/cellh-ph/2)
         item={"id":piece["id"],"label":piece["label"],"x":gx,"y":gy,"w":pw,"h":ph,"rotation":0}
@@ -975,9 +983,11 @@ class CompositionWindow(tk.Frame):
         if pid:
             item=next((z for z in self.placed if z["id"]==pid),None)
             if item:
+                self.selected_id=pid
                 self._snapshot()
                 self.drag={"mode":"move","item":item,"sx":event.x,"sy":event.y,"ox":item["x"],"oy":item["y"]}
         else:
+            self.selected_id=None
             self.drag={"mode":"pan","sx":event.x,"sy":event.y,"px":self.pan_x,"py":self.pan_y}
 
     def on_motion(self,event):
@@ -1010,6 +1020,19 @@ class CompositionWindow(tk.Frame):
         if self._free(trial,ignore=item["id"]):
             item["x"],item["y"]=nx,ny
             self.redraw()
+
+    def remove_selected(self):
+        if not self.selected_id:
+            messagebox.showinfo("Eliminar de la foto","Selecciona primero una pieza del lienzo.",parent=self)
+            return
+        item=next((p for p in self.placed if p["id"]==self.selected_id),None)
+        if item is None:
+            self.selected_id=None
+            return
+        self._snapshot()
+        self.placed=[p for p in self.placed if p["id"]!=self.selected_id]
+        self.selected_id=None
+        self.redraw()
 
     def on_release(self,event):
         self.drag=None
