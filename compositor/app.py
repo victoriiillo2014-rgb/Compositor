@@ -143,7 +143,7 @@ class CompositionWindow(tk.Toplevel):
         cw=w/max(1,self.cols.get()); ch=h/max(1,self.rows.get())
         for c in range(self.cols.get()+1): self.canvas.create_line(c*cw,0,c*cw,h,fill="#9aa5b1",width=1,tags="grid")
         for r in range(self.rows.get()+1): self.canvas.create_line(0,r*ch,w,r*ch,fill="#9aa5b1",width=1,tags="grid")
-        self.canvas.tag_lower("grid")
+        self.canvas.tag_raise("grid")
         for item in self.placed:
             x,y=item["x"],item["y"]; ww,hh=item["w"],item["h"]
             self.canvas.create_rectangle(x*cw,y*ch,(x+ww)*cw,(y+hh)*ch,fill="#426b91",outline="white",width=2,tags=("piece",item["id"]))
