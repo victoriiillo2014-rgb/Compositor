@@ -6,7 +6,8 @@ from tkinter import ttk, filedialog, messagebox
 from pathlib import Path
 from PIL import Image, ImageOps, ImageTk
 
-APP_VERSION = "0.a - Vic"\nIMAGE_TYPES = (("Imágenes y archivos web", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff *.html *.htm"), ("Todos los archivos", "*.*"))
+APP_VERSION = "0.a - Vic"
+IMAGE_TYPES = (("Imágenes y archivos web", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff *.html *.htm"), ("Todos los archivos", "*.*"))
 
 class App(tk.Tk):
     def __init__(self):
