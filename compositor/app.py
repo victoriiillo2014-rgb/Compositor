@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import os
 import tkinter as tk
-from tkinter import ttk, filedialog, messagebox
+from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageOps, ImageTk
 
@@ -20,9 +20,11 @@ class App(tk.Tk):
             pass
         self.geometry("1480x940")
         self.minsize(1100, 720)
-        self.people = [{"identity": None, "pose": None} for _ in range(4)]
+        self.people = [{"identity": None, "pose": None, "instruction": ""} for _ in range(4)]
         self.background = None
         self.components = []
+        self.component_instructions = {}
+        self.person_instruction_vars = []
         self.saved_layout = None
         self._state_file = self._get_state_file()
         self._saved_instructions = ""
@@ -50,13 +52,20 @@ class App(tk.Tk):
             pose=Path(self.people[i]["pose"]).name if self.people[i].get("pose") else "sin pose"
             if self.people[i].get("identity") or self.people[i].get("pose"):
                 getattr(self,f"person_label_{i}").configure(text=f"Identidad: {ident}\nPose: {pose}")
+            ttk.Label(box,text="Instrucción para esta persona:",font=("Segoe UI",8)).pack(anchor="w",pady=(4,0))
+            instruction_var=tk.StringVar(value=self.people[i].get("instruction",""))
+            self.person_instruction_vars.append(instruction_var)
+            instruction_entry=ttk.Entry(box,textvariable=instruction_var)
+            instruction_entry.pack(fill="x",pady=(1,2))
+            instruction_entry.bind("<FocusOut>",lambda _e:self._persist_state())
         comp=ttk.LabelFrame(self,text="Componentes (objetos, vehículos, animales, mobiliario…)",padding=8)
         comp.grid(row=2,column=0,sticky="nsew",padx=10,pady=5); comp.columnconfigure(0,weight=1); comp.rowconfigure(1,weight=1)
         self.component_list=tk.Listbox(comp,height=4,selectmode="extended"); self.component_list.grid(row=0,column=0,sticky="ew")
-        for component_path in self.components: self.component_list.insert("end",Path(component_path).name)
         actions=ttk.Frame(comp); actions.grid(row=0,column=1,padx=6)
         ttk.Button(actions,text="Añadir",command=self.add_components).pack(fill="x",pady=2)
+        ttk.Button(actions,text="Instrucción",command=self.edit_component_instruction).pack(fill="x",pady=2)
         ttk.Button(actions,text="Quitar seleccionado",command=self.remove_components).pack(fill="x",pady=2)
+        self._refresh_pieces()
         lower=ttk.Frame(self,padding=(10,4)); lower.grid(row=3,column=0,sticky="ew")
         ttk.Label(lower,text="Instrucciones adicionales:").pack(anchor="w")
         self.instructions=tk.Text(lower,height=3,wrap="word"); self.instructions.pack(fill="x")
@@ -103,9 +112,10 @@ class App(tk.Tk):
             if not isinstance(data,dict): return
             people=data.get("people")
             if isinstance(people,list) and len(people)==4:
-                self.people=[{"identity":p.get("identity"),"pose":p.get("pose")} for p in people]
+                self.people=[{"identity":p.get("identity"),"pose":p.get("pose"),"instruction":p.get("instruction","")} for p in people]
             self.background=data.get("background")
             self.components=[p for p in data.get("components",[]) if isinstance(p,str)]
+            self.component_instructions=data.get("component_instructions",{})
             self.saved_layout=data.get("saved_layout")
             self._saved_instructions=data.get("instructions","")
             self._saved_style=data.get("style","Automático")
@@ -116,8 +126,11 @@ class App(tk.Tk):
         try:
             if hasattr(self,"instructions"): self._saved_instructions=self.instructions.get("1.0","end-1c")
             if hasattr(self,"style"): self._saved_style=self.style.get()
+            for i,var in enumerate(getattr(self,"person_instruction_vars",[])):
+                self.people[i]["instruction"]=var.get().strip()
             data={"people":self.people,"background":self.background,"components":self.components,
-                  "saved_layout":self.saved_layout,"instructions":self._saved_instructions,"style":self._saved_style}
+                  "component_instructions":self.component_instructions,"saved_layout":self.saved_layout,
+                  "instructions":self._saved_instructions,"style":self._saved_style}
             temp=self._state_file.with_suffix(".tmp")
             temp.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding="utf-8")
             temp.replace(self._state_file)
@@ -159,11 +172,34 @@ class App(tk.Tk):
 
     def remove_components(self):
         for index in reversed(self.component_list.curselection()):
-            self.component_list.delete(index); del self.components[index]
+            removed=self.components[index]
+            self.component_instructions.pop(removed,None)
+            del self.components[index]
         self._refresh_pieces()
 
     def _refresh_pieces(self):
+        if hasattr(self,"component_list"):
+            self.component_list.delete(0,"end")
+            for path in self.components:
+                mark="  ✎" if self.component_instructions.get(path) else ""
+                self.component_list.insert("end",Path(path).name+mark)
         self._persist_state()
+
+    def edit_component_instruction(self):
+        selection=self.component_list.curselection()
+        if not selection:
+            messagebox.showinfo("Instrucción","Selecciona primero un componente.",parent=self)
+            return
+        index=selection[0]
+        path=self.components[index]
+        current=self.component_instructions.get(path,"")
+        value=simpledialog.askstring("Instrucción del componente",
+            f"Instrucción específica para COMPONENTE {index+1} ({Path(path).name}):",
+            initialvalue=current,parent=self)
+        if value is None: return
+        if value.strip(): self.component_instructions[path]=value.strip()
+        else: self.component_instructions.pop(path,None)
+        self._refresh_pieces()
 
     def open_composition(self):
         if not self.background:
@@ -179,12 +215,13 @@ class App(tk.Tk):
             if not messagebox.askyesno("Composición sin guardar","Todavía no has guardado la distribución del lienzo. ¿Quieres generar igualmente usando las referencias y la cuadrícula completa?",parent=self):
                 return
         try:
-            refs=[("fondo_escena.png",self.background,"FONDO / AMBIENTACIÓN")]
+            refs=[("fondo_escena.png",self.background,"FONDO / AMBIENTACIÓN","")]
             for i,p in enumerate(self.people,1):
-                if p.get("identity"): refs.append((f"persona_{i}_identidad.png",p["identity"],f"PERSONA {i} · IDENTIDAD"))
-                if p.get("pose"): refs.append((f"persona_{i}_pose.png",p["pose"],f"PERSONA {i} · POSE"))
+                person_note=p.get("instruction","").strip()
+                if p.get("identity"): refs.append((f"persona_{i}_identidad.png",p["identity"],f"PERSONA {i} · IDENTIDAD",person_note))
+                if p.get("pose"): refs.append((f"persona_{i}_pose.png",p["pose"],f"PERSONA {i} · POSE",person_note))
             for i,path in enumerate(self.components,1):
-                refs.append((f"componente_{i}.png",path,f"COMPONENTE {i}"))
+                refs.append((f"componente_{i}.png",path,f"COMPONENTE {i}",self.component_instructions.get(path,"")))
             phase_count=(len(refs)+8)//9
             if phase_count>1:
                 accepted=messagebox.askokcancel("Generación por partes",
@@ -217,10 +254,10 @@ class App(tk.Tk):
                 group=refs[start:start+9]
                 phase=package/f"Parte_{phase_index:02d}"; phase.mkdir()
                 mapping=[]
-                for filename,path,label in group:
+                for filename,path,label,note in group:
                     image=self._load_reference(path)
                     image.save(phase/filename,format="PNG",optimize=True)
-                    mapping.append((filename,label))
+                    mapping.append((filename,label,note))
                 if phase_index==1:
                     intro=("Crea una composición visual completa y coherente. La referencia de fondo define el escenario. "
                            "Las fotos de IDENTIDAD sirven exclusivamente para conservar la identidad de cada persona; "
@@ -230,7 +267,9 @@ class App(tk.Tk):
                     intro=("Continúa la imagen generada en la fase anterior dentro de esta misma conversación. "
                            "A partir de esa imagen, incorpora las nuevas referencias adjuntas sin reiniciar la escena "
                            "ni alterar elementos que ya estén correctos. Mantén continuidad visual e identidades.")
-                reference_list="\n".join(f"{i}. {label} — {name}" for i,(name,label) in enumerate(mapping,1))
+                reference_list="\n".join(
+                    f"{i}. {label} — {name}"+(f"\\n   INSTRUCCIÓN ESPECÍFICA: {note}" if note else "")
+                    for i,(name,label,note) in enumerate(mapping,1))
                 prompt=(intro+"\n\nREFERENCIAS DE ESTA PARTE:\n"+reference_list+"\n\n"+grid_text+
                         "\n\nESTILO ARTÍSTICO: "+style+". "+
                         ("INSTRUCCIONES ADICIONALES: "+instructions if instructions else "")+
