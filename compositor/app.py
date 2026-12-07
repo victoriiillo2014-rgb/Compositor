@@ -18,7 +18,10 @@ class HairCropDialog:
         self.image=image.copy(); self.result=None; self.scale=min(850/image.width,570/image.height,1.0)
         self.start=None; self.rect=None; self.photo=None
         self.win=tk.Toplevel(parent); self.win.title(f"Seleccionar zona de {slot_label}")
-        self.win.geometry("1000x760"); self.win.minsize(600,450); self.win.transient(parent); self.win.grab_set()
+        self.win.geometry("1000x760"); self.win.minsize(600,450); self.win.transient(parent)
+        try: self.win.state("zoomed")
+        except tk.TclError: pass
+        self.win.grab_set()
         ttk.Label(self.win,text="Amplía con +/− y arrastra para marcar la zona exacta que quieres utilizar.").pack(pady=(10,5))
         tools=ttk.Frame(self.win); tools.pack(fill="x",padx=10)
         ttk.Button(tools,text="−",width=4,command=lambda:self.zoom(0.8)).pack(side="left")
@@ -532,6 +535,49 @@ class App(tk.Tk):
             except Exception: pass
         image.load()
         return image.convert("RGBA")
+
+    def _show_generation_window(self,package,phases):
+        """Interfaz de copia por partes adaptada de Cambiador."""
+        win=tk.Toplevel(self)
+        height=min(680,230+len(phases)*42)
+        win.title("Copiar generación — Compositor")
+        win.geometry(f"500x{height}"); win.minsize(440,min(320,height))
+        win.resizable(True,True); win.transient(self)
+        ttk.Label(win,text=f"Generación preparada en {len(phases)} parte(s)",
+                  font=("Segoe UI",13,"bold")).pack(padx=18,pady=(16,5))
+        ttk.Label(win,text="Pulsa cada parte en orden. Pega y envía la parte 1; después continúa en la misma "
+            "conversación de la IA con la parte 2 y las siguientes. No vuelvas a adjuntar el fondo en las partes "
+            "posteriores: la IA debe continuar desde su último resultado generado.",
+            wraplength=455,justify="center").pack(padx=18,pady=(0,12))
+        list_frame=ttk.Frame(win); list_frame.pack(fill="both",expand=True,padx=24,pady=4)
+        list_frame.rowconfigure(0,weight=1); list_frame.columnconfigure(0,weight=1)
+        list_canvas=tk.Canvas(list_frame,highlightthickness=0,height=min(360,len(phases)*38))
+        list_scroll=ttk.Scrollbar(list_frame,orient="vertical",command=list_canvas.yview)
+        list_canvas.configure(yscrollcommand=list_scroll.set)
+        list_canvas.grid(row=0,column=0,sticky="nsew"); list_scroll.grid(row=0,column=1,sticky="ns")
+        buttons_frame=ttk.Frame(list_canvas)
+        buttons_window=list_canvas.create_window((0,0),window=buttons_frame,anchor="nw")
+        def update_region(_event=None): list_canvas.configure(scrollregion=list_canvas.bbox("all"))
+        def fit_width(event): list_canvas.itemconfigure(buttons_window,width=event.width)
+        buttons_frame.bind("<Configure>",update_region); list_canvas.bind("<Configure>",fit_width)
+        list_canvas.bind("<MouseWheel>",lambda event:list_canvas.yview_scroll(int(-event.delta/120),"units"))
+        for index,(folder,prompt) in enumerate(phases):
+            ttk.Button(buttons_frame,text=f"Copiar parte {index+1}",
+                command=lambda i=index:self._copy_phase_to_clipboard(phases[i][0],phases[i][1],i+1)
+            ).pack(fill="x",pady=3)
+        ttk.Button(win,text="Abrir carpeta",command=lambda:os.startfile(package)).pack(padx=24,pady=(8,2))
+        ttk.Button(win,text="Cerrar",command=win.destroy).pack(padx=24,pady=(6,14))
+        win.bind("<Escape>",lambda _event:win.destroy())
+        self._center_window(win,self)
+        win.grab_set(); win.focus_set()
+        if phases: self._copy_phase_to_clipboard(phases[0][0],phases[0][1],1)
+
+    @staticmethod
+    def _center_window(win,parent):
+        win.update_idletasks(); parent.update_idletasks()
+        x=parent.winfo_rootx()+(parent.winfo_width()-win.winfo_width())//2
+        y=parent.winfo_rooty()+(parent.winfo_height()-win.winfo_height())//2
+        win.geometry(f"+{max(0,x)}+{max(0,y)}")
 
     def _copy_phase_to_clipboard(self,folder,prompt,step_number=1):
         """Copia fotografías y mensaje.txt como un único portapapeles, igual que Cambiador."""
