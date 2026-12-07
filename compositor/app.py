@@ -96,7 +96,7 @@ class App(tk.Tk):
         self.grid_resolution = "1920 × 1080"
         self.grid_divisor = 3
         self._saved_instructions = ""
-        self._saved_style = "Automático"
+        self._saved_style = "3D"
         self._saved_clothing_priority = "Personas de la escena original"
         self._load_state()
         self._build()
@@ -162,7 +162,8 @@ class App(tk.Tk):
         row=ttk.Frame(lower); row.pack(fill="x",pady=5)
         ttk.Button(row,text="Borrar proyecto",command=self.clear_project).pack(side="left",padx=(0,8))
         ttk.Label(row,text="Estilo artístico:").pack(side="left")
-        self.style=ttk.Combobox(row,state="readonly",values=["Automático","Fotográfico","Cinematográfico","Ilustración","Anime","Pintura","3D"]); self.style.set(self._saved_style); self.style.pack(side="left",padx=6)
+        self.style=ttk.Combobox(row,state="readonly",values=["3D","Automático","Fotográfico","Cinematográfico","Ilustración","Anime","Pintura"]); self.style.set(self._saved_style); self.style.pack(side="left",padx=6)
+        self.style.bind("<<ComboboxSelected>>",lambda _e:self._persist_state())
         ttk.Label(row,text="¿Qué ropa debe prevalecer?").pack(side="left",padx=(14,4))
         self.clothing_priority=ttk.Combobox(row,state="readonly",width=29,
             values=["Personas de la escena original","Personas insertadas"])
@@ -241,8 +242,9 @@ class App(tk.Tk):
             self.saved_layout=raw_layout if isinstance(raw_layout,dict) else None
             raw_instructions=data.get("instructions","")
             self._saved_instructions=raw_instructions if isinstance(raw_instructions,str) else ""
-            raw_style=data.get("style","Automático")
-            self._saved_style=raw_style if isinstance(raw_style,str) else "Automático"
+            raw_style=data.get("style","3D")
+            # "Automático" era el valor predeterminado antiguo; migrarlo a 3D.
+            self._saved_style=raw_style if isinstance(raw_style,str) and raw_style in ("Fotográfico","Cinematográfico","Ilustración","Anime","Pintura","3D") else "3D"
             raw_priority=data.get("clothing_priority","Personas de la escena original")
             self._saved_clothing_priority=raw_priority if raw_priority in ("Personas de la escena original","Personas insertadas") else "Personas de la escena original"
         except (OSError,ValueError,TypeError):
@@ -289,14 +291,14 @@ class App(tk.Tk):
         self.selected_component_index=None
         self.saved_layout=None
         self._saved_instructions=""
-        self._saved_style="Automático"
+        self._saved_style="3D"
         self._saved_clothing_priority="Personas de la escena original"
         self.grid_resolution="1920 × 1080"
         self.grid_divisor=3
         for var in self.person_instruction_vars:
             var.set("")
         self.instructions.delete("1.0","end")
-        self.style.set("Automático")
+        self.style.set("3D")
         self.clothing_priority.set(self._saved_clothing_priority)
         self.grid_resolution_var.set(self.grid_resolution)
         self.grid_divisor_var.set(str(self.grid_divisor))
