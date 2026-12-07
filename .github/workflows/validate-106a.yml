@@ -1,0 +1,40 @@
+name: Validar y construir 1.06a-Vic (sin publicar)
+
+on:
+  push:
+    branches: [version-1.06a-habitual]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements.txt
+
+      - name: Comprobar sintaxis Python
+        run: python -m compileall -q app.py accesorios.py paquetes.py
+
+      - name: Pruebas de compatibilidad de accesorios
+        run: python -m unittest discover -s tests -v
+
+      - name: Generar icono
+        run: python generar_icono.py
+
+      - name: Construir Cambiador.exe (solo validación)
+        run: python -m PyInstaller --onefile --windowed --name Cambiador --icon=icono.ico --version-file version_info.txt --add-data "icono.ico;." --collect-all google.genai app.py
+
+      - name: Guardar EXE de prueba
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cambiador-1.06a-Vic-validacion
+          path: dist/Cambiador.exe
