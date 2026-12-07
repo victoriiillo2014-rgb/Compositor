@@ -522,6 +522,28 @@ class App(tk.Tk):
             else: grid_text+="\nNo hay piezas colocadas; compón la escena equilibradamente con las referencias."
             instructions=self.instructions.get("1.0","end-1c").strip()
             style=self.style.get()
+            # La resolución de salida se ancla a las dimensiones reales del fondo,
+            # igual que Cambiador ancla la generación a las dimensiones de su foto BASE.
+            base_image=self._load_reference(self.background)
+            base_width,base_height=base_image.size
+            base_image.close()
+            quality_rules=(
+                f"\\n\\nRESOLUCIÓN Y ENCUADRE: conserva exactamente la orientación, proporción y encuadre "
+                f"de la fotografía BASE de fondo ({base_width} × {base_height} píxeles). "
+                f"La imagen final debe tener como mínimo {base_width} × {base_height} píxeles o una resolución "
+                "superior; nunca reduzcas la resolución ni entregues una versión de menor tamaño. "
+                "Utiliza la máxima resolución nativa y la máxima calidad que permita la herramienta. "
+                "No recortes ni cambies la relación de aspecto del lienzo. "
+                "\\nFORMATO Y CALIDAD DE ENTREGA: devuelve la composición final como archivo PNG (.png) "
+                "sin pérdida de calidad, sin marcas de agua y sin compresión con pérdida. "
+                "Si la herramienta no permite elegir formato o dimensiones, entrega la imagen generada "
+                "en su máxima resolución nativa y con la mayor calidad disponible; no afirmes haber "
+                "producido unas dimensiones o un formato que la herramienta no haya generado. "
+                "\\nNITIDEZ Y DETALLE FOTOGRÁFICO: conserva los detalles finos y las texturas naturales "
+                "de rostros, cabello, piel, ropa, materiales y escenario. Evita desenfoque artificial, "
+                "reducción de detalle, suavizado excesivo, pixelación, artefactos de compresión, "
+                "sobreenfoque artificial y aspecto CGI."
+            )
             phases=[]
             for phase_index,group in enumerate(phase_groups,1):
                 phase=package/f"Parte_{phase_index:02d}"; phase.mkdir()
@@ -560,7 +582,7 @@ class App(tk.Tk):
                         "\n\nINTEGRACIÓN FOTOGRÁFICA: adapta escala aparente, perspectiva, dirección y temperatura "
                         "de luz, exposición, contraste, sombras de contacto y sombras proyectadas. Ajusta bordes y oclusiones "
                         "para evitar el aspecto de recorte pegado. No modifiques el fondo para facilitar la integración. "
-                        "No inventes personas ni componentes no solicitados.")
+                        "No inventes personas ni componentes no solicitados."+quality_rules)
                 (phase/"mensaje.txt").write_text(prompt,encoding="utf-8")
                 phases.append((phase,prompt))
             self.status.configure(text=f"{len(phases)} partes preparadas en: {package}")
