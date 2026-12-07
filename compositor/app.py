@@ -474,7 +474,10 @@ class App(tk.Tk):
                         "recorte final lo determina el borde de la imagen. La cuadrícula es una guía y no debe aparecer.")
                 else:
                     role_rules=""; grid_rules=""
-                prompt=(intro+"\n\nREFERENCIAS DE ESTA PARTE:\n"+reference_list+role_rules+grid_rules+
+                action_line=("ACCIÓN: edita directamente la imagen BASE de la conversación y utiliza las referencias "
+                    "adjuntas únicamente para aportar los rasgos que se les asignan. No respondas con una descripción "
+                    "ni con otro prompt: devuelve la imagen editada. Mantén el encuadre y las proporciones del lienzo.")
+                prompt=(action_line+"\n\n"+intro+"\n\nREFERENCIAS DE ESTA PARTE:\n"+reference_list+role_rules+grid_rules+
                         "\n\nESTILO ARTÍSTICO: "+style+". "+
                         ("\nINSTRUCCIONES ADICIONALES DEL USUARIO: "+instructions if instructions else "")+
                         "\n\nINTEGRACIÓN FOTOGRÁFICA: adapta escala aparente, perspectiva, dirección y temperatura "
@@ -515,7 +518,21 @@ class App(tk.Tk):
             return
         import ctypes
         from ctypes import wintypes
-        files=[str(p) for p in folder.iterdir() if p.is_file() and p.suffix.lower()==".png"]
+        def attachment_order(path):
+            name=path.name.lower()
+            if name.startswith("fondo_"): return (0,0,0)
+            if name.startswith("persona_"):
+                parts=name.split("_")
+                try: person_number=int(parts[1])
+                except (ValueError,IndexError): person_number=999
+                role=0 if "identidad" in name else 1
+                return (1,person_number,role)
+            if name.startswith("componente_"):
+                try: component_number=int(name.split("_")[1].split(".")[0])
+                except (ValueError,IndexError): component_number=999
+                return (2,component_number,0)
+            return (3,name,0)
+        files=[str(p) for p in sorted(folder.iterdir(),key=attachment_order) if p.is_file() and p.suffix.lower()==".png"]
         file_data=("\0".join(files)+"\0\0").encode("utf-16le")
         class DROPFILES(ctypes.Structure):
             _fields_=[("pFiles",wintypes.DWORD),("pt_x",wintypes.LONG),("pt_y",wintypes.LONG),("fNC",wintypes.BOOL),("fWide",wintypes.BOOL)]
