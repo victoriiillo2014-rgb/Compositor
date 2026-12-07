@@ -83,11 +83,11 @@ class App(tk.Tk):
             self._refresh_pieces()
 
     def choose_background(self):
-        path=filedialog.askopenfilename(title="Seleccionar fondo de referencia",filetypes=[("Imágenes","*.png *.jpg *.jpeg *.webp *.bmp")])
+        path=filedialog.askopenfilename(title="Seleccionar fondo de referencia",filetypes=IMAGE_TYPES)
         if path: self.background=path; self.status.configure(text=f"Fondo: {Path(path).name}")
 
     def add_components(self):
-        paths=filedialog.askopenfilenames(title="Añadir componentes",filetypes=[("Imágenes","*.png *.jpg *.jpeg *.webp *.bmp")])
+        paths=filedialog.askopenfilenames(title="Añadir componentes",filetypes=IMAGE_TYPES)
         for path in paths: self.components.append(path); self.component_list.insert("end",Path(path).name)
         self._refresh_pieces()
 
@@ -129,7 +129,7 @@ class CompositionWindow(tk.Toplevel):
         self.fit=1.0; self.base_left=0; self.base_top=0
         self.drag=None; self._photos={}; self._thumbs=[]
         self.background_image=None; self.background_photo=None
-        self.history=[]
+        self.history=[]; self.redo_stack=[]
         self.columnconfigure(0,weight=1); self.rowconfigure(1,weight=1)
         controls=ttk.Frame(self,padding=7); controls.grid(row=0,column=0,sticky="ew")
         ttk.Button(controls,text="↶ Deshacer",command=self.undo).pack(side="left",padx=2)
@@ -170,6 +170,11 @@ class CompositionWindow(tk.Toplevel):
         self.canvas.bind("<ButtonRelease-1>",self.on_release)
         self.canvas.bind("<Double-Button-1>",self.rotate)
         self._build_piece_cards()
+        if self.app.saved_layout:
+            saved=self.app.saved_layout
+            self.rows.set(saved.get("rows",18)); self.cols.set(saved.get("cols",32))
+            self.placed=[dict(x) for x in saved.get("pieces",[]) if any(p["id"]==x.get("id") for p in self.pieces)]
+            self.zoom=saved.get("zoom",1.0); self.pan_x=saved.get("pan_x",0.0); self.pan_y=saved.get("pan_y",0.0)
         self.after(180,self.load_background)
 
     def _pieces(self):
@@ -358,12 +363,15 @@ class CompositionWindow(tk.Toplevel):
     def _snapshot(self):
         self.history.append(json.dumps(self.placed))
         if len(self.history)>40: self.history.pop(0)
+        self.redo_stack.clear()
     def undo(self):
         if self.history:
+            self.redo_stack.append(json.dumps(self.placed))
             self.placed=json.loads(self.history.pop()); self.redraw()
     def redo(self):
-        # La pila de redo se reserva para el siguiente incremento del editor.
-        messagebox.showinfo("Rehacer","No hay acciones para rehacer todavía.",parent=self)
+        if self.redo_stack:
+            self.history.append(json.dumps(self.placed))
+            self.placed=json.loads(self.redo_stack.pop()); self.redraw()
 
     def save(self):
         layout={"rows":self.rows.get(),"cols":self.cols.get(),"pieces":self.placed,"zoom":self.zoom,"pan_x":self.pan_x,"pan_y":self.pan_y}
