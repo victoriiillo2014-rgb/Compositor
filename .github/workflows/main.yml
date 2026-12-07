@@ -28,8 +28,10 @@ jobs:
           python -m pip install -r requirements.txt
       - name: Comprobar sintaxis
         run: python -m compileall -q app.py compositor actualizador.py
+      - name: Generar icono propio de Compositor
+        run: python generar_icono.py
       - name: Compilar Compositor
-        run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name Compositor --collect-all google.genai app.py
+        run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name Compositor --icon=icono.ico --add-data "icono.ico;." --collect-all google.genai app.py
       - name: Guardar artefacto de prueba
         uses: actions/upload-artifact@v4
         with:
