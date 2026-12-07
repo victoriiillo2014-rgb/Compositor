@@ -1,0 +1,2 @@
+PRUEBA DE ACTUALIZACION
+Este archivo confirma que el actualizador puede instalar un archivo adicional dentro de cambiador/.
