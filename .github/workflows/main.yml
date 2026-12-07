@@ -8,6 +8,7 @@ on:
       - "compositor/**"
       - "actualizador.py"
       - "requirements.txt"
+      - "version_info.txt"
       - ".github/workflows/main.yml"
   workflow_dispatch:
 
@@ -31,7 +32,7 @@ jobs:
       - name: Generar icono propio de Compositor
         run: python generar_icono.py
       - name: Compilar Compositor
-        run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name Compositor --icon=icono.ico --add-data "icono.ico;." --collect-all google.genai app.py
+        run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name Compositor --icon=icono.ico --version-file version_info.txt --add-data "icono.ico;." --collect-all google.genai app.py
       - name: Guardar artefacto de prueba
         uses: actions/upload-artifact@v4
         with:
