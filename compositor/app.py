@@ -227,6 +227,7 @@ class App(tk.Tk):
         CompositionWindow(self)
 
     def generate(self):
+        self._persist_state()
         if not self.background:
             messagebox.showwarning("Falta el fondo","Selecciona primero una fotografía de fondo o ambientación.",parent=self)
             return
