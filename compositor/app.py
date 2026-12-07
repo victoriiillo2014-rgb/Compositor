@@ -9,7 +9,7 @@ from PIL import Image, ImageTk
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Compositor")
+        self.title("Compositor · 0.a - Vic")
         try:
             self.iconbitmap(str(Path(__file__).resolve().parent.parent / "icono.ico"))
         except Exception:
@@ -28,7 +28,7 @@ class App(tk.Tk):
         ttk.Button(bar,text="📋 Generar",command=self.generate).pack(side="left",padx=4)
         ttk.Button(bar,text="🌐 Abrir Gemini",command=lambda:self.open_url("https://gemini.google.com/")).pack(side="left",padx=4)
         ttk.Button(bar,text="🤖 Abrir ChatGPT",command=lambda:self.open_url("https://chatgpt.com/")).pack(side="left",padx=4)
-        ttk.Label(bar,text="COMPOSITOR",font=("Segoe UI",16,"bold")).pack(side="right",padx=12)
+        ttk.Label(bar,text="COMPOSITOR  ·  0.a - VIC",font=("Segoe UI",16,"bold")).pack(side="right",padx=12)
         refs=ttk.LabelFrame(self,text="Referencias de la escena",padding=10); refs.grid(row=1,column=0,sticky="ew",padx=10,pady=5)
         for c in range(4): refs.columnconfigure(c,weight=1)
         self._file_button(refs,"Fondo / ambientación",0,0,lambda:self.choose_background())
