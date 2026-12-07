@@ -4,9 +4,9 @@ import json
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from pathlib import Path
-from PIL import Image, ImageTk
+from PIL import Image, ImageOps, ImageTk
 
-APP_VERSION = "0.a - Vic"
+APP_VERSION = "0.a - Vic"\nIMAGE_TYPES = (("Imágenes y archivos web", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff *.html *.htm"), ("Todos los archivos", "*.*"))
 
 class App(tk.Tk):
     def __init__(self):
@@ -74,7 +74,7 @@ class App(tk.Tk):
         ttk.Button(parent,text=label,command=command).grid(row=row,column=col,sticky="ew",padx=4,pady=4)
 
     def choose_person(self,index,kind):
-        path=filedialog.askopenfilename(title="Seleccionar fotografía",filetypes=[("Imágenes","*.png *.jpg *.jpeg *.webp *.bmp")])
+        path=filedialog.askopenfilename(title="Seleccionar fotografía",filetypes=IMAGE_TYPES)
         if path:
             self.people[index][kind]=path
             ident=Path(self.people[index]["identity"]).name if self.people[index]["identity"] else "sin identidad"
@@ -114,115 +114,259 @@ class App(tk.Tk):
 
 
 class CompositionWindow(tk.Toplevel):
-    """Editor de colocación: cada celda pertenece como máximo a una pieza."""
+    """Editor visual de escena con zoom/pan anclado al lienzo y piezas fotográficas."""
     def __init__(self, app):
         super().__init__(app)
-        self.app=app; self.title("Composición de escena"); self.geometry("1350x850")
+        self.app=app
+        self.title("Composición de escena")
+        self.geometry("1500x900")
+        self.minsize(1050,680)
         self.rows=tk.IntVar(value=18); self.cols=tk.IntVar(value=32)
-        self.pieces=self._pieces(); self.placed=[]; self.occupied={}
-        self.drag=None; self._photo=None
+        self.pieces=self._pieces()
+        self.placed=[]
+        self.occupied={}
+        self.zoom=1.0; self.pan_x=0.0; self.pan_y=0.0
+        self.fit=1.0; self.base_left=0; self.base_top=0
+        self.drag=None; self._photos={}; self._thumbs=[]
+        self.background_image=None; self.background_photo=None
+        self.history=[]
         self.columnconfigure(0,weight=1); self.rowconfigure(1,weight=1)
-        controls=ttk.Frame(self,padding=8); controls.grid(row=0,column=0,sticky="ew")
-        ttk.Label(controls,text="Cuadrícula:").pack(side="left")
-        ttk.Label(controls,text="Filas").pack(side="left",padx=(8,2))
-        ttk.Spinbox(controls,from_=6,to=80,textvariable=self.rows,width=5,command=self.redraw).pack(side="left")
-        ttk.Label(controls,text="Columnas").pack(side="left",padx=(8,2))
-        ttk.Spinbox(controls,from_=8,to=120,textvariable=self.cols,width=5,command=self.redraw).pack(side="left")
-        ttk.Label(controls,text="La cuadrícula es una guía espacial; no define la resolución final.").pack(side="left",padx=18)
-        body=ttk.Frame(self); body.grid(row=1,column=0,sticky="nsew"); body.columnconfigure(0,weight=1); body.rowconfigure(0,weight=1)
-        self.canvas=tk.Canvas(body,bg="#20242a",highlightthickness=0); self.canvas.grid(row=0,column=0,sticky="nsew")
-        panel=ttk.LabelFrame(body,text="Piezas disponibles",padding=8); panel.grid(row=0,column=1,sticky="ns",padx=8)
-        self.piece_list=tk.Listbox(panel,width=32,height=28); self.piece_list.pack(fill="both",expand=True)
-        for p in self.pieces: self.piece_list.insert("end",p["label"])
-        ttk.Button(panel,text="Colocar pieza",command=self.place_selected).pack(fill="x",pady=4)
-        ttk.Button(panel,text="Retirar pieza",command=self.remove_selected).pack(fill="x",pady=2)
+        controls=ttk.Frame(self,padding=7); controls.grid(row=0,column=0,sticky="ew")
+        ttk.Button(controls,text="↶ Deshacer",command=self.undo).pack(side="left",padx=2)
+        ttk.Button(controls,text="↷ Rehacer",command=self.redo).pack(side="left",padx=2)
+        ttk.Button(controls,text="−",width=3,command=lambda:self.zoom_at(-1)).pack(side="left",padx=(12,2))
+        ttk.Button(controls,text="+",width=3,command=lambda:self.zoom_at(1)).pack(side="left",padx=2)
+        ttk.Button(controls,text="Ajustar vista",command=self.fit_view).pack(side="left",padx=3)
+        ttk.Label(controls,text="Cuadrícula").pack(side="left",padx=(16,4))
+        ttk.Label(controls,text="Filas").pack(side="left")
+        ttk.Spinbox(controls,from_=6,to=80,textvariable=self.rows,width=4,command=self.redraw).pack(side="left",padx=3)
+        ttk.Label(controls,text="Columnas").pack(side="left")
+        ttk.Spinbox(controls,from_=8,to=120,textvariable=self.cols,width=4,command=self.redraw).pack(side="left",padx=3)
+        ttk.Label(controls,text="Ruleta: zoom · Arrastra el lienzo: mover · Arrastra una pieza: colocar/mover",foreground="#536273").pack(side="right",padx=10)
+        body=ttk.Frame(self); body.grid(row=1,column=0,sticky="nsew")
+        body.columnconfigure(0,weight=1); body.rowconfigure(0,weight=1)
+        self.canvas=tk.Canvas(body,bg="#20242a",highlightthickness=0,cursor="fleur")
+        self.canvas.grid(row=0,column=0,sticky="nsew")
+        panel=ttk.Frame(body,padding=7,width=245); panel.grid(row=0,column=1,sticky="ns"); panel.grid_propagate(False)
+        ttk.Label(panel,text="PIEZAS DISPONIBLES",font=("Segoe UI",10,"bold")).pack(anchor="w",pady=(0,4))
+        ttk.Label(panel,text="Arrastra la pose o el componente al escenario",wraplength=220,foreground="#64748b").pack(anchor="w",pady=(0,8))
+        self.piece_canvas=tk.Canvas(panel,highlightthickness=0,width=225)
+        scroll=ttk.Scrollbar(panel,orient="vertical",command=self.piece_canvas.yview)
+        self.piece_canvas.configure(yscrollcommand=scroll.set)
+        self.piece_canvas.pack(side="left",fill="both",expand=True); scroll.pack(side="right",fill="y")
+        self.piece_inner=ttk.Frame(self.piece_canvas)
+        self.piece_window=self.piece_canvas.create_window((0,0),window=self.piece_inner,anchor="nw")
+        self.piece_inner.bind("<Configure>",lambda e:self.piece_canvas.configure(scrollregion=self.piece_canvas.bbox("all")))
+        self.piece_canvas.bind("<Configure>",lambda e:self.piece_canvas.itemconfigure(self.piece_window,width=e.width))
         footer=ttk.Frame(self,padding=8); footer.grid(row=2,column=0,sticky="ew")
-        ttk.Button(footer,text="Guardar",command=self.save).pack(side="right")
+        ttk.Button(footer,text="Guardar composición",command=self.save).pack(side="right")
         ttk.Button(footer,text="Cancelar",command=self.destroy).pack(side="right",padx=6)
-        self.canvas.bind("<Button-1>",self.on_click); self.canvas.bind("<B1-Motion>",self.on_drag); self.canvas.bind("<ButtonRelease-1>",self.on_release); self.canvas.bind("<Double-Button-1>",self.rotate)
         self.canvas.bind("<Configure>",lambda e:self.redraw())
-        self.after(150,self.draw_background)
+        self.canvas.bind("<MouseWheel>",self.on_wheel)
+        self.canvas.bind("<Button-4>",lambda e:self.zoom_at(1,e.x,e.y))
+        self.canvas.bind("<Button-5>",lambda e:self.zoom_at(-1,e.x,e.y))
+        self.canvas.bind("<ButtonPress-1>",self.on_press)
+        self.canvas.bind("<B1-Motion>",self.on_motion)
+        self.canvas.bind("<ButtonRelease-1>",self.on_release)
+        self.canvas.bind("<Double-Button-1>",self.rotate)
+        self._build_piece_cards()
+        self.after(180,self.load_background)
 
     def _pieces(self):
         result=[]
         for i,p in enumerate(self.app.people):
-            if p["identity"] or p["pose"]: result.append({"id":f"person_{i+1}","label":f"Persona {i+1}","kind":"person","source":p.copy()})
-        for i,path in enumerate(self.app.components): result.append({"id":f"component_{i+1}","label":f"Componente {i+1}: {Path(path).name}","kind":"component","source":path})
+            if p.get("pose"):
+                result.append({"id":f"person_{i+1}","label":f"PERSONA {i+1}","kind":"person","path":p["pose"],"identity":p.get("identity")})
+        for i,path in enumerate(self.app.components):
+            result.append({"id":f"component_{i+1}","label":f"COMPONENTE {i+1}","kind":"component","path":path})
         return result
 
-    def draw_background(self):
+    def _open_image(self,path):
+        im=Image.open(path)
+        im=ImageOps.exif_transpose(im)
+        if getattr(im,"is_animated",False):
+            try: im.seek(0)
+            except Exception: pass
+        return im.convert("RGBA").copy()
+
+    def _build_piece_cards(self):
+        for p in self.pieces:
+            card=ttk.Frame(self.piece_inner,padding=5,relief="solid")
+            card.pack(fill="x",pady=4)
+            try:
+                im=self._open_image(p["path"]); im.thumbnail((190,112),Image.Resampling.LANCZOS)
+                photo=ImageTk.PhotoImage(im); self._thumbs.append(photo)
+                pic=ttk.Label(card,image=photo); pic.pack(anchor="center")
+            except Exception as exc:
+                ttk.Label(card,text=f"No se puede mostrar\n{Path(p['path']).name}",wraplength=185).pack()
+            ttk.Label(card,text=p["label"],font=("Segoe UI",9,"bold")).pack(anchor="w",pady=(4,0))
+            if p["kind"]=="person":
+                ident=Path(p["identity"]).name if p.get("identity") else "Identidad no asignada"
+                ttk.Label(card,text=f"Identidad vinculada: {ident}",wraplength=195,foreground="#64748b").pack(anchor="w")
+            ttk.Label(card,text="Arrastra al lienzo",foreground="#0b7890").pack(anchor="w")
+            for widget in card.winfo_children():
+                widget.bind("<ButtonPress-1>",lambda e,piece=p:self.begin_piece_drag(e,piece))
+                widget.bind("<B1-Motion>",self.drag_piece_motion)
+                widget.bind("<ButtonRelease-1>",self.end_piece_drag)
+
+    def load_background(self):
         try:
-            im=Image.open(self.app.background).convert("RGB")
-            self._photo=ImageTk.PhotoImage(im)
-            self.canvas.create_image(0,0,image=self._photo,anchor="nw",tags=("background",))
-        except Exception: pass
+            self.background_image=self._open_image(self.app.background)
+        except Exception as exc:
+            messagebox.showerror("Fondo",f"No se pudo abrir la imagen de fondo:\n{exc}",parent=self)
+            return
         self.redraw()
+
+    def _view_geometry(self):
+        if self.background_image is None: return (1,1,0,0)
+        cw=max(1,self.canvas.winfo_width()); ch=max(1,self.canvas.winfo_height())
+        fit=min((cw-30)/self.background_image.width,(ch-30)/self.background_image.height)
+        self.fit=max(0.001,fit)
+        scale=self.fit*self.zoom
+        w=self.background_image.width*scale; h=self.background_image.height*scale
+        left=(cw-w)/2+self.pan_x; top=(ch-h)/2+self.pan_y
+        self.base_left,self.base_top=left,top
+        return scale,w,h,left,top
 
     def redraw(self):
         if not self.winfo_exists(): return
-        w=max(1,self.canvas.winfo_width()); h=max(1,self.canvas.winfo_height())
-        self.canvas.delete("grid")
-        cw=w/max(1,self.cols.get()); ch=h/max(1,self.rows.get())
-        for c in range(self.cols.get()+1): self.canvas.create_line(c*cw,0,c*cw,h,fill="#9aa5b1",width=1,tags="grid")
-        for r in range(self.rows.get()+1): self.canvas.create_line(0,r*ch,w,r*ch,fill="#9aa5b1",width=1,tags="grid")
-        self.canvas.tag_raise("grid")
+        self.canvas.delete("all")
+        if self.background_image is None: return
+        scale,w,h,left,top=self._view_geometry()
+        cap=min(1.0,2600/max(w,h))
+        actual=scale*cap
+        display=self.background_image.resize((max(1,int(self.background_image.width*actual)),max(1,int(self.background_image.height*actual))),Image.Resampling.LANCZOS)
+        self.background_photo=ImageTk.PhotoImage(display)
+        self.canvas.create_image(left,top,image=self.background_photo,anchor="nw",tags=("background",))
+        cellw=w/max(1,self.cols.get()); cellh=h/max(1,self.rows.get())
+        for c in range(self.cols.get()+1):
+            x=left+c*cellw
+            self.canvas.create_line(x,top,x,top+h,fill="#ffffff",stipple="gray50",width=1,tags=("grid",))
+        for r in range(self.rows.get()+1):
+            y=top+r*cellh
+            self.canvas.create_line(left,y,left+w,y,fill="#ffffff",stipple="gray50",width=1,tags=("grid",))
+        self._photos={}
         for item in self.placed:
-            x,y=item["x"],item["y"]; ww,hh=item["w"],item["h"]
-            self.canvas.create_rectangle(x*cw,y*ch,(x+ww)*cw,(y+hh)*ch,fill="#426b91",outline="white",width=2,tags=("piece",item["id"]))
-            self.canvas.create_text((x+ww/2)*cw,(y+hh/2)*ch,text=item["label"],fill="white",width=max(30,ww*cw-8),tags=("piece",item["id"]))
+            x=left+item["x"]*cellw; y=top+item["y"]*cellh
+            ww=max(1,int(item["w"]*cellw)); hh=max(1,int(item["h"]*cellh))
+            piece=next((p for p in self.pieces if p["id"]==item["id"]),None)
+            if piece:
+                try:
+                    im=self._open_image(piece["path"])
+                    if item.get("rotation"): im=im.rotate(-item["rotation"],expand=True)
+                    im.thumbnail((ww,hh),Image.Resampling.LANCZOS)
+                    photo=ImageTk.PhotoImage(im); self._photos[item["id"]]=photo
+                    self.canvas.create_image(x+ww/2,y+hh/2,image=photo,tags=("placed",item["id"]))
+                except Exception: pass
+            self.canvas.create_rectangle(x,y,x+ww,y+hh,outline="#ff8a65",width=2,tags=("placed",item["id"]))
+            self.canvas.create_rectangle(x,y-22,x+max(ww,80),y,fill="#102b40",outline="",tags=("placed",item["id"]))
+            self.canvas.create_text(x+5,y-11,text=item["label"],anchor="w",fill="white",font=("Segoe UI",9,"bold"),tags=("placed",item["id"]))
         self.occupied={}
         for item in self.placed:
-            for y in range(item["y"],item["y"]+item["h"]):
-                for x in range(item["x"],item["x"]+item["w"]): self.occupied[(x,y)]=item["id"]
+            for yy in range(item["y"],item["y"]+item["h"]):
+                for xx in range(item["x"],item["x"]+item["w"]): self.occupied[(xx,yy)]=item["id"]
 
-    def place_selected(self):
-        sel=self.piece_list.curselection()
-        if not sel: return
-        piece=self.pieces[sel[0]]
-        if any(x["id"]==piece["id"] for x in self.placed): return
-        item={"id":piece["id"],"label":piece["label"],"x":0,"y":0,"w":max(2,self.cols.get()//8),"h":max(2,self.rows.get()//5),"rotation":0}
-        if self._free(item): self.placed.append(item); self.redraw()
-        else: messagebox.showwarning("Celda ocupada","No hay espacio libre para colocar esta pieza.")
+    def on_wheel(self,event):
+        self.zoom_at(1 if event.delta>0 else -1,event.x,event.y)
+        return "break"
+
+    def zoom_at(self,direction,x=None,y=None):
+        if self.background_image is None: return
+        x=self.canvas.winfo_width()/2 if x is None else x
+        y=self.canvas.winfo_height()/2 if y is None else y
+        old_scale,w,h,left,top=self._view_geometry()
+        world_x=(x-left)/old_scale; world_y=(y-top)/old_scale
+        new_zoom=max(0.25,min(6.0,self.zoom*(1.2 if direction>0 else 1/1.2)))
+        self.zoom=new_zoom
+        new_scale, nw, nh, _, _=self._view_geometry()
+        self.pan_x=x-world_x*new_scale-(self.canvas.winfo_width()-nw)/2
+        self.pan_y=y-world_y*new_scale-(self.canvas.winfo_height()-nh)/2
+        self.redraw()
+
+    def fit_view(self):
+        self.zoom=1.0; self.pan_x=0; self.pan_y=0; self.redraw()
+
+    def begin_piece_drag(self,event,piece):
+        self.drag={"mode":"new","piece":piece,"start":(event.x_root,event.y_root)}
+    def drag_piece_motion(self,event):
+        if self.drag and self.drag.get("mode")=="new":
+            self.canvas.configure(cursor="hand2")
+    def end_piece_drag(self,event):
+        if not self.drag or self.drag.get("mode")!="new": return
+        piece=self.drag["piece"]; self.drag=None
+        x=self.canvas.winfo_pointerx()-self.canvas.winfo_rootx()
+        y=self.canvas.winfo_pointery()-self.canvas.winfo_rooty()
+        self._place_piece_at(piece,x,y)
+        self.canvas.configure(cursor="fleur")
+
+    def _place_piece_at(self,piece,x,y):
+        if any(it["id"]==piece["id"] for it in self.placed): return
+        scale,w,h,left,top=self._view_geometry()
+        if not (left<=x<=left+w and top<=y<=top+h): return
+        cellw=w/self.cols.get(); cellh=h/self.rows.get()
+        pw=max(2,self.cols.get()//8); ph=max(2,self.rows.get()//5)
+        gx=max(0,min(self.cols.get()-pw,round((x-left)/cellw-pw/2)))
+        gy=max(0,min(self.rows.get()-ph,round((y-top)/cellh-ph/2)))
+        item={"id":piece["id"],"label":piece["label"],"x":gx,"y":gy,"w":pw,"h":ph,"rotation":0}
+        if self._free(item): self._snapshot(); self.placed.append(item); self.redraw()
+        else: messagebox.showwarning("Celda ocupada","Ese espacio ya está ocupado. Prueba en otra zona.",parent=self)
 
     def _free(self,item,ignore=None):
         return item["x"]>=0 and item["y"]>=0 and item["x"]+item["w"]<=self.cols.get() and item["y"]+item["h"]<=self.rows.get() and all(self.occupied.get((x,y)) in (None,ignore) for y in range(item["y"],item["y"]+item["h"]) for x in range(item["x"],item["x"]+item["w"]))
 
-    def on_click(self,event):
-        found=self.canvas.find_withtag("current")
+    def on_press(self,event):
         tags=self.canvas.gettags("current")
         pid=next((t for t in tags if t.startswith(("person_","component_"))),None)
         if pid:
-            item=next((x for x in self.placed if x["id"]==pid),None)
-            if item: self.drag=(item,event.x,event.y,item["x"],item["y"])
+            item=next((z for z in self.placed if z["id"]==pid),None)
+            if item:
+                self._snapshot()
+                self.drag={"mode":"move","item":item,"sx":event.x,"sy":event.y,"ox":item["x"],"oy":item["y"]}
+        else:
+            self.drag={"mode":"pan","sx":event.x,"sy":event.y,"px":self.pan_x,"py":self.pan_y}
 
-    def on_drag(self,event):
+    def on_motion(self,event):
         if not self.drag: return
-        item,sx,sy,ox,oy=self.drag
-        cw=self.canvas.winfo_width()/self.cols.get(); ch=self.canvas.winfo_height()/self.rows.get()
-        nx=max(0,min(self.cols.get()-item["w"],ox+round((event.x-sx)/cw)))
-        ny=max(0,min(self.rows.get()-item["h"],oy+round((event.y-sy)/ch)))
+        if self.drag["mode"]=="pan":
+            self.pan_x=self.drag["px"]+event.x-self.drag["sx"]
+            self.pan_y=self.drag["py"]+event.y-self.drag["sy"]
+            self.redraw(); return
+        item=self.drag["item"]
+        scale,w,h,left,top=self._view_geometry()
+        cw=w/self.cols.get(); ch=h/self.rows.get()
+        nx=max(0,min(self.cols.get()-item["w"],self.drag["ox"]+round((event.x-self.drag["sx"])/cw)))
+        ny=max(0,min(self.rows.get()-item["h"],self.drag["oy"]+round((event.y-self.drag["sy"])/ch)))
         trial={**item,"x":nx,"y":ny}
         if self._free(trial,ignore=item["id"]):
-            item["x"],item["y"]=nx,ny; self.redraw()
+            item["x"],item["y"]=nx,ny
+            self.redraw()
 
-    def on_release(self,event): self.drag=None
+    def on_release(self,event):
+        self.drag=None
 
     def rotate(self,event):
-        tags=self.canvas.gettags("current"); pid=next((t for t in tags if t.startswith(("person_","component_"))),None)
-        item=next((x for x in self.placed if x["id"]==pid),None)
+        tags=self.canvas.gettags("current")
+        pid=next((t for t in tags if t.startswith(("person_","component_"))),None)
+        item=next((z for z in self.placed if z["id"]==pid),None)
         if item:
-            item["w"],item["h"]=item["h"],item["w"]
-            item["rotation"]=(item["rotation"]+90)%360
+            self._snapshot()
+            old=(item["w"],item["h"],item["rotation"])
+            item["w"],item["h"]=item["h"],item["w"]; item["rotation"]=(item["rotation"]+90)%360
             if self._free(item,ignore=item["id"]): self.redraw()
-            else: item["w"],item["h"]=item["h"],item["w"]; item["rotation"]=(item["rotation"]-90)%360
+            else: item["w"],item["h"],item["rotation"]=old; self.redraw()
 
-    def remove_selected(self):
-        sel=self.piece_list.curselection()
-        if not sel: return
-        pid=self.pieces[sel[0]]["id"]; self.placed=[x for x in self.placed if x["id"]!=pid]; self.redraw()
+    def _snapshot(self):
+        self.history.append(json.dumps(self.placed))
+        if len(self.history)>40: self.history.pop(0)
+    def undo(self):
+        if self.history:
+            self.placed=json.loads(self.history.pop()); self.redraw()
+    def redo(self):
+        # La pila de redo se reserva para el siguiente incremento del editor.
+        messagebox.showinfo("Rehacer","No hay acciones para rehacer todavía.",parent=self)
 
     def save(self):
-        layout={"rows":self.rows.get(),"cols":self.cols.get(),"pieces":self.placed}
+        layout={"rows":self.rows.get(),"cols":self.cols.get(),"pieces":self.placed,"zoom":self.zoom,"pan_x":self.pan_x,"pan_y":self.pan_y}
         self.app.saved_layout=layout
         self.app.compose_button.configure(text="Editar composición",command=self.app.open_composition)
         self.app.status.configure(text=f"Composición guardada: {len(self.placed)} piezas colocadas.")
