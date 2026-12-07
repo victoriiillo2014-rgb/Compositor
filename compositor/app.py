@@ -10,6 +10,10 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("Compositor")
+        try:
+            self.iconbitmap(str(Path(__file__).resolve().parent.parent / "icono.ico"))
+        except Exception:
+            pass
         self.geometry("1480x940")
         self.minsize(1100, 720)
         self.people = [{"identity": None, "pose": None} for _ in range(4)]
