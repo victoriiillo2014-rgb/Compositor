@@ -43,7 +43,7 @@ class App(tk.Tk):
         ttk.Button(bar,text="🤖 Abrir ChatGPT",command=lambda:self.open_url("https://chatgpt.com/")).pack(side="left",padx=4)
         ttk.Label(bar,text="COMPOSITOR",font=("Segoe UI",16,"bold")).pack(side="right",padx=12)
         refs=ttk.LabelFrame(self,text="Referencias de la escena",padding=10); refs.grid(row=1,column=0,sticky="ew",padx=10,pady=5)
-        for c in range(4): refs.columnconfigure(c,weight=1)
+        for c in range(5): refs.columnconfigure(c,weight=1)
         self._file_button(refs,"Fondo / ambientación",0,0,lambda:self.choose_background())
         for i in range(4):
             box=ttk.LabelFrame(refs,text=f"Persona {i+1}",padding=6); box.grid(row=0,column=i+1,sticky="nsew",padx=4)
