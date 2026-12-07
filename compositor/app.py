@@ -528,18 +528,18 @@ class App(tk.Tk):
             base_width,base_height=base_image.size
             base_image.close()
             quality_rules=(
-                f"\\n\\nRESOLUCIÓN Y ENCUADRE: conserva exactamente la orientación, proporción y encuadre "
+                f"\n\nRESOLUCIÓN Y ENCUADRE: conserva exactamente la orientación, proporción y encuadre "
                 f"de la fotografía BASE de fondo ({base_width} × {base_height} píxeles). "
                 f"La imagen final debe tener como mínimo {base_width} × {base_height} píxeles o una resolución "
                 "superior; nunca reduzcas la resolución ni entregues una versión de menor tamaño. "
                 "Utiliza la máxima resolución nativa y la máxima calidad que permita la herramienta. "
                 "No recortes ni cambies la relación de aspecto del lienzo. "
-                "\\nFORMATO Y CALIDAD DE ENTREGA: devuelve la composición final como archivo PNG (.png) "
+                "\nFORMATO Y CALIDAD DE ENTREGA: devuelve la composición final como archivo PNG (.png) "
                 "sin pérdida de calidad, sin marcas de agua y sin compresión con pérdida. "
                 "Si la herramienta no permite elegir formato o dimensiones, entrega la imagen generada "
                 "en su máxima resolución nativa y con la mayor calidad disponible; no afirmes haber "
                 "producido unas dimensiones o un formato que la herramienta no haya generado. "
-                "\\nNITIDEZ Y DETALLE FOTOGRÁFICO: conserva los detalles finos y las texturas naturales "
+                "\nNITIDEZ Y DETALLE FOTOGRÁFICO: conserva los detalles finos y las texturas naturales "
                 "de rostros, cabello, piel, ropa, materiales y escenario. Evita desenfoque artificial, "
                 "reducción de detalle, suavizado excesivo, pixelación, artefactos de compresión, "
                 "sobreenfoque artificial y aspecto CGI."
