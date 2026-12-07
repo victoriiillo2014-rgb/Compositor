@@ -6,10 +6,12 @@ from tkinter import ttk, filedialog, messagebox
 from pathlib import Path
 from PIL import Image, ImageTk
 
+APP_VERSION = "0.a - Vic"
+
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Compositor · 0.a - Vic")
+        self.title("Compositor")
         try:
             self.iconbitmap(str(Path(__file__).resolve().parent.parent / "icono.ico"))
         except Exception:
@@ -28,7 +30,7 @@ class App(tk.Tk):
         ttk.Button(bar,text="📋 Generar",command=self.generate).pack(side="left",padx=4)
         ttk.Button(bar,text="🌐 Abrir Gemini",command=lambda:self.open_url("https://gemini.google.com/")).pack(side="left",padx=4)
         ttk.Button(bar,text="🤖 Abrir ChatGPT",command=lambda:self.open_url("https://chatgpt.com/")).pack(side="left",padx=4)
-        ttk.Label(bar,text="COMPOSITOR  ·  0.a - VIC",font=("Segoe UI",16,"bold")).pack(side="right",padx=12)
+        ttk.Label(bar,text="COMPOSITOR",font=("Segoe UI",16,"bold")).pack(side="right",padx=12)
         refs=ttk.LabelFrame(self,text="Referencias de la escena",padding=10); refs.grid(row=1,column=0,sticky="ew",padx=10,pady=5)
         for c in range(4): refs.columnconfigure(c,weight=1)
         self._file_button(refs,"Fondo / ambientación",0,0,lambda:self.choose_background())
@@ -50,7 +52,23 @@ class App(tk.Tk):
         ttk.Label(row,text="Estilo artístico:").pack(side="left")
         self.style=ttk.Combobox(row,state="readonly",values=["Automático","Fotográfico","Cinematográfico","Ilustración","Anime","Pintura","3D"]); self.style.current(0); self.style.pack(side="left",padx=6)
         self.compose_button=ttk.Button(row,text="Composición",command=self.open_composition); self.compose_button.pack(side="right")
-        self.status=ttk.Label(self,text="Selecciona las referencias y organiza la escena en Composición.",anchor="w"); self.status.grid(row=4,column=0,sticky="ew",padx=12,pady=4)
+        statusbar=ttk.Frame(self,relief="sunken")
+        statusbar.grid(row=4,column=0,sticky="ew")
+        statusbar.columnconfigure(0,weight=1)
+        self.status=ttk.Label(statusbar,text="Selecciona las referencias y organiza la escena en Composición.",anchor="w",padding=(10,3))
+        self.status.grid(row=0,column=0,sticky="ew")
+        last_update_text=f"Versión: {APP_VERSION} · Última actualización: sin registrar"
+        try:
+            version_data=json.loads((Path(__file__).resolve().parent.parent/"version.json").read_text(encoding="utf-8"))
+            updated_at=version_data.get("updated_at")
+            if updated_at:
+                from datetime import datetime
+                date_value=datetime.fromisoformat(updated_at).astimezone()
+                last_update_text=f"Versión: {APP_VERSION} · Última actualización: "+date_value.strftime("%d/%m/%Y %H:%M")
+        except (OSError,ValueError,TypeError):
+            pass
+        self.last_update_label=ttk.Label(statusbar,text=last_update_text,anchor="e",padding=(10,3))
+        self.last_update_label.grid(row=0,column=1,sticky="e")
 
     def _file_button(self,parent,label,row,col,command):
         ttk.Button(parent,text=label,command=command).grid(row=row,column=col,sticky="ew",padx=4,pady=4)
