@@ -302,37 +302,72 @@ class App(tk.Tk):
     def add_components(self):
         paths=filedialog.askopenfilenames(title="Añadir componentes",filetypes=IMAGE_TYPES)
         for path in paths:
+            name=simpledialog.askstring("Nombre del componente",
+                f"Escribe un nombre reconocible para este elemento:\n{Path(path).name}",
+                initialvalue=Path(path).stem,parent=self)
+            if name is None: continue
+            name=name.strip()
+            if not name:
+                messagebox.showwarning("Nombre obligatorio","El componente necesita un nombre.",parent=self)
+                continue
+            piece_id="component_"+uuid.uuid4().hex[:12]
             self.components.append(path)
-            self.component_ids.append("component_"+uuid.uuid4().hex[:12])
-            self.component_list.insert("end",Path(path).name)
+            self.component_ids.append(piece_id)
+            self.component_names[piece_id]=name
         self._refresh_pieces()
 
     def remove_components(self):
-        for index in reversed(self.component_list.curselection()):
-            removed=self.components[index]
-            self.component_instructions.pop(removed,None)
-            del self.components[index]
-            if index<len(self.component_ids): del self.component_ids[index]
+        index=self.selected_component_index
+        if index is None or not (0<=index<len(self.components)):
+            messagebox.showinfo("Componentes","Selecciona primero una miniatura.",parent=self)
+            return
+        removed=self.components.pop(index)
+        piece_id=self.component_ids.pop(index) if index<len(self.component_ids) else None
+        self.component_instructions.pop(removed,None)
+        if piece_id: self.component_names.pop(piece_id,None)
+        self.selected_component_index=None
+        self._refresh_pieces()
+
+    def _select_component(self,index):
+        self.selected_component_index=index
         self._refresh_pieces()
 
     def _refresh_pieces(self):
-        if hasattr(self,"component_list"):
-            self.component_list.delete(0,"end")
-            for path in self.components:
-                mark="  ✎" if self.component_instructions.get(path) else ""
-                self.component_list.insert("end",Path(path).name+mark)
+        if hasattr(self,"component_gallery"):
+            for child in self.component_gallery.winfo_children(): child.destroy()
+            self._component_thumbs=[]
+            for index,path in enumerate(self.components):
+                col=index%8; row=index//8
+                piece_id=self.component_ids[index] if index<len(self.component_ids) else ""
+                name=self.component_names.get(piece_id,Path(path).stem)
+                bg="#d8f3f5" if index==self.selected_component_index else "#f4f6f8"
+                card=tk.Frame(self.component_gallery,borderwidth=2,relief="solid",background=bg)
+                card.grid(row=row,column=col,sticky="nsew",padx=3,pady=3)
+                try:
+                    im=self._load_reference(path).convert("RGB")
+                    im.thumbnail((94,66),Image.Resampling.LANCZOS)
+                    photo=ImageTk.PhotoImage(im); self._component_thumbs.append(photo)
+                    pic=tk.Label(card,image=photo,background=bg); pic.pack(padx=3,pady=(3,1))
+                except Exception:
+                    pic=tk.Label(card,text="Vista no disponible",background=bg); pic.pack(padx=3,pady=(3,1))
+                caption=tk.Label(card,text=name,wraplength=105,justify="center",
+                    font=("Segoe UI",8,"bold"),background=bg)
+                caption.pack(fill="x",padx=2,pady=(0,3))
+                for widget in (card,pic,caption):
+                    widget.bind("<Button-1>",lambda _e,i=index:self._select_component(i))
         self._persist_state()
 
     def edit_component_instruction(self):
-        selection=self.component_list.curselection()
-        if not selection:
-            messagebox.showinfo("Instrucción","Selecciona primero un componente.",parent=self)
+        index=self.selected_component_index
+        if index is None or not (0<=index<len(self.components)):
+            messagebox.showinfo("Instrucción","Selecciona primero la miniatura de un componente.",parent=self)
             return
-        index=selection[0]
         path=self.components[index]
+        piece_id=self.component_ids[index] if index<len(self.component_ids) else ""
+        name=self.component_names.get(piece_id,Path(path).stem)
         current=self.component_instructions.get(path,"")
         value=simpledialog.askstring("Instrucción del componente",
-            f"Instrucción específica para COMPONENTE {index+1} ({Path(path).name}):",
+            f"Instrucción específica para «{name}»:",
             initialvalue=current,parent=self)
         if value is None: return
         if value.strip(): self.component_instructions[path]=value.strip()
@@ -380,7 +415,7 @@ class App(tk.Tk):
             layout=self.saved_layout or {"rows":grid_rows,"cols":grid_cols,"pieces":[]}
             rows=max(1,int(layout.get("rows",18))); cols=max(1,int(layout.get("cols",32)))
             active_labels={f"person_{i+1}":f"PERSONA {i+1}" for i,p in enumerate(self.people) if p.get("pose")}
-            active_labels.update({piece_id:f"COMPONENTE {i+1}" for i,piece_id in enumerate(self.component_ids)})
+            active_labels.update({piece_id:self.component_names.get(piece_id,f"COMPONENTE {i+1}") for i,piece_id in enumerate(self.component_ids)})
             placements=[]
             for item in layout.get("pieces",[]):
                 piece_label=active_labels.get(item.get("id"))
@@ -604,7 +639,8 @@ class CompositionWindow(tk.Toplevel):
                 result.append({"id":f"person_{i+1}","label":f"PERSONA {i+1}","kind":"person","path":p["pose"],"identity":p.get("identity")})
         for i,path in enumerate(self.app.components):
             piece_id=self.app.component_ids[i] if i<len(self.app.component_ids) else f"component_{i+1}"
-            result.append({"id":piece_id,"label":f"COMPONENTE {i+1}","kind":"component","path":path})
+            name=self.app.component_names.get(piece_id,f"COMPONENTE {i+1}")
+            result.append({"id":piece_id,"label":name,"kind":"component","path":path})
         return result
 
     def _open_image(self,path):
