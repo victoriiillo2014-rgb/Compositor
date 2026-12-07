@@ -395,8 +395,11 @@ class App(tk.Tk):
                 if p.get("identity"): refs.append((f"persona_{i}_identidad.png",p["identity"],f"PERSONA {i} · IDENTIDAD",person_note))
                 if p.get("pose"): refs.append((f"persona_{i}_pose.png",p["pose"],f"PERSONA {i} · POSE",person_note))
             for i,path in enumerate(self.components,1):
-                refs.append((f"componente_{i}.png",path,f"COMPONENTE {i}",self.component_instructions.get(path,"")))
-            phase_count=(len(refs)+8)//9
+                piece_id=self.component_ids[i-1] if i-1<len(self.component_ids) else ""
+                component_name=self.component_names.get(piece_id,f"COMPONENTE {i}")
+                refs.append((f"componente_{i}.png",path,f"COMPONENTE {i} · {component_name}",self.component_instructions.get(path,"")))
+            # Primera fase: fondo solamente. Las fases siguientes admiten hasta 9 imágenes.
+            phase_count=1+((max(0,len(refs)-1)+8)//9)
             if phase_count>1:
                 accepted=messagebox.askokcancel("Generación por partes",
                     f"Hay {len(refs)} referencias. Se prepararán {phase_count} partes de hasta 9 imágenes. "
@@ -427,8 +430,8 @@ class App(tk.Tk):
             instructions=self.instructions.get("1.0","end-1c").strip()
             style=self.style.get()
             phases=[]
-            for phase_index,start in enumerate(range(0,len(refs),9),1):
-                group=refs[start:start+9]
+            phase_groups=[refs[:1]]+[refs[start:start+9] for start in range(1,len(refs),9)]
+            for phase_index,group in enumerate(phase_groups,1):
                 phase=package/f"Parte_{phase_index:02d}"; phase.mkdir()
                 mapping=[]
                 for filename,path,label,note in group:
@@ -436,22 +439,38 @@ class App(tk.Tk):
                     image.save(phase/filename,format="PNG",optimize=True)
                     mapping.append((filename,label,note))
                 if phase_index==1:
-                    intro=("Crea una composición visual completa y coherente. La referencia de fondo define el escenario. "
-                           "Las fotos de IDENTIDAD sirven exclusivamente para conservar la identidad de cada persona; "
-                           "las fotos de POSE sirven para postura, escala y colocación. No confundas identidad con pose. "
-                           "Los componentes son elementos independientes que deben integrarse en la escena.")
+                    intro=("FASE 1 — PREPARAR EL FONDO. Edita directamente la fotografía de FONDO / AMBIENTACIÓN "
+                           "adjunta. Devuelve una única imagen que será el escenario base definitivo de la composición. "
+                           "Aplica únicamente las modificaciones ambientales o del escenario que haya pedido el usuario. "
+                           "No añadas personas, animales, vehículos, mobiliario ni componentes que se incorporarán después. "
+                           "Conserva todos los elementos del fondo que no se haya pedido modificar.")
                 else:
-                    intro=("Continúa la imagen generada en la fase anterior dentro de esta misma conversación. "
-                           "A partir de esa imagen, incorpora las nuevas referencias adjuntas sin reiniciar la escena "
-                           "ni alterar elementos que ya estén correctos. Mantén continuidad visual e identidades.")
+                    intro=("FASE DE INTEGRACIÓN — CONTINUACIÓN OBLIGATORIA. Utiliza como BASE la última imagen resultante "
+                           "de esta misma conversación, que contiene el fondo ya preparado. NO vuelvas a generar, "
+                           "sustituir, reconstruir, rediseñar ni reinterpretar el fondo. Conserva intactos el escenario, "
+                           "sus modificaciones, encuadre, perspectiva, arquitectura, objetos y detalles. Añade únicamente "
+                           "las personas y componentes de las referencias adjuntas, sin eliminar ni alterar el fondo.")
                 reference_list="\n".join(
-                    f"{i}. {label} — {name}"+(f"\n   INSTRUCCIÓN ESPECÍFICA: {note}" if note else "")
+                    f"{i}. {label} — archivo {name}"+(f"\n   INSTRUCCIÓN ESPECÍFICA: {note}" if note else "")
                     for i,(name,label,note) in enumerate(mapping,1))
-                prompt=(intro+"\n\nREFERENCIAS DE ESTA PARTE:\n"+reference_list+"\n\n"+grid_text+
+                if phase_index>1:
+                    role_rules=("\n\nFUNCIONES DE LAS REFERENCIAS: IDENTIDAD determina exclusivamente los rasgos "
+                        "reconocibles de cada persona. POSE determina exclusivamente postura, orientación corporal, "
+                        "escala y colocación. Nunca intercambies identidades ni copies la identidad de una pose. "
+                        "Cada componente es independiente: reproduce el elemento de su propia referencia.")
+                    grid_rules=("\n\n"+grid_text+"\nEl origen de coordenadas está en la esquina superior izquierda. "
+                        "Respeta exactamente el rectángulo de celdas, centro, anchura, altura, giro y posición indicados "
+                        "para cada pieza. No desplaces las piezas para hacerlas caber: pueden sobresalir del lienzo y el "
+                        "recorte final lo determina el borde de la imagen. La cuadrícula es una guía y no debe aparecer.")
+                else:
+                    role_rules=""; grid_rules=""
+                prompt=(intro+"\n\nREFERENCIAS DE ESTA PARTE:\n"+reference_list+role_rules+grid_rules+
                         "\n\nESTILO ARTÍSTICO: "+style+". "+
-                        ("INSTRUCCIONES ADICIONALES: "+instructions if instructions else "")+
-                        "\n\nRespeta la distribución relativa indicada por la cuadrícula. La cuadrícula es una guía espacial y no debe aparecer en el resultado. "
-                        "Conserva proporciones anatómicas, perspectiva, iluminación, sombras y escala coherentes. No inventes personas ni objetos.")
+                        ("\nINSTRUCCIONES ADICIONALES DEL USUARIO: "+instructions if instructions else "")+
+                        "\n\nINTEGRACIÓN FOTOGRÁFICA: adapta escala aparente, perspectiva, dirección y temperatura "
+                        "de luz, exposición, contraste, sombras de contacto y sombras proyectadas. Ajusta bordes y oclusiones "
+                        "para evitar el aspecto de recorte pegado. No modifiques el fondo para facilitar la integración. "
+                        "No inventes personas ni componentes no solicitados.")
                 (phase/"mensaje.txt").write_text(prompt,encoding="utf-8")
                 phases.append((phase,prompt))
             clipboard_notice="La primera parte y su mensaje se han copiado al portapapeles."
@@ -479,10 +498,11 @@ class App(tk.Tk):
         return image.convert("RGBA")
 
     def _copy_phase_to_clipboard(self,folder,prompt):
-        self.clipboard_clear()
-        self.clipboard_append(prompt)
-        self.update()
-        if os.name!="nt": return
+        if os.name!="nt":
+            self.clipboard_clear()
+            self.clipboard_append(prompt)
+            self.update()
+            return
         import ctypes
         from ctypes import wintypes
         files=[str(p) for p in folder.iterdir() if p.is_file() and p.suffix.lower()==".png"]
@@ -507,16 +527,24 @@ class App(tk.Tk):
         kernel32.GlobalUnlock(hdrop)
         text_data=(prompt+"\0").encode("utf-16le")
         htext=kernel32.GlobalAlloc(0x0002,len(text_data))
+        if not htext: raise OSError("No se pudo reservar memoria para copiar el mensaje.")
         tptr=kernel32.GlobalLock(htext)
+        if not tptr: raise OSError("No se pudo acceder al mensaje del portapapeles.")
         ctypes.memmove(tptr,text_data,len(text_data))
         kernel32.GlobalUnlock(htext)
-        if not user32.OpenClipboard(None): raise OSError("Windows no permitió abrir el portapapeles.")
+        if not user32.OpenClipboard(None):
+            kernel32.GlobalFree(hdrop); kernel32.GlobalFree(htext)
+            raise OSError("Windows no permitió abrir el portapapeles.")
         try:
             user32.EmptyClipboard()
             if not user32.SetClipboardData(15,hdrop): raise OSError("No se pudieron copiar las imágenes.")
+            hdrop=0
             if not user32.SetClipboardData(13,htext): raise OSError("No se pudo copiar el mensaje.")
+            htext=0
         finally:
             user32.CloseClipboard()
+            if hdrop: kernel32.GlobalFree(hdrop)
+            if htext: kernel32.GlobalFree(htext)
 
     @staticmethod
     def open_url(url):
