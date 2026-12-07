@@ -622,12 +622,7 @@ class CompositionWindow(tk.Toplevel):
             return
 
     def _change_grid(self,rows,cols):
-        invalid=any(item["x"]+item["w"]>cols or item["y"]+item["h"]>rows for item in self.placed)
-        if invalid:
-            messagebox.showwarning("Cuadrícula","No puedes reducir la cuadrícula por debajo del espacio que ocupan las piezas. Mueve o reduce las piezas antes.",parent=self)
-            self.rows.set(self.last_grid[0]); self.cols.set(self.last_grid[1])
-            self.grid_preset.set(self._preset_for(*self.last_grid))
-            return
+        # Las piezas pueden sobresalir del lienzo; el área visible final sigue siendo el fondo.
         self.last_grid=(rows,cols)
         self.grid_preset.set(self._preset_for(rows,cols))
         self.redraw()
@@ -786,17 +781,17 @@ class CompositionWindow(tk.Toplevel):
     def _place_piece_at(self,piece,x,y):
         if any(it["id"]==piece["id"] for it in self.placed): return
         scale,w,h,left,top=self._view_geometry()
-        if not (left<=x<=left+w and top<=y<=top+h): return
+        # Se permite iniciar una pieza dentro o fuera del rectángulo del fondo.
         cellw=w/self.cols.get(); cellh=h/self.rows.get()
         pw=max(2,self.cols.get()//8); ph=max(2,self.rows.get()//5)
-        gx=max(0,min(self.cols.get()-pw,round((x-left)/cellw-pw/2)))
-        gy=max(0,min(self.rows.get()-ph,round((y-top)/cellh-ph/2)))
+        gx=round((x-left)/cellw-pw/2)
+        gy=round((y-top)/cellh-ph/2)
         item={"id":piece["id"],"label":piece["label"],"x":gx,"y":gy,"w":pw,"h":ph,"rotation":0}
         if self._free(item): self._snapshot(); self.placed.append(item); self.redraw()
         else: messagebox.showwarning("Celda ocupada","Ese espacio ya está ocupado. Prueba en otra zona.",parent=self)
 
     def _free(self,item,ignore=None):
-        if item["x"]<0 or item["y"]<0 or item["x"]+item["w"]>self.cols.get() or item["y"]+item["h"]>self.rows.get(): return False
+        # Solo se impiden solapamientos entre piezas; los límites del lienzo no bloquean.
         for other in self.placed:
             if other["id"]==ignore: continue
             separated=(item["x"]+item["w"]<=other["x"] or other["x"]+other["w"]<=item["x"] or item["y"]+item["h"]<=other["y"] or other["y"]+other["h"]<=item["y"])
@@ -831,8 +826,8 @@ class CompositionWindow(tk.Toplevel):
             item=self.drag["item"]
             scale,w,h,left,top=self._view_geometry()
             cw=w/self.cols.get(); ch=h/self.rows.get()
-            nw=max(1,min(self.cols.get()-item["x"],self.drag["ow"]+round((event.x-self.drag["sx"])/cw)))
-            nh=max(1,min(self.rows.get()-item["y"],self.drag["oh"]+round((event.y-self.drag["sy"])/ch)))
+            nw=max(1,self.drag["ow"]+round((event.x-self.drag["sx"])/cw))
+            nh=max(1,self.drag["oh"]+round((event.y-self.drag["sy"])/ch))
             trial={**item,"w":nw,"h":nh}
             if self._free(trial,ignore=item["id"]):
                 item["w"],item["h"]=nw,nh
@@ -841,8 +836,8 @@ class CompositionWindow(tk.Toplevel):
         item=self.drag["item"]
         scale,w,h,left,top=self._view_geometry()
         cw=w/self.cols.get(); ch=h/self.rows.get()
-        nx=max(0,min(self.cols.get()-item["w"],self.drag["ox"]+round((event.x-self.drag["sx"])/cw)))
-        ny=max(0,min(self.rows.get()-item["h"],self.drag["oy"]+round((event.y-self.drag["sy"])/ch)))
+        nx=self.drag["ox"]+round((event.x-self.drag["sx"])/cw)
+        ny=self.drag["oy"]+round((event.y-self.drag["sy"])/ch)
         trial={**item,"x":nx,"y":ny}
         if self._free(trial,ignore=item["id"]):
             item["x"],item["y"]=nx,ny
