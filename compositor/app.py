@@ -261,9 +261,13 @@ class App(tk.Tk):
             package.mkdir(parents=True)
             layout=self.saved_layout or {"rows":18,"cols":32,"pieces":[]}
             rows=max(1,int(layout.get("rows",18))); cols=max(1,int(layout.get("cols",32)))
+            active_labels={f"person_{i+1}":f"PERSONA {i+1}" for i,p in enumerate(self.people) if p.get("pose")}
+            active_labels.update({piece_id:f"COMPONENTE {i+1}" for i,piece_id in enumerate(self.component_ids)})
             placements=[]
             for item in layout.get("pieces",[]):
-                placements.append(f"- {item.get('label',item.get('id'))}: columnas {item.get('x',0)+1}–{item.get('x',0)+item.get('w',1)}, filas {item.get('y',0)+1}–{item.get('y',0)+item.get('h',1)}, giro {item.get('rotation',0)} grados.")
+                piece_label=active_labels.get(item.get("id"))
+                if not piece_label: continue
+                placements.append(f"- {piece_label}: columnas {item.get('x',0)+1}–{item.get('x',0)+item.get('w',1)}, filas {item.get('y',0)+1}–{item.get('y',0)+item.get('h',1)}, giro {item.get('rotation',0)} grados.")
             grid_text=f"Cuadrícula de referencia: {cols} columnas × {rows} filas, origen en la esquina superior izquierda."
             if placements: grid_text+="\nDistribución exacta:\n"+"\n".join(placements)
             else: grid_text+="\nNo hay piezas colocadas; compón la escena equilibradamente con las referencias."
@@ -434,7 +438,14 @@ class CompositionWindow(tk.Toplevel):
         if self.app.saved_layout:
             saved=self.app.saved_layout
             self.rows.set(saved.get("rows",18)); self.cols.set(saved.get("cols",32))
-            self.placed=[dict(x) for x in saved.get("pieces",[]) if any(p["id"]==x.get("id") for p in self.pieces)]
+            piece_map={p["id"]:p for p in self.pieces}
+            self.placed=[]
+            for saved_piece in saved.get("pieces",[]):
+                current_piece=piece_map.get(saved_piece.get("id"))
+                if current_piece:
+                    restored=dict(saved_piece)
+                    restored["label"]=current_piece["label"]
+                    self.placed.append(restored)
             self.zoom=saved.get("zoom",1.0); self.pan_x=saved.get("pan_x",0.0); self.pan_y=saved.get("pan_y",0.0)
         self.grid_preset.set(self._preset_for(self.rows.get(),self.cols.get()))
         self.last_grid=(self.rows.get(),self.cols.get())
