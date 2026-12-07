@@ -437,6 +437,7 @@ class CompositionWindow(tk.Toplevel):
             self.placed=[dict(x) for x in saved.get("pieces",[]) if any(p["id"]==x.get("id") for p in self.pieces)]
             self.zoom=saved.get("zoom",1.0); self.pan_x=saved.get("pan_x",0.0); self.pan_y=saved.get("pan_y",0.0)
         self.grid_preset.set(self._preset_for(self.rows.get(),self.cols.get()))
+        self.last_grid=(self.rows.get(),self.cols.get())
         self.after(180,self.load_background)
 
     @staticmethod
@@ -451,14 +452,24 @@ class CompositionWindow(tk.Toplevel):
         selected=self.grid_preset.get()
         if selected in presets:
             self.rows.set(presets[selected][0]); self.cols.set(presets[selected][1])
-            self.redraw()
+            self._change_grid(*presets[selected])
 
     def mark_grid_custom(self):
         try:
-            self.grid_preset.set(self._preset_for(self.rows.get(),self.cols.get()))
-            self.redraw()
+            self._change_grid(self.rows.get(),self.cols.get())
         except (tk.TclError,ValueError):
             return
+
+    def _change_grid(self,rows,cols):
+        invalid=any(item["x"]+item["w"]>cols or item["y"]+item["h"]>rows for item in self.placed)
+        if invalid:
+            messagebox.showwarning("Cuadrícula","No puedes reducir la cuadrícula por debajo del espacio que ocupan las piezas. Mueve o reduce las piezas antes.",parent=self)
+            self.rows.set(self.last_grid[0]); self.cols.set(self.last_grid[1])
+            self.grid_preset.set(self._preset_for(*self.last_grid))
+            return
+        self.last_grid=(rows,cols)
+        self.grid_preset.set(self._preset_for(rows,cols))
+        self.redraw()
 
     def _pieces(self):
         result=[]
