@@ -107,6 +107,9 @@ class App(tk.Tk):
         # las listas de controles evita conservar referencias a widgets destruidos.
         self.person_instruction_vars=[]
         self._component_thumbs=[]
+        # La pantalla se reconstruye al entrar/salir del editor; evitar conservar
+        # una referencia al selector de vestuario de la pantalla anterior.
+        self.clothing_priority=None
         self.columnconfigure(0, weight=1); self.rowconfigure(3, weight=1)
         bar=ttk.Frame(self,padding=10); bar.grid(row=0,column=0,sticky="ew")
         ttk.Button(bar,text="📋 Generar",command=self.generate).pack(side="left",padx=4)
@@ -164,6 +167,7 @@ class App(tk.Tk):
         self.clothing_priority=ttk.Combobox(row,state="readonly",width=29,
             values=["Personas de la escena original","Personas insertadas"])
         self.clothing_priority.set(self._saved_clothing_priority); self.clothing_priority.pack(side="left",padx=4)
+        self.clothing_priority.bind("<<ComboboxSelected>>",lambda _e:self._persist_state())
         self.delete_comp_button=ttk.Button(row,text="Borrar composición",command=self.delete_composition)
         self.compose_button=ttk.Button(row,text="Editar composición" if self.saved_layout else "Composición",command=self.open_composition)
         self.compose_button.pack(side="right")
