@@ -481,6 +481,8 @@ class CompositionWindow(tk.Toplevel):
         fit=min((cw-30)/self.background_image.width,(ch-30)/self.background_image.height)
         self.fit=max(0.001,fit)
         scale=self.fit*self.zoom
+        cap=min(1.0,2600/max(self.background_image.width*scale,self.background_image.height*scale))
+        scale*=cap
         w=self.background_image.width*scale; h=self.background_image.height*scale
         left=(cw-w)/2+self.pan_x; top=(ch-h)/2+self.pan_y
         self.base_left,self.base_top=left,top
@@ -491,9 +493,7 @@ class CompositionWindow(tk.Toplevel):
         self.canvas.delete("all")
         if self.background_image is None: return
         scale,w,h,left,top=self._view_geometry()
-        cap=min(1.0,2600/max(w,h))
-        actual=scale*cap
-        display=self.background_image.resize((max(1,int(self.background_image.width*actual)),max(1,int(self.background_image.height*actual))),Image.Resampling.LANCZOS)
+        display=self.background_image.resize((max(1,int(w)),max(1,int(h))),Image.Resampling.LANCZOS)
         self.background_photo=ImageTk.PhotoImage(display)
         self.canvas.create_image(left,top,image=self.background_photo,anchor="nw",tags=("background",))
         cellw=w/max(1,self.cols.get()); cellh=h/max(1,self.rows.get())
