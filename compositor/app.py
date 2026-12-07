@@ -29,6 +29,7 @@ class App(tk.Tk):
         self._saved_style = "Automático"
         self._load_state()
         self._build()
+        self.protocol("WM_DELETE_WINDOW",self._on_close)
 
     def _build(self):
         self.columnconfigure(0, weight=1); self.rowconfigure(2, weight=1)
@@ -45,9 +46,14 @@ class App(tk.Tk):
             ttk.Button(box,text="Foto de identidad",command=lambda n=i:self.choose_person(n,"identity")).pack(fill="x",pady=2)
             ttk.Button(box,text="Foto de pose",command=lambda n=i:self.choose_person(n,"pose")).pack(fill="x",pady=2)
             setattr(self,f"person_label_{i}",ttk.Label(box,text="Sin referencias",foreground="#777")); getattr(self,f"person_label_{i}").pack()
+            ident=Path(self.people[i]["identity"]).name if self.people[i].get("identity") else "sin identidad"
+            pose=Path(self.people[i]["pose"]).name if self.people[i].get("pose") else "sin pose"
+            if self.people[i].get("identity") or self.people[i].get("pose"):
+                getattr(self,f"person_label_{i}").configure(text=f"Identidad: {ident}\\nPose: {pose}")
         comp=ttk.LabelFrame(self,text="Componentes (objetos, vehículos, animales, mobiliario…)",padding=8)
         comp.grid(row=2,column=0,sticky="nsew",padx=10,pady=5); comp.columnconfigure(0,weight=1); comp.rowconfigure(1,weight=1)
         self.component_list=tk.Listbox(comp,height=4,selectmode="extended"); self.component_list.grid(row=0,column=0,sticky="ew")
+        for component_path in self.components: self.component_list.insert("end",Path(component_path).name)
         actions=ttk.Frame(comp); actions.grid(row=0,column=1,padx=6)
         ttk.Button(actions,text="Añadir",command=self.add_components).pack(fill="x",pady=2)
         ttk.Button(actions,text="Quitar seleccionado",command=self.remove_components).pack(fill="x",pady=2)
@@ -86,6 +92,10 @@ class App(tk.Tk):
         root=Path(os.environ.get("APPDATA",Path.home()/".config"))/"Compositor"
         root.mkdir(parents=True,exist_ok=True)
         return root/"proyecto.json"
+
+    def _on_close(self):
+        self._persist_state()
+        self.destroy()
 
     def _load_state(self):
         try:
@@ -181,8 +191,9 @@ class App(tk.Tk):
                     f"Hay {len(refs)} referencias. Se prepararán {phase_count} partes de hasta 9 imágenes. "
                     "Copia cada parte en orden y continúa en la misma conversación de Gemini o ChatGPT. ¿Continuar?",parent=self)
                 if not accepted: return
-            output=Path.home()/"Documents"/"Compositor"/"Modelos"
-            if not output.parent.exists(): output=Path.home()/"Documentos"/"Compositor"/"Modelos"
+            documents=Path.home()/"Documents"
+            if not documents.is_dir(): documents=Path.home()/"Documentos"
+            output=documents/"Compositor"/"Modelos"
             output.mkdir(parents=True,exist_ok=True)
             from datetime import datetime
             stamp=datetime.now().strftime("%Y%m%d_%H%M%S")
