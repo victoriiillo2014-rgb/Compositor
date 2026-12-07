@@ -251,7 +251,7 @@ class App(tk.Tk):
             raw_instructions=data.get("instructions","")
             self._saved_instructions=raw_instructions if isinstance(raw_instructions,str) else ""
             raw_style=data.get("style","Fotorealista")
-            # "Automático" era el valor predeterminado antiguo; migrarlo a 3D.
+            # Los estilos anteriores que ya no existen se migran a Fotorealista.
             self._saved_style=raw_style if isinstance(raw_style,str) and raw_style in ("Fotorealista","Anime","Pixar","Pixel Art","LEGO","GTA") else "Fotorealista"
             raw_priority=data.get("clothing_priority","Personas de la escena original")
             self._saved_clothing_priority=raw_priority if raw_priority in ("Personas de la escena original","Personas insertadas") else "Personas de la escena original"
