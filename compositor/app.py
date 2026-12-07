@@ -497,17 +497,14 @@ class App(tk.Tk):
                 reference_list="\n".join(
                     f"{i}. {label} — archivo {name}"+(f"\n   INSTRUCCIÓN ESPECÍFICA: {note}" if note else "")
                     for i,(name,label,note) in enumerate(mapping,1))
-                if phase_index>1:
-                    role_rules=("\n\nFUNCIONES DE LAS REFERENCIAS: IDENTIDAD determina exclusivamente los rasgos "
-                        "reconocibles de cada persona. POSE determina exclusivamente postura, orientación corporal, "
-                        "escala y colocación. Nunca intercambies identidades ni copies la identidad de una pose. "
-                        "Cada componente es independiente: reproduce el elemento de su propia referencia.")
-                    grid_rules=("\n\n"+grid_text+"\nEl origen de coordenadas está en la esquina superior izquierda. "
-                        "Respeta exactamente el rectángulo de celdas, centro, anchura, altura, giro y posición indicados "
-                        "para cada pieza. No desplaces las piezas para hacerlas caber: pueden sobresalir del lienzo y el "
-                        "recorte final lo determina el borde de la imagen. La cuadrícula es una guía y no debe aparecer.")
-                else:
-                    role_rules=""; grid_rules=""
+                role_rules=("\n\nFUNCIONES DE LAS REFERENCIAS: IDENTIDAD determina exclusivamente los rasgos "
+                    "reconocibles de cada persona. POSE determina exclusivamente postura, orientación corporal, escala "
+                    "y colocación. Nunca intercambies identidades ni copies la identidad de una pose. "
+                    "Cada componente es independiente: reproduce el elemento de su propia referencia.")
+                grid_rules=("\n\n"+grid_text+"\nEl origen de coordenadas está en la esquina superior izquierda. "
+                    "Respeta exactamente el rectángulo de celdas, centro, anchura, altura, giro y posición indicados "
+                    "para cada pieza. No desplaces las piezas para hacerlas caber: pueden sobresalir del lienzo y el "
+                    "recorte final lo determina el borde de la imagen. La cuadrícula es una guía y no debe aparecer.")
                 action_line=("ACCIÓN: genera o edita directamente la imagen solicitada. En la primera parte, utiliza "
                     "el fondo adjunto como escenario base; en las siguientes, continúa desde la última imagen generada "
                     "en esta misma conversación. No respondas con una descripción ni con otro prompt: devuelve la imagen. "
@@ -536,70 +533,75 @@ class App(tk.Tk):
         image.load()
         return image.convert("RGBA")
 
-    def _copy_phase_to_clipboard(self,folder,prompt):
-        if os.name!="nt":
-            self.clipboard_clear()
-            self.clipboard_append(prompt)
-            self.update()
-            return
-        import ctypes
-        from ctypes import wintypes
-        def attachment_order(path):
-            name=path.name.lower()
-            if name.startswith("fondo_"): return (0,0,0)
-            if name.startswith("persona_"):
-                parts=name.split("_")
-                try: person_number=int(parts[1])
-                except (ValueError,IndexError): person_number=999
-                role=0 if "identidad" in name else 1
-                return (1,person_number,role)
-            if name.startswith("componente_"):
-                try: component_number=int(name.split("_")[1].split(".")[0])
-                except (ValueError,IndexError): component_number=999
-                return (2,component_number,0)
-            return (3,name,0)
-        files=[str(p) for p in sorted(folder.iterdir(),key=attachment_order) if p.is_file() and p.suffix.lower()==".png"]
-        file_data=("\0".join(files)+"\0\0").encode("utf-16le")
-        class DROPFILES(ctypes.Structure):
-            _fields_=[("pFiles",wintypes.DWORD),("pt_x",wintypes.LONG),("pt_y",wintypes.LONG),("fNC",wintypes.BOOL),("fWide",wintypes.BOOL)]
-        drop=DROPFILES(ctypes.sizeof(DROPFILES),0,0,False,True)
-        user32,kernel32=ctypes.windll.user32,ctypes.windll.kernel32
-        kernel32.GlobalAlloc.restype=wintypes.HGLOBAL
-        kernel32.GlobalAlloc.argtypes=[wintypes.UINT,ctypes.c_size_t]
-        kernel32.GlobalLock.restype=ctypes.c_void_p
-        kernel32.GlobalLock.argtypes=[wintypes.HGLOBAL]
-        kernel32.GlobalUnlock.argtypes=[wintypes.HGLOBAL]
-        kernel32.GlobalFree.restype=wintypes.HGLOBAL
-        kernel32.GlobalFree.argtypes=[wintypes.HGLOBAL]
-        user32.SetClipboardData.restype=wintypes.HANDLE
-        user32.SetClipboardData.argtypes=[wintypes.UINT,wintypes.HANDLE]
-        hdrop=kernel32.GlobalAlloc(0x0002,ctypes.sizeof(drop)+len(file_data))
-        if not hdrop: raise OSError("No se pudo reservar memoria para copiar las imágenes.")
-        ptr=kernel32.GlobalLock(hdrop)
-        if not ptr: raise OSError("No se pudo acceder a las imágenes del portapapeles.")
-        ctypes.memmove(ptr,ctypes.byref(drop),ctypes.sizeof(drop))
-        ctypes.memmove(ptr+ctypes.sizeof(drop),file_data,len(file_data))
-        kernel32.GlobalUnlock(hdrop)
-        text_data=(prompt+"\0").encode("utf-16le")
-        htext=kernel32.GlobalAlloc(0x0002,len(text_data))
-        if not htext: raise OSError("No se pudo reservar memoria para copiar el mensaje.")
-        tptr=kernel32.GlobalLock(htext)
-        if not tptr: raise OSError("No se pudo acceder al mensaje del portapapeles.")
-        ctypes.memmove(tptr,text_data,len(text_data))
-        kernel32.GlobalUnlock(htext)
-        if not user32.OpenClipboard(None):
-            kernel32.GlobalFree(hdrop); kernel32.GlobalFree(htext)
-            raise OSError("Windows no permitió abrir el portapapeles.")
+    def _copy_phase_to_clipboard(self,folder,prompt,step_number=1):
+        """Copia fotografías y mensaje.txt como un único portapapeles, igual que Cambiador."""
         try:
-            user32.EmptyClipboard()
-            if not user32.SetClipboardData(15,hdrop): raise OSError("No se pudieron copiar las imágenes.")
-            hdrop=0
-            if not user32.SetClipboardData(13,htext): raise OSError("No se pudo copiar el mensaje.")
-            htext=0
-        finally:
-            user32.CloseClipboard()
-            if hdrop: kernel32.GlobalFree(hdrop)
-            if htext: kernel32.GlobalFree(htext)
+            self.clipboard_clear(); self.clipboard_append(prompt); self.update()
+            if os.name=="nt":
+                import ctypes
+                from ctypes import wintypes
+                def attachment_order(path):
+                    name=path.name.lower()
+                    if name.startswith("fondo_"): return (0,0,0)
+                    if name.startswith("persona_"):
+                        parts=name.split("_")
+                        try: person_number=int(parts[1])
+                        except (ValueError,IndexError): person_number=999
+                        return (1,person_number,0 if "identidad" in name else 1)
+                    if name.startswith("componente_"):
+                        try: number=int(name.split("_")[1].split(".")[0])
+                        except (ValueError,IndexError): number=999
+                        return (2,number,0)
+                    return (3,name,0)
+                files=[str(p) for p in sorted(folder.iterdir(),key=attachment_order)
+                       if p.is_file() and p.suffix.lower()==".png"]
+                message_path=folder/"mensaje.txt"
+                if message_path.is_file(): files.append(str(message_path))
+                if not files: raise OSError("No se encontraron archivos para copiar en esta parte.")
+                file_data=("\0".join(files)+"\0\0").encode("utf-16le")
+                class DROPFILES(ctypes.Structure):
+                    _fields_=[("pFiles",wintypes.DWORD),("pt_x",wintypes.LONG),("pt_y",wintypes.LONG),
+                              ("fNC",wintypes.BOOL),("fWide",wintypes.BOOL)]
+                drop=DROPFILES(ctypes.sizeof(DROPFILES),0,0,False,True)
+                user32,kernel32=ctypes.windll.user32,ctypes.windll.kernel32
+                kernel32.GlobalAlloc.restype=wintypes.HGLOBAL
+                kernel32.GlobalAlloc.argtypes=[wintypes.UINT,ctypes.c_size_t]
+                kernel32.GlobalLock.restype=ctypes.c_void_p
+                kernel32.GlobalLock.argtypes=[wintypes.HGLOBAL]
+                kernel32.GlobalUnlock.argtypes=[wintypes.HGLOBAL]
+                kernel32.GlobalFree.restype=wintypes.HGLOBAL
+                kernel32.GlobalFree.argtypes=[wintypes.HGLOBAL]
+                user32.SetClipboardData.restype=wintypes.HANDLE
+                user32.SetClipboardData.argtypes=[wintypes.UINT,wintypes.HANDLE]
+                hdrop=kernel32.GlobalAlloc(0x0002,ctypes.sizeof(drop)+len(file_data)); htext=0
+                if not hdrop: raise OSError("No se pudo reservar memoria para copiar las imágenes.")
+                try:
+                    ptr=kernel32.GlobalLock(hdrop)
+                    if not ptr: raise OSError("No se pudo acceder a las imágenes del portapapeles.")
+                    ctypes.memmove(ptr,ctypes.byref(drop),ctypes.sizeof(drop))
+                    ctypes.memmove(ptr+ctypes.sizeof(drop),file_data,len(file_data))
+                    kernel32.GlobalUnlock(hdrop)
+                    text_data=(prompt+"\0").encode("utf-16le")
+                    htext=kernel32.GlobalAlloc(0x0002,len(text_data))
+                    if not htext: raise OSError("No se pudo reservar memoria para copiar el mensaje.")
+                    tptr=kernel32.GlobalLock(htext)
+                    if not tptr: raise OSError("No se pudo acceder al mensaje del portapapeles.")
+                    ctypes.memmove(tptr,text_data,len(text_data)); kernel32.GlobalUnlock(htext)
+                    if not user32.OpenClipboard(None): raise OSError("Windows no permitió abrir el portapapeles.")
+                    try:
+                        user32.EmptyClipboard()
+                        if not user32.SetClipboardData(15,hdrop): raise OSError("No se pudieron copiar las imágenes.")
+                        hdrop=0
+                        if not user32.SetClipboardData(13,htext): raise OSError("No se pudo copiar el mensaje.")
+                        htext=0
+                    finally: user32.CloseClipboard()
+                finally:
+                    if hdrop: kernel32.GlobalFree(hdrop)
+                    if htext: kernel32.GlobalFree(htext)
+            self.status.configure(text=f"Parte {step_number} copiada al portapapeles: {folder}")
+        except Exception as exc:
+            messagebox.showerror("No se pudo copiar la parte",
+                f"Los archivos siguen guardados en esta carpeta:\n{folder}\n\nDetalle: {exc}",parent=self)
 
     @staticmethod
     def open_url(url):
