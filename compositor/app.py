@@ -4,6 +4,7 @@ import json
 import os
 import sys
 import uuid
+import math
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
@@ -915,24 +916,37 @@ class CompositionWindow(tk.Frame):
         if self.rows.get()%step_y: self.canvas.create_line(left,top+h,left+w,top+h,fill="#ffffff",stipple="gray50",width=1,tags=("grid",))
         self._photos={}
         for item in self.placed:
-            x=left+item["x"]*cellw; y=top+item["y"]*cellh
-            ww=max(1,int(item["w"]*cellw)); hh=max(1,int(item["h"]*cellh))
+            ww=max(1.0,item["w"]*cellw); hh=max(1.0,item["h"]*cellh)
+            cx=left+(item["x"]+item["w"]/2)*cellw
+            cy=top+(item["y"]+item["h"]/2)*cellh
+            angle=math.radians(item.get("rotation",0))
+            ca,sa=math.cos(angle),math.sin(angle)
+            # La imagen se escala primero al tamaño lógico y después se gira.
+            # Así el marco y los tiradores siguen exactamente sus cuatro esquinas.
+            corners=[]
+            for sx,sy in ((-1,-1),(1,-1),(1,1),(-1,1)):
+                lx=sx*ww/2; ly=sy*hh/2
+                corners.append((cx+ca*lx-sa*ly,cy+sa*lx+ca*ly))
             piece=next((p for p in self.pieces if p["id"]==item["id"]),None)
             if piece:
                 try:
                     im=self._open_image(piece["path"])
-                    if item.get("rotation"): im=im.rotate(-item["rotation"],expand=True)
-                    im.thumbnail((ww,hh),Image.Resampling.LANCZOS)
+                    im=im.resize((max(1,int(round(ww))),max(1,int(round(hh)))),Image.Resampling.LANCZOS)
+                    if item.get("rotation"): im=im.rotate(-item["rotation"],expand=True,resample=Image.Resampling.BICUBIC)
                     photo=ImageTk.PhotoImage(im); self._photos[item["id"]]=photo
-                    self.canvas.create_image(x+ww/2,y+hh/2,image=photo,tags=("placed",item["id"]))
+                    self.canvas.create_image(cx,cy,image=photo,tags=("placed",item["id"]))
                 except Exception: pass
             border="#ff3b30" if self.selected_id==item["id"] else "#e05252"
-            self.canvas.create_rectangle(x,y,x+ww,y+hh,outline=border,width=1,tags=("placed",item["id"]))
-            for corner,hx,hy in (("nw",x,y),("ne",x+ww,y),("sw",x,y+hh),("se",x+ww,y+hh)):
+            flat=[coord for point in corners for coord in point]
+            self.canvas.create_polygon(*flat,outline=border,fill="",width=1,tags=("placed",item["id"]))
+            for corner_name,(hx,hy) in zip(("nw","ne","se","sw"),corners):
                 self.canvas.create_rectangle(hx-5,hy-5,hx+5,hy+5,fill="#ff8a65",outline="#ffffff",
-                    width=1,tags=("resize",f"resize_{corner}",item["id"]))
-            self.canvas.create_rectangle(x,y-22,x+max(ww,80),y,fill="#102b40",outline="",tags=("placed",item["id"]))
-            self.canvas.create_text(x+5,y-11,text=item["label"],anchor="w",fill="white",font=("Segoe UI",9,"bold"),tags=("placed",item["id"]))
+                    width=1,tags=("resize",f"resize_{corner_name}",item["id"]))
+            min_y=min(point[1] for point in corners)
+            min_x=min(point[0] for point in corners)
+            label_y=min_y-22
+            self.canvas.create_rectangle(min_x,label_y,min_x+max(ww,80),min_y,fill="#102b40",outline="",tags=("placed",item["id"]))
+            self.canvas.create_text(min_x+5,label_y+11,text=item["label"],anchor="w",fill="white",font=("Segoe UI",9,"bold"),tags=("placed",item["id"]))
         self.occupied={item["id"]:item for item in self.placed}
 
     def on_wheel(self,event):
@@ -1005,8 +1019,17 @@ class CompositionWindow(tk.Frame):
             if item:
                 self.selected_id=resize_id
                 self._snapshot()
+                scale,w,h,left,top=self._view_geometry()
+                cw=w/self.cols.get(); ch=h/self.rows.get()
+                cx=left+(item["x"]+item["w"]/2)*cw
+                cy=top+(item["y"]+item["h"]/2)*ch
+                theta=math.radians(item.get("rotation",0))
+                ca,sa=math.cos(theta),math.sin(theta)
+                sx=-1 if "w" in corner else 1
+                sy=-1 if "n" in corner else 1
                 self.drag={"mode":"resize","item":item,"corner":corner,"sx":event.x,"sy":event.y,
-                           "ox":item["x"],"oy":item["y"],"ow":item["w"],"oh":item["h"]}
+                           "cx":cx,"cy":cy,"cw":cw,"ch":ch,"ca":ca,"sa":sa,"sx_sign":sx,"sy_sign":sy,
+                           "ow":item["w"],"oh":item["h"]}
             return
         pid=next((t for t in tags if t.startswith(("person_","component_"))),None)
         if pid:
@@ -1029,12 +1052,23 @@ class CompositionWindow(tk.Frame):
             item=self.drag["item"]
             scale,w,h,left,top=self._view_geometry()
             cw=w/self.cols.get(); ch=h/self.rows.get()
-            dx=round((event.x-self.drag["sx"])/cw); dy=round((event.y-self.drag["sy"])/ch)
-            corner=self.drag.get("corner","se")
-            nx=self.drag["ox"]+(dx if "w" in corner else 0)
-            ny=self.drag["oy"]+(dy if "n" in corner else 0)
-            nw=max(1,self.drag["ow"]-(dx if "w" in corner else 0)+(dx if "e" in corner else 0))
-            nh=max(1,self.drag["oh"]-(dy if "n" in corner else 0)+(dy if "s" in corner else 0))
+            # Convertir el puntero al sistema local de la pieza (deshaciendo su giro).
+            dx=event.x-self.drag["cx"]; dy=event.y-self.drag["cy"]
+            lx=self.drag["ca"]*dx+self.drag["sa"]*dy
+            ly=-self.drag["sa"]*dx+self.drag["ca"]*dy
+            sx=self.drag["sx_sign"]; sy=self.drag["sy_sign"]
+            fixed_x=-sx*self.drag["ow"]*cw/2
+            fixed_y=-sy*self.drag["oh"]*ch/2
+            half_w=max(cw/2,abs(lx-fixed_x)/2)
+            half_h=max(ch/2,abs(ly-fixed_y)/2)
+            local_cx=(fixed_x+lx)/2
+            local_cy=(fixed_y+ly)/2
+            # Volver a coordenadas de pantalla y después a celdas del lienzo.
+            ca,sa=self.drag["ca"],self.drag["sa"]
+            new_cx=self.drag["cx"]+ca*local_cx-sa*local_cy
+            new_cy=self.drag["cy"]+sa*local_cx+ca*local_cy
+            nw=max(1.0,2*half_w/cw); nh=max(1.0,2*half_h/ch)
+            nx=(new_cx-left)/cw-nw/2; ny=(new_cy-top)/ch-nh/2
             trial={**item,"x":nx,"y":ny,"w":nw,"h":nh}
             if self._free(trial,ignore=item["id"]):
                 item["x"],item["y"],item["w"],item["h"]=nx,ny,nw,nh
