@@ -101,6 +101,10 @@ class App(tk.Tk):
         self.protocol("WM_DELETE_WINDOW",self._on_close)
 
     def _build(self):
+        # El editor sustituye temporalmente la pantalla; al volver, reconstruir
+        # las listas de controles evita conservar referencias a widgets destruidos.
+        self.person_instruction_vars=[]
+        self._component_thumbs=[]
         self.columnconfigure(0, weight=1); self.rowconfigure(3, weight=1)
         bar=ttk.Frame(self,padding=10); bar.grid(row=0,column=0,sticky="ew")
         ttk.Button(bar,text="📋 Generar",command=self.generate).pack(side="left",padx=4)
@@ -234,8 +238,10 @@ class App(tk.Tk):
 
     def _persist_state(self):
         try:
-            if hasattr(self,"instructions"): self._saved_instructions=self.instructions.get("1.0","end-1c")
-            if hasattr(self,"style"): self._saved_style=self.style.get()
+            if getattr(self,"instructions",None) is not None and self.instructions.winfo_exists():
+                self._saved_instructions=self.instructions.get("1.0","end-1c")
+            if getattr(self,"style",None) is not None and self.style.winfo_exists():
+                self._saved_style=self.style.get()
             for i,var in enumerate(getattr(self,"person_instruction_vars",[])):
                 self.people[i]["instruction"]=var.get().strip()
             data={"people":self.people,"background":self.background,"components":self.components,
@@ -1044,10 +1050,11 @@ class CompositionWindow(tk.Frame):
         item=next((z for z in self.placed if z["id"]==pid),None)
         if item:
             self._snapshot()
-            old=(item["w"],item["h"],item["rotation"])
-            item["w"],item["h"]=item["h"],item["w"]; item["rotation"]=(item["rotation"]+90)%360
+            old=item["rotation"]
+            # Cada doble clic gira 45 grados; la caja de colocación conserva su tamaño.
+            item["rotation"]=(item.get("rotation",0)+45)%360
             if self._free(item,ignore=item["id"]): self.redraw()
-            else: item["w"],item["h"],item["rotation"]=old; self.redraw()
+            else: item["rotation"]=old; self.redraw()
 
     def _snapshot(self):
         self.history.append(json.dumps(self.placed))
@@ -1070,8 +1077,11 @@ class CompositionWindow(tk.Frame):
     def save(self):
         layout={"rows":self.rows.get(),"cols":self.cols.get(),"pieces":self.placed,"zoom":self.zoom,"pan_x":self.pan_x,"pan_y":self.pan_y}
         self.app.saved_layout=layout
-        self.app._persist_state()
+        # Al entrar al editor se destruye la pantalla principal. Restaurarla
+        # antes de persistir evita leer widgets antiguos ya destruidos.
+        count=len(self.placed)
         self.destroy()
         self.app.title("Compositor")
         self.app._build()
-        self.app.status.configure(text=f"Composición guardada: {len(self.placed)} piezas colocadas.")
+        self.app._persist_state()
+        self.app.status.configure(text=f"Composición guardada: {count} piezas colocadas. Puedes volver a editarla.")
