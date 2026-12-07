@@ -1,49 +1,69 @@
-"""Genera el icono amigable del Cambiador de estilo en formato .ico."""
-from math import sin, cos, pi
+"""Genera el icono de Compositor, siguiendo la familia visual Cambiador/Catalogador."""
+from math import cos, sin, pi
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 
 def crear_icono(destino="icono.ico"):
-    s, n = 4, 256
-    im = Image.new("RGB", (n*s, n*s))
+    scale, n = 4, 256
+    im = Image.new("RGB", (n*scale, n*scale))
     px = im.load()
-    for y in range(n*s):
-        t = y/(n*s-1)
-        for x in range(n*s):
-            u=x/(n*s-1)
-            glow=max(0.0,1-(((u-.78)**2+(t-.2)**2)**.5)*1.4)
-            px[x,y]=(int(7+10*t+12*glow),int(15+13*t+18*glow),int(48+28*t+38*glow))
-    d=ImageDraw.Draw(im,"RGBA")
-    p=lambda pts:[(int(x*s),int(y*s)) for x,y in pts]
-    d.rounded_rectangle((7*s,7*s,249*s,249*s),radius=48*s,outline=(42,215,255,190),width=3*s)
-    d.arc((99*s,32*s,157*s,93*s),180,510,fill=(210,249,255,255),width=10*s)
-    d.line(p([(128,83),(42,126),(214,126)]),fill=(201,247,255,255),width=9*s,joint="curve")
-    d.line(p([(42,126),(32,147),(224,147),(214,126)]),fill=(43,211,255,255),width=7*s,joint="curve")
-    mask=Image.new("L",im.size,0)
-    ImageDraw.Draw(mask).polygon(p([(75,127),(103,116),(118,138),(139,138),(155,116),(181,128),(201,211),(179,225),(128,232),(77,225),(55,211)]),fill=255)
-    mask=mask.filter(ImageFilter.GaussianBlur(1.1*s))
-    garment=Image.new("RGBA",im.size)
-    gp=garment.load()
-    for y in range(im.height):
-        t=y/(im.height-1)
-        for x in range(im.width):
-            u=x/(im.width-1)
-            gp[x,y]=(int(0+250*u),int(205-65*u+20*sin(t*pi)),int(240-15*u),255)
-    im=Image.composite(garment.convert("RGB"),im,mask)
-    d=ImageDraw.Draw(im,"RGBA")
-    d.arc((47*s,128*s,207*s,239*s),195,345,fill=(255,190,205,190),width=3*s)
-    d.line(p([(102,133),(91,180),(66,210)]),fill=(155,255,255,170),width=3*s)
-    d.line(p([(155,133),(171,178),(190,210)]),fill=(255,194,215,150),width=3*s)
-    cx,cy=198*s,70*s
+    for y in range(n*scale):
+        t = y/(n*scale-1)
+        for x in range(n*scale):
+            u = x/(n*scale-1)
+            glow = max(0.0, 1-(((u-.78)**2+(t-.18)**2)**.5)*1.35)
+            px[x,y] = (int(7+10*t+12*glow), int(15+13*t+18*glow), int(48+28*t+38*glow))
+
+    d = ImageDraw.Draw(im, "RGBA")
+    p = lambda pts: [(int(x*scale), int(y*scale)) for x,y in pts]
+    # Marco luminoso de la familia.
+    d.rounded_rectangle((7*scale,7*scale,249*scale,249*scale), radius=48*scale,
+                        outline=(42,215,255,190), width=3*scale)
+
+    # Lienzo central: una escena en construcción sobre una retícula sutil.
+    d.rounded_rectangle((43*scale,48*scale,211*scale,207*scale), radius=15*scale,
+                        fill=(12,35,76,255), outline=(91,224,255,255), width=5*scale)
+    # Cuadrícula de composición.
+    for x in (85,127,169):
+        d.line(p([(x,57),(x,198)]), fill=(88,190,218,105), width=2*scale)
+    for y in (96,144):
+        d.line(p([(51,y),(203,y)]), fill=(88,190,218,105), width=2*scale)
+
+    # Escenario/fondo: horizonte y montañas.
+    d.polygon(p([(52,151),(86,112),(111,137),(145,96),(201,151),(201,198),(52,198)]),
+              fill=(25,126,164,235))
+    d.polygon(p([(52,166),(93,132),(123,160),(157,122),(201,164),(201,198),(52,198)]),
+              fill=(25,190,190,245))
+    d.line(p([(53,169),(94,135),(123,163),(157,125),(201,167)]),
+           fill=(190,250,255,220), width=3*scale)
+
+    # Piezas superpuestas: persona y objeto, como elementos colocados en la escena.
+    d.ellipse((91*scale,79*scale,119*scale,107*scale),
+              fill=(255,190,174,255), outline=(255,232,224,255), width=2*scale)
+    d.rounded_rectangle((87*scale,104*scale,124*scale,169*scale), radius=13*scale,
+                        fill=(43,211,255,255), outline=(205,250,255,255), width=3*scale)
+    d.line(p([(105,113),(96,139),(101,164)]), fill=(225,255,255,220), width=3*scale)
+    d.line(p([(105,113),(116,139),(111,164)]), fill=(225,255,255,220), width=3*scale)
+
+    # Pequeño componente independiente en primer plano.
+    d.rounded_rectangle((145*scale,151*scale,190*scale,181*scale), radius=7*scale,
+                        fill=(255,164,119,255), outline=(255,230,210,255), width=3*scale)
+    d.ellipse((151*scale,174*scale,163*scale,186*scale), fill=(8,24,55,255))
+    d.ellipse((173*scale,174*scale,185*scale,186*scale), fill=(8,24,55,255))
+
+    # Destello coral característico, arriba a la derecha.
+    cx, cy = 207*scale, 42*scale
     star=[]
     for i in range(8):
         a=-pi/2+i*pi/4
-        r=(25 if i%2==0 else 6)*s
-        star.append((cx+cos(a)*r,cy+sin(a)*r))
-    d.polygon(star,fill=(255,177,150,255))
-    im=im.resize((256,256),Image.Resampling.LANCZOS)
-    Path(destino).parent.mkdir(parents=True,exist_ok=True)
-    im.save(destino,format="ICO",sizes=[(256,256),(128,128),(64,64),(48,48),(32,32),(16,16)])
+        r=(19 if i%2==0 else 5)*scale
+        star.append((cx+cos(a)*r, cy+sin(a)*r))
+    d.polygon(star, fill=(255,177,150,255))
+    d.ellipse((201*scale,36*scale,213*scale,48*scale), fill=(255,225,205,255))
+
+    im = im.resize((256,256), Image.Resampling.LANCZOS)
+    Path(destino).parent.mkdir(parents=True, exist_ok=True)
+    im.save(destino, format="ICO", sizes=[(256,256),(128,128),(64,64),(48,48),(32,32),(16,16)])
 
 if __name__ == "__main__":
     crear_icono()
