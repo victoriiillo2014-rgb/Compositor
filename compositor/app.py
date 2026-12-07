@@ -199,21 +199,41 @@ class CompositionWindow(tk.Toplevel):
         for p in self.pieces:
             card=ttk.Frame(self.piece_inner,padding=5,relief="solid")
             card.pack(fill="x",pady=4)
-            try:
-                im=self._open_image(p["path"]); im.thumbnail((190,112),Image.Resampling.LANCZOS)
-                photo=ImageTk.PhotoImage(im); self._thumbs.append(photo)
-                pic=ttk.Label(card,image=photo); pic.pack(anchor="center")
-            except Exception as exc:
-                ttk.Label(card,text=f"No se puede mostrar\n{Path(p['path']).name}",wraplength=185).pack()
-            ttk.Label(card,text=p["label"],font=("Segoe UI",9,"bold")).pack(anchor="w",pady=(4,0))
             if p["kind"]=="person":
-                ident=Path(p["identity"]).name if p.get("identity") else "Identidad no asignada"
-                ttk.Label(card,text=f"Identidad vinculada: {ident}",wraplength=195,foreground="#64748b").pack(anchor="w")
-            ttk.Label(card,text="Arrastra al lienzo",foreground="#0b7890").pack(anchor="w")
-            for widget in card.winfo_children():
-                widget.bind("<ButtonPress-1>",lambda e,piece=p:self.begin_piece_drag(e,piece))
-                widget.bind("<B1-Motion>",self.drag_piece_motion)
-                widget.bind("<ButtonRelease-1>",self.end_piece_drag)
+                refs=ttk.Frame(card); refs.pack(fill="x")
+                for path,caption,draggable in ((p.get("identity"),"IDENTIDAD",False),(p["path"],"POSE · ARRASTRA",True)):
+                    tile=ttk.Frame(refs); tile.pack(side="left",expand=True,fill="x",padx=2)
+                    try:
+                        im=self._open_image(path) if path else None
+                        if im:
+                            im.thumbnail((96,82),Image.Resampling.LANCZOS)
+                            photo=ImageTk.PhotoImage(im); self._thumbs.append(photo)
+                            pic=ttk.Label(tile,image=photo); pic.pack(anchor="center")
+                        else:
+                            ttk.Label(tile,text="Sin foto",width=12,anchor="center").pack(pady=25)
+                    except Exception:
+                        ttk.Label(tile,text="No disponible",width=12,anchor="center").pack(pady=25)
+                    cap=ttk.Label(tile,text=caption,font=("Segoe UI",8,"bold"),foreground="#0b7890" if draggable else "#64748b")
+                    cap.pack(anchor="center")
+                    if draggable:
+                        for widget in (tile,*tile.winfo_children()):
+                            widget.bind("<ButtonPress-1>",lambda e,piece=p:self.begin_piece_drag(e,piece))
+                            widget.bind("<B1-Motion>",self.drag_piece_motion)
+                            widget.bind("<ButtonRelease-1>",self.end_piece_drag)
+            else:
+                try:
+                    im=self._open_image(p["path"]); im.thumbnail((190,112),Image.Resampling.LANCZOS)
+                    photo=ImageTk.PhotoImage(im); self._thumbs.append(photo)
+                    pic=ttk.Label(card,image=photo); pic.pack(anchor="center")
+                except Exception:
+                    ttk.Label(card,text=f"No se puede mostrar\\n{Path(p['path']).name}",wraplength=185).pack()
+                for widget in card.winfo_children():
+                    widget.bind("<ButtonPress-1>",lambda e,piece=p:self.begin_piece_drag(e,piece))
+                    widget.bind("<B1-Motion>",self.drag_piece_motion)
+                    widget.bind("<ButtonRelease-1>",self.end_piece_drag)
+            ttk.Label(card,text=p["label"],font=("Segoe UI",9,"bold")).pack(anchor="w",pady=(4,0))
+            if p["kind"]=="component":
+                ttk.Label(card,text="Arrastra al lienzo",foreground="#0b7890").pack(anchor="w")
 
     def load_background(self):
         try:
@@ -265,6 +285,7 @@ class CompositionWindow(tk.Toplevel):
                     self.canvas.create_image(x+ww/2,y+hh/2,image=photo,tags=("placed",item["id"]))
                 except Exception: pass
             self.canvas.create_rectangle(x,y,x+ww,y+hh,outline="#ff8a65",width=2,tags=("placed",item["id"]))
+            self.canvas.create_rectangle(x+ww-9,y+hh-9,x+ww+2,y+hh+2,fill="#ff8a65",outline="#ffffff",width=1,tags=("resize",item["id"]))
             self.canvas.create_rectangle(x,y-22,x+max(ww,80),y,fill="#102b40",outline="",tags=("placed",item["id"]))
             self.canvas.create_text(x+5,y-11,text=item["label"],anchor="w",fill="white",font=("Segoe UI",9,"bold"),tags=("placed",item["id"]))
         self.occupied={}
@@ -322,6 +343,13 @@ class CompositionWindow(tk.Toplevel):
 
     def on_press(self,event):
         tags=self.canvas.gettags("current")
+        resize_id=next((t for t in tags if t.startswith(("person_","component_"))),None) if "resize" in tags else None
+        if resize_id:
+            item=next((z for z in self.placed if z["id"]==resize_id),None)
+            if item:
+                self._snapshot()
+                self.drag={"mode":"resize","item":item,"sx":event.x,"sy":event.y,"ow":item["w"],"oh":item["h"]}
+            return
         pid=next((t for t in tags if t.startswith(("person_","component_"))),None)
         if pid:
             item=next((z for z in self.placed if z["id"]==pid),None)
@@ -337,6 +365,17 @@ class CompositionWindow(tk.Toplevel):
             self.pan_x=self.drag["px"]+event.x-self.drag["sx"]
             self.pan_y=self.drag["py"]+event.y-self.drag["sy"]
             self.redraw(); return
+        if self.drag["mode"]=="resize":
+            item=self.drag["item"]
+            scale,w,h,left,top=self._view_geometry()
+            cw=w/self.cols.get(); ch=h/self.rows.get()
+            nw=max(1,min(self.cols.get()-item["x"],self.drag["ow"]+round((event.x-self.drag["sx"])/cw)))
+            nh=max(1,min(self.rows.get()-item["y"],self.drag["oh"]+round((event.y-self.drag["sy"])/ch)))
+            trial={**item,"w":nw,"h":nh}
+            if self._free(trial,ignore=item["id"]):
+                item["w"],item["h"]=nw,nh
+                self.redraw()
+            return
         item=self.drag["item"]
         scale,w,h,left,top=self._view_geometry()
         cw=w/self.cols.get(); ch=h/self.rows.get()
