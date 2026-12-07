@@ -423,7 +423,17 @@ class App(tk.Tk):
             for item in layout.get("pieces",[]):
                 piece_label=active_labels.get(item.get("id"))
                 if not piece_label: continue
-                placements.append(f"- {piece_label}: columnas {item.get('x',0)+1}–{item.get('x',0)+item.get('w',1)}, filas {item.get('y',0)+1}–{item.get('y',0)+item.get('h',1)}, giro {item.get('rotation',0)} grados.")
+                x=int(item.get("x",0)); y=int(item.get("y",0))
+                w=max(1,int(item.get("w",1))); h=max(1,int(item.get("h",1)))
+                x2=x+w; y2=y+h
+                center_x=(x+w/2)/cols*100; center_y=(y+h/2)/rows*100
+                placements.append(
+                    f"- {piece_label}: columnas {x+1}–{x2}, filas {y+1}–{y2}; "
+                    f"caja relativa X {x/cols*100:.2f}–{x2/cols*100:.2f}% y "
+                    f"Y {y/rows*100:.2f}–{y2/rows*100:.2f}%; "
+                    f"centro ({center_x:.2f}%, {center_y:.2f}%); "
+                    f"tamaño {w/cols*100:.2f}% × {h/rows*100:.2f}%; "
+                    f"giro {item.get('rotation',0)} grados.")
             grid_text=f"Cuadrícula de referencia: {cols} columnas × {rows} filas, origen en la esquina superior izquierda."
             if placements: grid_text+="\nDistribución exacta:\n"+"\n".join(placements)
             else: grid_text+="\nNo hay piezas colocadas; compón la escena equilibradamente con las referencias."
@@ -516,6 +526,8 @@ class App(tk.Tk):
         kernel32.GlobalLock.restype=ctypes.c_void_p
         kernel32.GlobalLock.argtypes=[wintypes.HGLOBAL]
         kernel32.GlobalUnlock.argtypes=[wintypes.HGLOBAL]
+        kernel32.GlobalFree.restype=wintypes.HGLOBAL
+        kernel32.GlobalFree.argtypes=[wintypes.HGLOBAL]
         user32.SetClipboardData.restype=wintypes.HANDLE
         user32.SetClipboardData.argtypes=[wintypes.UINT,wintypes.HANDLE]
         hdrop=kernel32.GlobalAlloc(0x0002,ctypes.sizeof(drop)+len(file_data))
