@@ -49,7 +49,7 @@ class App(tk.Tk):
             ident=Path(self.people[i]["identity"]).name if self.people[i].get("identity") else "sin identidad"
             pose=Path(self.people[i]["pose"]).name if self.people[i].get("pose") else "sin pose"
             if self.people[i].get("identity") or self.people[i].get("pose"):
-                getattr(self,f"person_label_{i}").configure(text=f"Identidad: {ident}\\nPose: {pose}")
+                getattr(self,f"person_label_{i}").configure(text=f"Identidad: {ident}\nPose: {pose}")
         comp=ttk.LabelFrame(self,text="Componentes (objetos, vehículos, animales, mobiliario…)",padding=8)
         comp.grid(row=2,column=0,sticky="nsew",padx=10,pady=5); comp.columnconfigure(0,weight=1); comp.rowconfigure(1,weight=1)
         self.component_list=tk.Listbox(comp,height=4,selectmode="extended"); self.component_list.grid(row=0,column=0,sticky="ew")
@@ -416,7 +416,7 @@ class CompositionWindow(tk.Toplevel):
                     photo=ImageTk.PhotoImage(im); self._thumbs.append(photo)
                     pic=ttk.Label(card,image=photo); pic.pack(anchor="center")
                 except Exception:
-                    ttk.Label(card,text=f"No se puede mostrar\\n{Path(p['path']).name}",wraplength=185).pack()
+                    ttk.Label(card,text=f"No se puede mostrar\n{Path(p['path']).name}",wraplength=185).pack()
                 for widget in card.winfo_children():
                     widget.bind("<ButtonPress-1>",lambda e,piece=p:self.begin_piece_drag(e,piece))
                     widget.bind("<B1-Motion>",self.drag_piece_motion)
