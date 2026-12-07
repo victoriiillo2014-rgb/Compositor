@@ -96,7 +96,7 @@ class App(tk.Tk):
         self.grid_resolution = "1920 × 1080"
         self.grid_divisor = 3
         self._saved_instructions = ""
-        self._saved_style = "3D"
+        self._saved_style = "Fotorealista"
         self._saved_clothing_priority = "Personas de la escena original"
         self._saved_nails_priority = "Personas insertadas"
         self._load_state()
@@ -164,7 +164,7 @@ class App(tk.Tk):
         row=ttk.Frame(lower); row.pack(fill="x",pady=5)
         ttk.Button(row,text="Borrar proyecto",command=self.clear_project).pack(side="left",padx=(0,8))
         ttk.Label(row,text="Estilo artístico:").pack(side="left")
-        self.style=ttk.Combobox(row,state="readonly",values=["3D","Automático","Fotográfico","Cinematográfico","Ilustración","Anime","Pintura"]); self.style.set(self._saved_style); self.style.pack(side="left",padx=6)
+        self.style=ttk.Combobox(row,state="readonly",values=["Fotorealista","Anime","Pixar","Pixel Art","LEGO","GTA"]); self.style.set(self._saved_style); self.style.pack(side="left",padx=6)
         self.style.bind("<<ComboboxSelected>>",lambda _e:self._persist_state())
         ttk.Label(row,text="¿Qué ropa debe prevalecer?").pack(side="left",padx=(14,4))
         self.clothing_priority=ttk.Combobox(row,state="readonly",width=29,
@@ -250,9 +250,9 @@ class App(tk.Tk):
             self.saved_layout=raw_layout if isinstance(raw_layout,dict) else None
             raw_instructions=data.get("instructions","")
             self._saved_instructions=raw_instructions if isinstance(raw_instructions,str) else ""
-            raw_style=data.get("style","3D")
+            raw_style=data.get("style","Fotorealista")
             # "Automático" era el valor predeterminado antiguo; migrarlo a 3D.
-            self._saved_style=raw_style if isinstance(raw_style,str) and raw_style in ("Fotográfico","Cinematográfico","Ilustración","Anime","Pintura","3D") else "3D"
+            self._saved_style=raw_style if isinstance(raw_style,str) and raw_style in ("Fotorealista","Anime","Pixar","Pixel Art","LEGO","GTA") else "Fotorealista"
             raw_priority=data.get("clothing_priority","Personas de la escena original")
             self._saved_clothing_priority=raw_priority if raw_priority in ("Personas de la escena original","Personas insertadas") else "Personas de la escena original"
             raw_nails=data.get("nails_priority","Personas insertadas")
@@ -303,7 +303,7 @@ class App(tk.Tk):
         self.selected_component_index=None
         self.saved_layout=None
         self._saved_instructions=""
-        self._saved_style="3D"
+        self._saved_style="Fotorealista"
         self._saved_clothing_priority="Personas de la escena original"
         self._saved_nails_priority="Personas insertadas"
         self.grid_resolution="1920 × 1080"
@@ -311,7 +311,7 @@ class App(tk.Tk):
         for var in self.person_instruction_vars:
             var.set("")
         self.instructions.delete("1.0","end")
-        self.style.set("3D")
+        self.style.set("Fotorealista")
         self.clothing_priority.set(self._saved_clothing_priority)
         self.nails_priority.set(self._saved_nails_priority)
         self.grid_resolution_var.set(self.grid_resolution)
@@ -555,6 +555,45 @@ class App(tk.Tk):
             else: grid_text+="\nNo hay piezas colocadas; compón la escena equilibradamente con las referencias."
             instructions=self.instructions.get("1.0","end-1c").strip()
             style=self.style.get()
+            # Modificadores de CambiadorChroma 1.09c Independiente,
+            # adaptados a una escena completa con varias personas y componentes.
+            style_modifiers={
+                "Anime": ("ESTILO VISUAL ANIME ÚNICAMENTE: transforma TODA la escena en una ilustración anime coherente. "
+                    "Aplica contornos limpios, sombreado tipo cel y acabado ilustrado. Conserva exactamente la identidad "
+                    "individual de cada persona, sus rasgos faciales, anatomía, proporciones, pose, lateralidad, ropa, "
+                    "peinados, colores, accesorios y expresiones. Mantén todos los objetos, componentes, animales, "
+                    "mobiliario, arquitectura, fondo, distribución, encuadre, perspectiva y cámara. No añadas, elimines, "
+                    "mezcles, rediseñes ni inventes elementos; cambia únicamente el lenguaje visual de toda la imagen."),
+                "Pixar": ("ESTILO VISUAL DE ANIMACIÓN 3D (PIXAR/DREAMWORKS): representa TODA la composición como una "
+                    "escena de película de animación 3D cinematográfica de alta calidad. Traduce personas, objetos y "
+                    "entorno a modelos 3D estilizados con volúmenes suaves, materiales táctiles, cabello detallado, "
+                    "ojos expresivos con reflejos naturales e iluminación cálida y envolvente. Conserva la identidad "
+                    "reconocible y diferenciada de cada persona, anatomía, proporciones, pose, vestuario, colores, "
+                    "objetos, arquitectura, fondo, encuadre, perspectiva y distribución espacial. No conviertas la "
+                    "escena en un retrato individual ni alteres su contenido."),
+                "Pixel Art": ("ESTILO VISUAL PIXEL ART: representa la escena completa como arte retro de videojuego "
+                    "16/32 bits. Construye personas, objetos y fondo mediante píxeles nítidos y visibles, dithering, "
+                    "bordes pixelados definidos y una paleta vibrante y armoniosa. Conserva la composición, el número "
+                    "e identidad de las personas, sus poses, vestuario, objetos, distribución y todos los elementos "
+                    "del escenario. No uses suavizado moderno ni desenfoque; no elimines ni inventes contenido."),
+                "LEGO": ("ESTILO VISUAL LEGO: transforma TODA la escena en un mundo construido con piezas LEGO. "
+                    "Las personas deben convertirse en minifiguras reconocibles, con cabeza cilíndrica, torso y "
+                    "extremidades de plástico articuladas, manos en forma de pinza y vestuario adaptado a piezas "
+                    "y serigrafías LEGO. Convierte también mobiliario, vehículos, animales, objetos, arquitectura "
+                    "y decorado en construcciones de bloques LEGO, manteniendo su función y ubicación. Conserva "
+                    "el número de personas, la identidad reconocible de cada una, sus poses, gestos, ropa y colores "
+                    "adaptados al formato de minifigura, así como la composición, perspectiva, encuadre y distribución "
+                    "originales. No aísles a las figuras sobre un fondo genérico ni cambies el encuadre a vertical."),
+                "GTA": ("ESTILO VISUAL GTA: representa toda la escena con la estética artística de las ilustraciones "
+                    "promocionales de Grand Theft Auto / arte conceptual de Rockstar Games. Aplica acabado ilustrado "
+                    "semirrealista, contornos negros limpios y definidos, bloques pictóricos de color tipo cel-shading, "
+                    "alto contraste, reflejos marcados y paleta cálida, vibrante y saturada. Conserva exactamente la "
+                    "identidad y rasgos de cada persona, anatomía, proporciones, poses, lateralidad, ropa, peinados, "
+                    "colores, accesorios, objetos, vehículos, mobiliario, fondo, encuadre, perspectiva y referencias. "
+                    "No añadas logotipos, títulos, marcas de agua, textos de interfaz, barras de carga ni palabras "
+                    "como LOADING o Grand Theft Auto.")
+            }
+            style_instruction=style_modifiers.get(style,"")
             # La resolución de salida se ancla a las dimensiones reales del fondo,
             # igual que Cambiador ancla la generación a las dimensiones de su foto BASE.
             base_image=self._load_reference(self.background)
@@ -644,7 +683,7 @@ class App(tk.Tk):
                     "en esta misma conversación. No respondas con una descripción ni con otro prompt: devuelve la imagen. "
                     "Mantén el encuadre y las proporciones del lienzo.")
                 prompt=(action_line+"\n\n"+intro+"\n\nREFERENCIAS DE ESTA PARTE:\n"+reference_list+role_rules+grid_rules+
-                        "\n\nESTILO ARTÍSTICO: "+style+". "+
+                        "\n\nESTILO VISUAL: "+(style=="Fotorealista" ? "FOTOREALISTA: conserva apariencia fotográfica natural y realista, con materiales, piel, cabello, ropa e iluminación físicamente creíbles. Evita cualquier acabado de ilustración, animación, videojuego o plástico." : style_instruction)+" "+
                         ("\nINSTRUCCIONES ADICIONALES DEL USUARIO: "+instructions if instructions else "")+
                         "\n\nINTEGRACIÓN FOTOGRÁFICA: adapta escala aparente, perspectiva, dirección y temperatura "
                         "de luz, exposición, contraste, sombras de contacto y sombras proyectadas. Ajusta bordes y oclusiones "
