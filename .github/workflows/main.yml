@@ -38,7 +38,7 @@ jobs:
         shell: pwsh
         run: |
           $readme = @'
-          COMPOSITOR 0.a - VIC
+          COMPOSITOR 0.1 - VIC
 
           1. Descomprime todo el contenido del ZIP en una carpeta.
           2. Ejecuta Compositor.exe.
@@ -47,14 +47,14 @@ jobs:
           5. Guarda la composición y pulsa Generar para preparar las imágenes y los mensajes.
           6. Envía cada parte en orden en una misma conversación de Gemini o ChatGPT.
 
-          Las referencias y la composición se conservan en el perfil local de Windows.
+          La configuración se guarda dentro de la carpeta de la aplicación, en Configuracion. Las composiciones se guardan en Composiciones.
           La aplicación no envía imágenes automáticamente a la IA: prepara el paquete y el portapapeles.
           '@
           Set-Content -Path "dist/Compositor/LEEME.txt" -Value $readme -Encoding UTF8
-          Compress-Archive -Path "dist/Compositor/*" -DestinationPath "Compositor-0.a-Vic.zip" -Force
+          Compress-Archive -Path "dist/Compositor/*" -DestinationPath "Compositor-0.1-Vic.zip" -Force
       - name: Guardar artefacto ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: Compositor-0.a-Vic
-          path: Compositor-0.a-Vic.zip
+          name: Compositor-0.1-Vic
+          path: Compositor-0.1-Vic.zip
           if-no-files-found: error
