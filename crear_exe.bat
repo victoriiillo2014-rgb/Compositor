@@ -2,7 +2,7 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 echo ============================================
-echo   CAMBIADOR - CREAR EXE
+echo   COMPOSITOR - CREAR EXE
 echo ============================================
 echo.
 python --version
@@ -29,7 +29,7 @@ if errorlevel 1 (
   exit /b 1
 )
 echo Creando ejecutable...
-python -m PyInstaller --noconfirm --clean --windowed --name Cambiador --icon=icono.ico --version-file version_info.txt --add-data "icono.ico;." --collect-all google.genai app.py
+python -m PyInstaller --noconfirm --clean --windowed --name Compositor --icon=icono.ico --version-file version_info.txt --add-data "icono.ico;." --collect-all google.genai app.py
 if errorlevel 1 (
   echo ERROR al crear el ejecutable.
   pause
@@ -37,6 +37,6 @@ if errorlevel 1 (
 )
 echo.
 echo LISTO. El ejecutable esta en:
-echo dist\Cambiador\Cambiador.exe
+echo dist\Compositor\Compositor.exe
 echo.
 pause
