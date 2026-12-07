@@ -1077,8 +1077,11 @@ class CompositionWindow(tk.Frame):
         item=self.drag["item"]
         scale,w,h,left,top=self._view_geometry()
         cw=w/self.cols.get(); ch=h/self.rows.get()
-        nx=self.drag["ox"]+round((event.x-self.drag["sx"])/cw)
-        ny=self.drag["oy"]+round((event.y-self.drag["sy"])/ch)
+        # Movimiento continuo: la cuadrícula orienta, pero no obliga a saltar
+        # de celda en celda. La posición se calcula desde el punto inicial
+        # para que el elemento siga al puntero sin acumular errores.
+        nx=self.drag["ox"]+(event.x-self.drag["sx"])/cw
+        ny=self.drag["oy"]+(event.y-self.drag["sy"])/ch
         trial={**item,"x":nx,"y":ny}
         if self._free(trial,ignore=item["id"]):
             item["x"],item["y"]=nx,ny
