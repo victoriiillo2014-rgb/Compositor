@@ -136,7 +136,7 @@ class App(tk.Tk):
             temp.replace(self._state_file)
             return True
         except Exception as exc:
-            self.status.configure(text=f"No se pudo guardar el proyecto: {exc}")
+            if hasattr(self,"status"): self.status.configure(text=f"No se pudo guardar el proyecto: {exc}")
             return False
 
     def delete_composition(self):
@@ -163,7 +163,10 @@ class App(tk.Tk):
 
     def choose_background(self):
         path=filedialog.askopenfilename(title="Seleccionar fondo de referencia",filetypes=IMAGE_TYPES)
-        if path: self.background=path; self.status.configure(text=f"Fondo: {Path(path).name}")
+        if path:
+            self.background=path
+            self.status.configure(text=f"Fondo: {Path(path).name}")
+            self._persist_state()
 
     def add_components(self):
         paths=filedialog.askopenfilenames(title="Añadir componentes",filetypes=IMAGE_TYPES)
@@ -268,7 +271,7 @@ class App(tk.Tk):
                            "A partir de esa imagen, incorpora las nuevas referencias adjuntas sin reiniciar la escena "
                            "ni alterar elementos que ya estén correctos. Mantén continuidad visual e identidades.")
                 reference_list="\n".join(
-                    f"{i}. {label} — {name}"+(f"\\n   INSTRUCCIÓN ESPECÍFICA: {note}" if note else "")
+                    f"{i}. {label} — {name}"+(f"\n   INSTRUCCIÓN ESPECÍFICA: {note}" if note else "")
                     for i,(name,label,note) in enumerate(mapping,1))
                 prompt=(intro+"\n\nREFERENCIAS DE ESTA PARTE:\n"+reference_list+"\n\n"+grid_text+
                         "\n\nESTILO ARTÍSTICO: "+style+". "+
