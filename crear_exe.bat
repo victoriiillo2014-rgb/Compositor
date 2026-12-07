@@ -29,7 +29,7 @@ if errorlevel 1 (
   exit /b 1
 )
 echo Creando ejecutable...
-python -m PyInstaller --noconfirm --clean --windowed --name Compositor --icon=icono.ico --version-file version_info.txt --add-data "icono.ico;." --collect-all google.genai app.py
+python -m PyInstaller --noconfirm --clean --windowed --name Compositor --icon=icono.ico --version-file version_info.txt --add-data "icono.ico;." --add-data "version.json;." --collect-all google.genai app.py
 if errorlevel 1 (
   echo ERROR al crear el ejecutable.
   pause
