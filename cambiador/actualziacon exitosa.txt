@@ -1,0 +1,3 @@
+ACTUALIZACION DE PRUEBA EXITOSA
+
+Este archivo confirma que el actualizador instala el archivo en la carpeta raiz de la instalacion, junto a Cambiador.exe.
