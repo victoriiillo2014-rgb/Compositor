@@ -9,7 +9,7 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageOps, ImageTk
 
-APP_VERSION = "0.a - Vic"
+APP_VERSION = "0.1 - Vic"
 IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff"), ("Todos los archivos", "*.*"))
 
 class HairCropDialog:
@@ -79,6 +79,9 @@ class App(tk.Tk):
         self.components = []
         self.component_ids = []
         self.component_instructions = {}
+        self.component_names = {}
+        self.selected_component_index = None
+        self._component_thumbs = []
         self.person_instruction_vars = []
         self.saved_layout = None
         self._state_file = self._get_state_file()
@@ -93,7 +96,7 @@ class App(tk.Tk):
         self.protocol("WM_DELETE_WINDOW",self._on_close)
 
     def _build(self):
-        self.columnconfigure(0, weight=1); self.rowconfigure(2, weight=1)
+        self.columnconfigure(0, weight=1); self.rowconfigure(3, weight=1)
         bar=ttk.Frame(self,padding=10); bar.grid(row=0,column=0,sticky="ew")
         ttk.Button(bar,text="📋 Generar",command=self.generate).pack(side="left",padx=4)
         ttk.Button(bar,text="🌐 Abrir Gemini",command=lambda:self.open_url("https://gemini.google.com/")).pack(side="left",padx=4)
@@ -128,15 +131,16 @@ class App(tk.Tk):
             instruction_entry=ttk.Entry(box,textvariable=instruction_var)
             instruction_entry.pack(fill="x",pady=(1,2))
             instruction_entry.bind("<FocusOut>",lambda _e:self._persist_state())
-        comp=ttk.LabelFrame(self,text="Componentes (objetos, vehículos, animales, mobiliario…)",padding=8)
-        comp.grid(row=3,column=0,sticky="ew",padx=10,pady=3); comp.columnconfigure(0,weight=1)
-        self.component_list=tk.Listbox(comp,height=2,selectmode="extended"); self.component_list.grid(row=0,column=0,sticky="ew")
-        actions=ttk.Frame(comp); actions.grid(row=0,column=1,padx=6)
+        comp=ttk.LabelFrame(self,text="Componentes adicionales (objetos, vehículos, animales, mobiliario…)",padding=8)
+        comp.grid(row=2,column=0,sticky="ew",padx=10,pady=3); comp.columnconfigure(0,weight=1)
+        self.component_gallery=ttk.Frame(comp); self.component_gallery.grid(row=0,column=0,sticky="ew")
+        for col in range(8): self.component_gallery.columnconfigure(col,weight=1)
+        actions=ttk.Frame(comp); actions.grid(row=0,column=1,padx=8,sticky="n")
         ttk.Button(actions,text="Añadir",command=self.add_components).pack(fill="x",pady=2)
         ttk.Button(actions,text="Instrucción",command=self.edit_component_instruction).pack(fill="x",pady=2)
         ttk.Button(actions,text="Quitar seleccionado",command=self.remove_components).pack(fill="x",pady=2)
         self._refresh_pieces()
-        lower=ttk.Frame(self,padding=(10,4)); lower.grid(row=2,column=0,sticky="ew")
+        lower=ttk.Frame(self,padding=(10,4)); lower.grid(row=3,column=0,sticky="nsew")
         ttk.Label(lower,text="Instrucciones adicionales:").pack(anchor="w")
         self.instructions=tk.Text(lower,height=3,wrap="word"); self.instructions.pack(fill="x")
         row=ttk.Frame(lower); row.pack(fill="x",pady=5)
@@ -167,15 +171,19 @@ class App(tk.Tk):
         self.last_update_label.grid(row=0,column=1,sticky="e")
 
     @staticmethod
-    def _get_state_file():
-        root=Path(os.environ.get("APPDATA",Path.home()/".config"))/"Compositor"
+    def _get_app_dir():
+        return Path(sys.executable).resolve().parent if getattr(sys,"frozen",False) else Path(__file__).resolve().parent.parent
+
+    @classmethod
+    def _get_state_file(cls):
+        # Configuración junto al ejecutable: no se conserva una copia oculta en AppData.
+        root=cls._get_app_dir()/"Configuracion"
         root.mkdir(parents=True,exist_ok=True)
         return root/"proyecto.json"
 
-    @staticmethod
-    def _get_compositions_dir():
-        base=Path(sys.executable).resolve().parent if getattr(sys,"frozen",False) else Path(__file__).resolve().parent.parent
-        return base/"Composiciones"
+    @classmethod
+    def _get_compositions_dir(cls):
+        return cls._get_app_dir()/"Composiciones"
 
     def _on_close(self):
         self._persist_state()
@@ -201,6 +209,11 @@ class App(tk.Tk):
                 self.component_ids=[f"component_{i+1}" for i in range(len(self.components))]
             raw_notes=data.get("component_instructions",{})
             self.component_instructions=raw_notes if isinstance(raw_notes,dict) else {}
+            raw_names=data.get("component_names",{})
+            self.component_names=raw_names if isinstance(raw_names,dict) else {}
+            for i,path in enumerate(self.components):
+                if i < len(self.component_ids):
+                    self.component_names.setdefault(self.component_ids[i],Path(path).stem)
             raw_layout=data.get("saved_layout")
             self.saved_layout=raw_layout if isinstance(raw_layout,dict) else None
             raw_instructions=data.get("instructions","")
@@ -218,7 +231,7 @@ class App(tk.Tk):
                 self.people[i]["instruction"]=var.get().strip()
             data={"people":self.people,"background":self.background,"components":self.components,
                   "component_ids":self.component_ids,"component_instructions":self.component_instructions,
-                  "saved_layout":self.saved_layout,"grid_resolution":self.grid_resolution,"grid_divisor":self.grid_divisor,
+                  "component_names":self.component_names,"saved_layout":self.saved_layout,"grid_resolution":self.grid_resolution,"grid_divisor":self.grid_divisor,
                   "instructions":self._saved_instructions,"style":self._saved_style}
             temp=self._state_file.with_suffix(".tmp")
             temp.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding="utf-8")
