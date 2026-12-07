@@ -1,13 +1,14 @@
 """Interfaz inicial de Compositor: referencias, piezas y editor de cuadrícula."""
 from __future__ import annotations
 import json
+import os
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from pathlib import Path
 from PIL import Image, ImageOps, ImageTk
 
 APP_VERSION = "0.a - Vic"
-IMAGE_TYPES = (("Imágenes y archivos web", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff *.html *.htm"), ("Todos los archivos", "*.*"))
+IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff"), ("Todos los archivos", "*.*"))
 
 class App(tk.Tk):
     def __init__(self):
@@ -23,6 +24,10 @@ class App(tk.Tk):
         self.background = None
         self.components = []
         self.saved_layout = None
+        self._state_file = self._get_state_file()
+        self._saved_instructions = ""
+        self._saved_style = "Automático"
+        self._load_state()
         self._build()
 
     def _build(self):
@@ -52,7 +57,12 @@ class App(tk.Tk):
         row=ttk.Frame(lower); row.pack(fill="x",pady=5)
         ttk.Label(row,text="Estilo artístico:").pack(side="left")
         self.style=ttk.Combobox(row,state="readonly",values=["Automático","Fotográfico","Cinematográfico","Ilustración","Anime","Pintura","3D"]); self.style.current(0); self.style.pack(side="left",padx=6)
-        self.compose_button=ttk.Button(row,text="Composición",command=self.open_composition); self.compose_button.pack(side="right")
+        self.delete_comp_button=ttk.Button(row,text="Borrar composición",command=self.delete_composition)
+        self.compose_button=ttk.Button(row,text="Editar composición" if self.saved_layout else "Composición",command=self.open_composition)
+        self.compose_button.pack(side="right")
+        if self.saved_layout: self.delete_comp_button.pack(side="right",padx=6)
+        if self._saved_instructions: self.instructions.insert("1.0",self._saved_instructions)
+        if self._saved_style in self.style["values"]: self.style.set(self._saved_style)
         statusbar=ttk.Frame(self,relief="sunken")
         statusbar.grid(row=4,column=0,sticky="ew")
         statusbar.columnconfigure(0,weight=1)
@@ -70,6 +80,51 @@ class App(tk.Tk):
             pass
         self.last_update_label=ttk.Label(statusbar,text=last_update_text,anchor="e",padding=(10,3))
         self.last_update_label.grid(row=0,column=1,sticky="e")
+
+    @staticmethod
+    def _get_state_file():
+        root=Path(os.environ.get("APPDATA",Path.home()/".config"))/"Compositor"
+        root.mkdir(parents=True,exist_ok=True)
+        return root/"proyecto.json"
+
+    def _load_state(self):
+        try:
+            data=json.loads(self._state_file.read_text(encoding="utf-8"))
+            if not isinstance(data,dict): return
+            people=data.get("people")
+            if isinstance(people,list) and len(people)==4:
+                self.people=[{"identity":p.get("identity"),"pose":p.get("pose")} for p in people]
+            self.background=data.get("background")
+            self.components=[p for p in data.get("components",[]) if isinstance(p,str)]
+            self.saved_layout=data.get("saved_layout")
+            self._saved_instructions=data.get("instructions","")
+            self._saved_style=data.get("style","Automático")
+        except (OSError,ValueError,TypeError):
+            pass
+
+    def _persist_state(self):
+        try:
+            if hasattr(self,"instructions"): self._saved_instructions=self.instructions.get("1.0","end-1c")
+            if hasattr(self,"style"): self._saved_style=self.style.get()
+            data={"people":self.people,"background":self.background,"components":self.components,
+                  "saved_layout":self.saved_layout,"instructions":self._saved_instructions,"style":self._saved_style}
+            temp=self._state_file.with_suffix(".tmp")
+            temp.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding="utf-8")
+            temp.replace(self._state_file)
+            return True
+        except Exception as exc:
+            self.status.configure(text=f"No se pudo guardar el proyecto: {exc}")
+            return False
+
+    def delete_composition(self):
+        if not self.saved_layout: return
+        if not messagebox.askyesno("Borrar composición","¿Quieres borrar la distribución guardada? Las fotografías y referencias se conservarán.",parent=self):
+            return
+        self.saved_layout=None
+        self.compose_button.configure(text="Composición",command=self.open_composition)
+        self.delete_comp_button.pack_forget()
+        self._persist_state()
+        self.status.configure(text="Composición borrada. Las referencias siguen cargadas.")
 
     def _file_button(self,parent,label,row,col,command):
         ttk.Button(parent,text=label,command=command).grid(row=row,column=col,sticky="ew",padx=4,pady=4)
@@ -97,7 +152,8 @@ class App(tk.Tk):
             self.component_list.delete(index); del self.components[index]
         self._refresh_pieces()
 
-    def _refresh_pieces(self): pass
+    def _refresh_pieces(self):
+        self._persist_state()
 
     def open_composition(self):
         if not self.background:
@@ -106,7 +162,130 @@ class App(tk.Tk):
         CompositionWindow(self)
 
     def generate(self):
-        messagebox.showinfo("Generación","La interfaz y el editor de composición están en construcción. La generación se conectará después al motor reutilizado de Cambiador.")
+        if not self.background:
+            messagebox.showwarning("Falta el fondo","Selecciona primero una fotografía de fondo o ambientación.",parent=self)
+            return
+        if not self.saved_layout:
+            if not messagebox.askyesno("Composición sin guardar","Todavía no has guardado la distribución del lienzo. ¿Quieres generar igualmente usando las referencias y la cuadrícula completa?",parent=self):
+                return
+        try:
+            refs=[("fondo_escena.png",self.background,"FONDO / AMBIENTACIÓN")]
+            for i,p in enumerate(self.people,1):
+                if p.get("identity"): refs.append((f"persona_{i}_identidad.png",p["identity"],f"PERSONA {i} · IDENTIDAD"))
+                if p.get("pose"): refs.append((f"persona_{i}_pose.png",p["pose"],f"PERSONA {i} · POSE"))
+            for i,path in enumerate(self.components,1):
+                refs.append((f"componente_{i}.png",path,f"COMPONENTE {i}"))
+            phase_count=(len(refs)+8)//9
+            if phase_count>1:
+                accepted=messagebox.askokcancel("Generación por partes",
+                    f"Hay {len(refs)} referencias. Se prepararán {phase_count} partes de hasta 9 imágenes. "
+                    "Copia cada parte en orden y continúa en la misma conversación de Gemini o ChatGPT. ¿Continuar?",parent=self)
+                if not accepted: return
+            output=Path.home()/"Documents"/"Compositor"/"Modelos"
+            if not output.parent.exists(): output=Path.home()/"Documentos"/"Compositor"/"Modelos"
+            output.mkdir(parents=True,exist_ok=True)
+            from datetime import datetime
+            stamp=datetime.now().strftime("%Y%m%d_%H%M%S")
+            package=output/stamp
+            suffix=2
+            while package.exists():
+                package=output/f"{stamp}_{suffix}"; suffix+=1
+            package.mkdir(parents=True)
+            layout=self.saved_layout or {"rows":18,"cols":32,"pieces":[]}
+            rows=max(1,int(layout.get("rows",18))); cols=max(1,int(layout.get("cols",32)))
+            placements=[]
+            for item in layout.get("pieces",[]):
+                placements.append(f"- {item.get('label',item.get('id'))}: columnas {item.get('x',0)+1}–{item.get('x',0)+item.get('w',1)}, filas {item.get('y',0)+1}–{item.get('y',0)+item.get('h',1)}, giro {item.get('rotation',0)} grados.")
+            grid_text=f"Cuadrícula de referencia: {cols} columnas × {rows} filas, origen en la esquina superior izquierda."
+            if placements: grid_text+="\nDistribución exacta:\n"+"\n".join(placements)
+            else: grid_text+="\nNo hay piezas colocadas; compón la escena equilibradamente con las referencias."
+            instructions=self.instructions.get("1.0","end-1c").strip()
+            style=self.style.get()
+            phases=[]
+            for phase_index,start in enumerate(range(0,len(refs),9),1):
+                group=refs[start:start+9]
+                phase=package/f"Parte_{phase_index:02d}"; phase.mkdir()
+                mapping=[]
+                for filename,path,label in group:
+                    image=self._load_reference(path)
+                    image.save(phase/filename,format="PNG",optimize=True)
+                    mapping.append((filename,label))
+                if phase_index==1:
+                    intro=("Crea una composición visual completa y coherente. La referencia de fondo define el escenario. "
+                           "Las fotos de IDENTIDAD sirven exclusivamente para conservar la identidad de cada persona; "
+                           "las fotos de POSE sirven para postura, escala y colocación. No confundas identidad con pose. "
+                           "Los componentes son elementos independientes que deben integrarse en la escena.")
+                else:
+                    intro=("Continúa la imagen generada en la fase anterior dentro de esta misma conversación. "
+                           "A partir de esa imagen, incorpora las nuevas referencias adjuntas sin reiniciar la escena "
+                           "ni alterar elementos que ya estén correctos. Mantén continuidad visual e identidades.")
+                reference_list="\n".join(f"{i}. {label} — {name}" for i,(name,label) in enumerate(mapping,1))
+                prompt=(intro+"\n\nREFERENCIAS DE ESTA PARTE:\n"+reference_list+"\n\n"+grid_text+
+                        "\n\nESTILO ARTÍSTICO: "+style+". "+
+                        ("INSTRUCCIONES ADICIONALES: "+instructions if instructions else "")+
+                        "\n\nRespeta la distribución relativa indicada por la cuadrícula. La cuadrícula es una guía espacial y no debe aparecer en el resultado. "
+                        "Conserva proporciones anatómicas, perspectiva, iluminación, sombras y escala coherentes. No inventes personas ni objetos.")
+                (phase/"mensaje.txt").write_text(prompt,encoding="utf-8")
+                phases.append((phase,prompt))
+            self._copy_phase_to_clipboard(phases[0][0],phases[0][1])
+            self.status.configure(text=f"Paquete preparado: {package}")
+            messagebox.showinfo("Composición preparada",
+                f"Paquete guardado en:\n{package}\n\nPartes: {len(phases)}. La primera parte se ha copiado al portapapeles. "
+                "Envía las partes en orden y continúa en la misma conversación. Si las imágenes no aparecen adjuntas, abre la carpeta de la parte y adjúntalas manualmente.",parent=self)
+            try: os.startfile(phases[0][0])
+            except Exception: pass
+        except Exception as exc:
+            messagebox.showerror("No se pudo preparar la composición",str(exc),parent=self)
+
+    @staticmethod
+    def _load_reference(path):
+        image=Image.open(path)
+        image=ImageOps.exif_transpose(image)
+        if getattr(image,"is_animated",False):
+            try: image.seek(0)
+            except Exception: pass
+        image.load()
+        return image.convert("RGBA")
+
+    def _copy_phase_to_clipboard(self,folder,prompt):
+        self.clipboard_clear()
+        self.clipboard_append(prompt)
+        self.update()
+        if os.name!="nt": return
+        import ctypes
+        from ctypes import wintypes
+        files=[str(p) for p in folder.iterdir() if p.is_file() and p.suffix.lower()==".png"]
+        file_data=("\0".join(files)+"\0\0").encode("utf-16le")
+        class DROPFILES(ctypes.Structure):
+            _fields_=[("pFiles",wintypes.DWORD),("pt_x",wintypes.LONG),("pt_y",wintypes.LONG),("fNC",wintypes.BOOL),("fWide",wintypes.BOOL)]
+        drop=DROPFILES(ctypes.sizeof(DROPFILES),0,0,False,True)
+        user32,kernel32=ctypes.windll.user32,ctypes.windll.kernel32
+        kernel32.GlobalAlloc.restype=wintypes.HGLOBAL
+        kernel32.GlobalAlloc.argtypes=[wintypes.UINT,ctypes.c_size_t]
+        kernel32.GlobalLock.restype=ctypes.c_void_p
+        kernel32.GlobalLock.argtypes=[wintypes.HGLOBAL]
+        kernel32.GlobalUnlock.argtypes=[wintypes.HGLOBAL]
+        user32.SetClipboardData.restype=wintypes.HANDLE
+        user32.SetClipboardData.argtypes=[wintypes.UINT,wintypes.HANDLE]
+        hdrop=kernel32.GlobalAlloc(0x0002,ctypes.sizeof(drop)+len(file_data))
+        if not hdrop: raise OSError("No se pudo reservar memoria para copiar las imágenes.")
+        ptr=kernel32.GlobalLock(hdrop)
+        if not ptr: raise OSError("No se pudo acceder a las imágenes del portapapeles.")
+        ctypes.memmove(ptr,ctypes.byref(drop),ctypes.sizeof(drop))
+        ctypes.memmove(ptr+ctypes.sizeof(drop),file_data,len(file_data))
+        kernel32.GlobalUnlock(hdrop)
+        text_data=(prompt+"\0").encode("utf-16le")
+        htext=kernel32.GlobalAlloc(0x0002,len(text_data))
+        tptr=kernel32.GlobalLock(htext)
+        ctypes.memmove(tptr,text_data,len(text_data))
+        kernel32.GlobalUnlock(htext)
+        if not user32.OpenClipboard(None): raise OSError("Windows no permitió abrir el portapapeles.")
+        try:
+            user32.EmptyClipboard()
+            if not user32.SetClipboardData(15,hdrop): raise OSError("No se pudieron copiar las imágenes.")
+            if not user32.SetClipboardData(13,htext): raise OSError("No se pudo copiar el mensaje.")
+        finally:
+            user32.CloseClipboard()
 
     @staticmethod
     def open_url(url):
@@ -417,5 +596,7 @@ class CompositionWindow(tk.Toplevel):
         layout={"rows":self.rows.get(),"cols":self.cols.get(),"pieces":self.placed,"zoom":self.zoom,"pan_x":self.pan_x,"pan_y":self.pan_y}
         self.app.saved_layout=layout
         self.app.compose_button.configure(text="Editar composición",command=self.app.open_composition)
+        self.app.delete_comp_button.pack(side="right",padx=6)
+        self.app._persist_state()
         self.app.status.configure(text=f"Composición guardada: {len(self.placed)} piezas colocadas.")
         self.destroy()
