@@ -665,7 +665,7 @@ class CompositionWindow(tk.Toplevel):
             self.drag={"mode":"pan","sx":event.x,"sy":event.y,"px":self.pan_x,"py":self.pan_y}
 
     def on_motion(self,event):
-        if not self.drag: return
+        if not self.drag or self.drag.get("mode")=="new": return
         if self.drag["mode"]=="pan":
             self.pan_x=self.drag["px"]+event.x-self.drag["sx"]
             self.pan_y=self.drag["py"]+event.y-self.drag["sy"]
