@@ -683,7 +683,7 @@ class App(tk.Tk):
                     "en esta misma conversación. No respondas con una descripción ni con otro prompt: devuelve la imagen. "
                     "Mantén el encuadre y las proporciones del lienzo.")
                 prompt=(action_line+"\n\n"+intro+"\n\nREFERENCIAS DE ESTA PARTE:\n"+reference_list+role_rules+grid_rules+
-                        "\n\nESTILO VISUAL: "+(style=="Fotorealista" ? "FOTOREALISTA: conserva apariencia fotográfica natural y realista, con materiales, piel, cabello, ropa e iluminación físicamente creíbles. Evita cualquier acabado de ilustración, animación, videojuego o plástico." : style_instruction)+" "+
+                        "\n\nESTILO VISUAL: "+("FOTOREALISTA: conserva apariencia fotográfica natural y realista, con materiales, piel, cabello, ropa e iluminación físicamente creíbles. Evita cualquier acabado de ilustración, animación, videojuego o plástico." if style=="Fotorealista" else style_instruction)+" "+
                         ("\nINSTRUCCIONES ADICIONALES DEL USUARIO: "+instructions if instructions else "")+
                         "\n\nINTEGRACIÓN FOTOGRÁFICA: adapta escala aparente, perspectiva, dirección y temperatura "
                         "de luz, exposición, contraste, sombras de contacto y sombras proyectadas. Ajusta bordes y oclusiones "
