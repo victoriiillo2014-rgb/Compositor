@@ -975,6 +975,7 @@ class CompositionWindow(tk.Frame):
             item=next((z for z in self.placed if z["id"]==resize_id),None)
             corner=next((t.split("_",1)[1] for t in tags if t.startswith("resize_")), "se")
             if item:
+                self.selected_id=resize_id
                 self._snapshot()
                 self.drag={"mode":"resize","item":item,"corner":corner,"sx":event.x,"sy":event.y,
                            "ox":item["x"],"oy":item["y"],"ow":item["w"],"oh":item["h"]}
