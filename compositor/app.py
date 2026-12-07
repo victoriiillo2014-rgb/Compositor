@@ -98,6 +98,7 @@ class App(tk.Tk):
         self._saved_instructions = ""
         self._saved_style = "3D"
         self._saved_clothing_priority = "Personas de la escena original"
+        self._saved_nails_priority = "Personas insertadas"
         self._load_state()
         self._build()
         self.protocol("WM_DELETE_WINDOW",self._on_close)
@@ -110,6 +111,7 @@ class App(tk.Tk):
         # La pantalla se reconstruye al entrar/salir del editor; evitar conservar
         # una referencia al selector de vestuario de la pantalla anterior.
         self.clothing_priority=None
+        self.nails_priority=None
         self.columnconfigure(0, weight=1); self.rowconfigure(3, weight=1)
         bar=ttk.Frame(self,padding=10); bar.grid(row=0,column=0,sticky="ew")
         ttk.Button(bar,text="📋 Generar",command=self.generate).pack(side="left",padx=4)
@@ -169,6 +171,12 @@ class App(tk.Tk):
             values=["Personas de la escena original","Personas insertadas"])
         self.clothing_priority.set(self._saved_clothing_priority); self.clothing_priority.pack(side="left",padx=4)
         self.clothing_priority.bind("<<ComboboxSelected>>",lambda _e:self._persist_state())
+        nail_row=ttk.Frame(lower); nail_row.pack(fill="x",pady=(0,4))
+        ttk.Label(nail_row,text="¿De quién tomar el color de uñas?").pack(side="left")
+        self.nails_priority=ttk.Combobox(nail_row,state="readonly",width=27,
+            values=["Personas insertadas","Personas de la escena original"])
+        self.nails_priority.set(self._saved_nails_priority); self.nails_priority.pack(side="left",padx=6)
+        self.nails_priority.bind("<<ComboboxSelected>>",lambda _e:self._persist_state())
         self.delete_comp_button=ttk.Button(row,text="Borrar composición",command=self.delete_composition)
         self.compose_button=ttk.Button(row,text="Editar composición" if self.saved_layout else "Composición",command=self.open_composition)
         self.compose_button.pack(side="right")
@@ -247,6 +255,8 @@ class App(tk.Tk):
             self._saved_style=raw_style if isinstance(raw_style,str) and raw_style in ("Fotográfico","Cinematográfico","Ilustración","Anime","Pintura","3D") else "3D"
             raw_priority=data.get("clothing_priority","Personas de la escena original")
             self._saved_clothing_priority=raw_priority if raw_priority in ("Personas de la escena original","Personas insertadas") else "Personas de la escena original"
+            raw_nails=data.get("nails_priority","Personas insertadas")
+            self._saved_nails_priority=raw_nails if raw_nails in ("Personas de la escena original","Personas insertadas") else "Personas insertadas"
         except (OSError,ValueError,TypeError):
             pass
 
@@ -258,13 +268,15 @@ class App(tk.Tk):
                 self._saved_style=self.style.get()
             if getattr(self,"clothing_priority",None) is not None and self.clothing_priority.winfo_exists():
                 self._saved_clothing_priority=self.clothing_priority.get()
+            if getattr(self,"nails_priority",None) is not None and self.nails_priority.winfo_exists():
+                self._saved_nails_priority=self.nails_priority.get()
             for i,var in enumerate(getattr(self,"person_instruction_vars",[])):
                 self.people[i]["instruction"]=var.get().strip()
             data={"people":self.people,"background":self.background,"components":self.components,
                   "component_ids":self.component_ids,"component_instructions":self.component_instructions,
                   "component_names":self.component_names,"saved_layout":self.saved_layout,"grid_resolution":self.grid_resolution,"grid_divisor":self.grid_divisor,
                   "instructions":self._saved_instructions,"style":self._saved_style,
-                  "clothing_priority":self._saved_clothing_priority}
+                  "clothing_priority":self._saved_clothing_priority,"nails_priority":self._saved_nails_priority}
             temp=self._state_file.with_suffix(".tmp")
             temp.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding="utf-8")
             temp.replace(self._state_file)
@@ -293,6 +305,7 @@ class App(tk.Tk):
         self._saved_instructions=""
         self._saved_style="3D"
         self._saved_clothing_priority="Personas de la escena original"
+        self._saved_nails_priority="Personas insertadas"
         self.grid_resolution="1920 × 1080"
         self.grid_divisor=3
         for var in self.person_instruction_vars:
@@ -300,6 +313,7 @@ class App(tk.Tk):
         self.instructions.delete("1.0","end")
         self.style.set("3D")
         self.clothing_priority.set(self._saved_clothing_priority)
+        self.nails_priority.set(self._saved_nails_priority)
         self.grid_resolution_var.set(self.grid_resolution)
         self.grid_divisor_var.set(str(self.grid_divisor))
         self.grid_result_label.configure(text=self._grid_description())
@@ -595,7 +609,12 @@ class App(tk.Tk):
                     clothing_rule=("PRIORIDAD DE VESTUARIO: prevalece el vestuario que lleva la figura correspondiente en la escena original de fondo. "
                         "Cuando haya discrepancias entre la ropa de esa figura y la de la referencia de identidad o pose de la persona insertada que ocupa su lugar, conserva la ropa original del fondo. "
                         "Mantén prendas, colores, diseños, estampados, tejidos y accesorios. No transfieras prendas entre personas.")
-                role_rules=("\n\nREGLA DE IDENTIDAD FACIAL: cada fotografía de IDENTIDAD determina exclusivamente quién es esa persona. Conserva con máxima fidelidad su rostro, rasgos faciales, piel y gafas, así como sus características reconocibles. "
+                nails_priority=self.nails_priority.get() if hasattr(self,"nails_priority") else self._saved_nails_priority
+                if nails_priority=="Personas insertadas":
+                    nails_rule=("PRIORIDAD DE COLOR DE UÑAS: utiliza como referencia el color, acabado y diseño de uñas de cada persona insertada, tomando exclusivamente su fotografía de identidad. No copies el color de uñas de la figura original del fondo ni de otra persona.")
+                else:
+                    nails_rule=("PRIORIDAD DE COLOR DE UÑAS: utiliza como referencia el color, acabado y diseño de uñas de cada figura correspondiente de la escena original del fondo. No transfieras el color de uñas entre personas.")
+                role_rules=("\n\n"+nails_rule+"\n\nREGLA DE IDENTIDAD FACIAL: cada fotografía de IDENTIDAD determina exclusivamente quién es esa persona. Conserva con máxima fidelidad su rostro, rasgos faciales, piel y gafas, así como sus características reconocibles. "
                     "La correspondencia es individual y fija: PERSONA 1 usa únicamente persona_1_identidad; PERSONA 2, persona_2_identidad; PERSONA 3, persona_3_identidad; PERSONA 4, persona_4_identidad. "
                     "Nunca mezcles, intercambies ni combines caras o rasgos entre personas. Una fotografía de POSE o una figura del fondo nunca sustituye ni modifica la identidad facial.\n\n"
                     "REGLA DE POSE Y EXTREMIDADES: para cada persona insertada que sustituya u ocupe el puesto de una figura del fondo, la postura de esa figura en FONDO / AMBIENTACIÓN es la referencia principal y obligatoria. "
