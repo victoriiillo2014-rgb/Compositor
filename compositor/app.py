@@ -970,20 +970,75 @@ class CompositionWindow(tk.Frame):
         self.zoom=1.0; self.pan_x=0; self.pan_y=0; self.redraw()
 
     def begin_piece_drag(self,event,piece):
-        self.drag={"mode":"new","piece":piece,"start":(event.x_root,event.y_root)}
+        # Un clic en la miniatura coge la pieza; el cursor la lleva hasta el lienzo.
+        self._clear_drag_preview()
+        self.drag={"mode":"new","piece":piece,"preview_id":None}
         self.bind_all("<B1-Motion>",self.drag_piece_motion,add="+")
         self.bind_all("<ButtonRelease-1>",self.end_piece_drag,add="+")
+        self.canvas.configure(cursor="hand2")
+        return "break"
+
+    def _clear_drag_preview(self):
+        preview_id=getattr(self,"_drag_preview_id",None)
+        if preview_id is not None:
+            try: self.canvas.delete(preview_id)
+            except tk.TclError: pass
+        self._drag_preview_id=None
+        self._drag_preview_photo=None
+
     def drag_piece_motion(self,event):
-        if self.drag and self.drag.get("mode")=="new":
-            self.canvas.configure(cursor="hand2")
+        if not self.drag or self.drag.get("mode")!="new": return
+        x=event.x_root-self.canvas.winfo_rootx()
+        y=event.y_root-self.canvas.winfo_rooty()
+        # Mientras el puntero esté fuera del escenario, mantenemos la pieza cogida
+        # pero no mostramos la previsualización.
+        if not (0 <= x <= self.canvas.winfo_width() and 0 <= y <= self.canvas.winfo_height()):
+            self._clear_drag_preview()
+            return
+        scale,w,h,left,top=self._view_geometry()
+        cellw=w/self.cols.get(); cellh=h/self.rows.get()
+        pw=max(2,self.cols.get()//8)
+        try:
+            src=Image.open(self.drag["piece"]["path"])
+            aspect=max(0.08,src.width/max(1,src.height)); src.close()
+        except Exception:
+            aspect=1.0
+        ph=max(1,round(pw*cellw/(max(0.001,cellh)*aspect)))
+        preview_w=max(1,int(pw*cellw)); preview_h=max(1,int(ph*cellh))
+        try:
+            im=self._open_image(self.drag["piece"]["path"])
+            im.thumbnail((preview_w,preview_h),Image.Resampling.LANCZOS)
+            # Semitransparente para ver el fondo mientras se decide dónde soltar.
+            alpha=im.getchannel("A").point(lambda a:int(a*0.58))
+            im.putalpha(alpha)
+            self._drag_preview_photo=ImageTk.PhotoImage(im)
+            if self._drag_preview_id is None:
+                self._drag_preview_id=self.canvas.create_image(x,y,image=self._drag_preview_photo,
+                    anchor="center",tags=("drag_preview",))
+            else:
+                self.canvas.coords(self._drag_preview_id,x,y)
+                self.canvas.itemconfigure(self._drag_preview_id,image=self._drag_preview_photo)
+            self.canvas.tag_raise(self._drag_preview_id)
+        except Exception:
+            self._clear_drag_preview()
+        self.canvas.configure(cursor="hand2")
+
     def end_piece_drag(self,event):
         if not self.drag or self.drag.get("mode")!="new": return
-        piece=self.drag["piece"]; self.drag=None
-        x=event.x_root-self.canvas.winfo_rootx(); y=event.y_root-self.canvas.winfo_rooty()
-        try: self.unbind_all("<B1-Motion>"); self.unbind_all("<ButtonRelease-1>")
+        piece=self.drag["piece"]
+        x=event.x_root-self.canvas.winfo_rootx()
+        y=event.y_root-self.canvas.winfo_rooty()
+        inside=(0 <= x <= self.canvas.winfo_width() and 0 <= y <= self.canvas.winfo_height())
+        self.drag=None
+        try:
+            self.unbind_all("<B1-Motion>")
+            self.unbind_all("<ButtonRelease-1>")
         except Exception: pass
-        self._place_piece_at(piece,x,y)
+        self._clear_drag_preview()
+        if inside:
+            self._place_piece_at(piece,x,y)
         self.canvas.configure(cursor="fleur")
+        return "break"
 
     def _place_piece_at(self,piece,x,y):
         if any(it["id"]==piece["id"] for it in self.placed): return
