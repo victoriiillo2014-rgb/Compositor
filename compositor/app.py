@@ -74,6 +74,8 @@ class App(tk.Tk):
             pass
         self.geometry("1480x940")
         self.minsize(1100, 720)
+        try: self.state("zoomed")
+        except tk.TclError: pass
         self.people = [{"identity": None, "pose": None, "instruction": ""} for _ in range(4)]
         self.background = None
         self.components = []
@@ -106,6 +108,8 @@ class App(tk.Tk):
         for c in range(5): refs.columnconfigure(c,weight=1)
         bgbox=ttk.LabelFrame(refs,text="Fondo / ambientación",padding=5); bgbox.grid(row=0,column=0,sticky="nsew",padx=4)
         ttk.Button(bgbox,text="Seleccionar fotografía",command=self.choose_background).pack(fill="x",pady=(0,5))
+        self.background_thumb=ttk.Label(bgbox,text="Sin fondo seleccionado",anchor="center")
+        self.background_thumb.pack(fill="both",expand=True,pady=3)
         ttk.Label(bgbox,text="Resolución de referencia").pack(anchor="w")
         self.grid_resolution_var=tk.StringVar(value=self.grid_resolution)
         ttk.Combobox(bgbox,textvariable=self.grid_resolution_var,state="readonly",values=["640 × 360","1280 × 720","1920 × 1080"],width=15).pack(fill="x",pady=(1,4))
@@ -150,6 +154,7 @@ class App(tk.Tk):
         self.compose_button=ttk.Button(row,text="Editar composición" if self.saved_layout else "Composición",command=self.open_composition)
         self.compose_button.pack(side="right")
         if self.saved_layout: self.delete_comp_button.pack(side="right",padx=6)
+        if self.background: self._refresh_background_thumbnail()
         if self._saved_instructions: self.instructions.insert("1.0",self._saved_instructions)
         if self._saved_style in self.style["values"]: self.style.set(self._saved_style)
         statusbar=ttk.Frame(self,relief="sunken")
@@ -296,8 +301,22 @@ class App(tk.Tk):
         path=filedialog.askopenfilename(title="Seleccionar fondo de referencia",filetypes=IMAGE_TYPES)
         if path:
             self.background=path
+            self._refresh_background_thumbnail()
             self.status.configure(text=f"Fondo: {Path(path).name}")
             self._persist_state()
+
+    def _refresh_background_thumbnail(self):
+        label=getattr(self,"background_thumb",None)
+        if label is None: return
+        if not self.background:
+            label.configure(image="",text="Sin fondo seleccionado"); label.image=None; return
+        try:
+            im=self._load_reference(self.background).convert("RGB")
+            im.thumbnail((210,125),Image.Resampling.LANCZOS)
+            photo=ImageTk.PhotoImage(im); label.configure(image=photo,text="")
+            label.image=photo
+        except Exception:
+            label.configure(image="",text="No se puede mostrar"); label.image=None
 
     def add_components(self):
         paths=filedialog.askopenfilenames(title="Añadir componentes",filetypes=IMAGE_TYPES)
@@ -309,6 +328,18 @@ class App(tk.Tk):
             name=name.strip()
             if not name:
                 messagebox.showwarning("Nombre obligatorio","El componente necesita un nombre.",parent=self)
+                continue
+            try:
+                image=self._load_reference(path).convert("RGB")
+                crop=HairCropDialog(self,image,f"Componente · {name}")
+                if crop.result is None: continue
+                refs_dir=self.compositions_dir/"Referencias"
+                refs_dir.mkdir(parents=True,exist_ok=True)
+                saved=refs_dir/f"componente_{uuid.uuid4().hex[:10]}.png"
+                crop.result.save(saved,format="PNG",optimize=True)
+                path=str(saved)
+            except Exception as exc:
+                messagebox.showerror("No se pudo recortar el componente",str(exc),parent=self)
                 continue
             piece_id="component_"+uuid.uuid4().hex[:12]
             self.components.append(path)
@@ -398,8 +429,10 @@ class App(tk.Tk):
                 piece_id=self.component_ids[i-1] if i-1<len(self.component_ids) else ""
                 component_name=self.component_names.get(piece_id,f"COMPONENTE {i}")
                 refs.append((f"componente_{i}.png",path,f"COMPONENTE {i} · {component_name}",self.component_instructions.get(path,"")))
-            # Primera fase: fondo solamente. Las fases siguientes admiten hasta 9 imágenes.
-            phase_count=1+((max(0,len(refs)-1)+8)//9)
+            # Primera parte: hasta 9 referencias; las siguientes, hasta 8 referencias nuevas
+            # para continuar en la misma conversación desde el resultado anterior.
+            phase_groups=[refs[:9]]+[refs[start:start+8] for start in range(9,len(refs),8)]
+            phase_count=len(phase_groups)
             if phase_count>1:
                 accepted=messagebox.askokcancel("Generación por partes",
                     f"Hay {len(refs)} referencias. Se prepararán {phase_count} partes de hasta 9 imágenes. "
@@ -440,7 +473,6 @@ class App(tk.Tk):
             instructions=self.instructions.get("1.0","end-1c").strip()
             style=self.style.get()
             phases=[]
-            phase_groups=[refs[:1]]+[refs[start:start+9] for start in range(1,len(refs),9)]
             for phase_index,group in enumerate(phase_groups,1):
                 phase=package/f"Parte_{phase_index:02d}"; phase.mkdir()
                 mapping=[]
@@ -449,11 +481,10 @@ class App(tk.Tk):
                     image.save(phase/filename,format="PNG",optimize=True)
                     mapping.append((filename,label,note))
                 if phase_index==1:
-                    intro=("FASE 1 — PREPARAR EL FONDO. Edita directamente la fotografía de FONDO / AMBIENTACIÓN "
-                           "adjunta. Devuelve una única imagen que será el escenario base definitivo de la composición. "
-                           "Aplica únicamente las modificaciones ambientales o del escenario que haya pedido el usuario. "
-                           "No añadas personas, animales, vehículos, mobiliario ni componentes que se incorporarán después. "
-                           "Conserva todos los elementos del fondo que no se haya pedido modificar.")
+                    intro=("PARTE 1 — COMPOSICIÓN INICIAL. Utiliza la fotografía FONDO / AMBIENTACIÓN como imagen base "
+                           "del escenario y compón en ella las personas y componentes solicitados. Aplica las modificaciones "
+                           "del fondo que indique el usuario, pero conserva todo lo que no haya pedido cambiar. Esta primera "
+                           "parte establece el encuadre, el escenario y la composición inicial.")
                 else:
                     intro=("FASE DE INTEGRACIÓN — CONTINUACIÓN OBLIGATORIA. Utiliza como BASE la última imagen resultante "
                            "de esta misma conversación, que contiene el fondo ya preparado. NO vuelvas a generar, "
@@ -474,9 +505,10 @@ class App(tk.Tk):
                         "recorte final lo determina el borde de la imagen. La cuadrícula es una guía y no debe aparecer.")
                 else:
                     role_rules=""; grid_rules=""
-                action_line=("ACCIÓN: edita directamente la imagen BASE de la conversación y utiliza las referencias "
-                    "adjuntas únicamente para aportar los rasgos que se les asignan. No respondas con una descripción "
-                    "ni con otro prompt: devuelve la imagen editada. Mantén el encuadre y las proporciones del lienzo.")
+                action_line=("ACCIÓN: genera o edita directamente la imagen solicitada. En la primera parte, utiliza "
+                    "el fondo adjunto como escenario base; en las siguientes, continúa desde la última imagen generada "
+                    "en esta misma conversación. No respondas con una descripción ni con otro prompt: devuelve la imagen. "
+                    "Mantén el encuadre y las proporciones del lienzo.")
                 prompt=(action_line+"\n\n"+intro+"\n\nREFERENCIAS DE ESTA PARTE:\n"+reference_list+role_rules+grid_rules+
                         "\n\nESTILO ARTÍSTICO: "+style+". "+
                         ("\nINSTRUCCIONES ADICIONALES DEL USUARIO: "+instructions if instructions else "")+
@@ -486,17 +518,8 @@ class App(tk.Tk):
                         "No inventes personas ni componentes no solicitados.")
                 (phase/"mensaje.txt").write_text(prompt,encoding="utf-8")
                 phases.append((phase,prompt))
-            clipboard_notice="La primera parte y su mensaje se han copiado al portapapeles."
-            try:
-                self._copy_phase_to_clipboard(phases[0][0],phases[0][1])
-            except Exception as clipboard_error:
-                clipboard_notice=f"No se pudo copiar automáticamente al portapapeles ({clipboard_error}). Puedes adjuntar las imágenes desde la carpeta."
-            self.status.configure(text=f"Paquete preparado: {package}")
-            messagebox.showinfo("Composición preparada",
-                f"Paquete guardado en:\n{package}\n\nPartes: {len(phases)}. {clipboard_notice} "
-                "Envía las partes en orden y continúa en la misma conversación. Si las imágenes no aparecen adjuntas, abre la carpeta de la parte y adjúntalas manualmente.",parent=self)
-            try: os.startfile(phases[0][0])
-            except Exception: pass
+            self.status.configure(text=f"{len(phases)} partes preparadas en: {package}")
+            self._show_generation_window(package,phases)
         except Exception as exc:
             messagebox.showerror("No se pudo preparar la composición",str(exc),parent=self)
 
