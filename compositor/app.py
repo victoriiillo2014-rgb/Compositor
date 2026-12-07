@@ -409,7 +409,10 @@ class App(tk.Tk):
         if not self.background:
             messagebox.showinfo("Composición","Primero selecciona una referencia de fondo.")
             return
-        CompositionWindow(self)
+        for child in self.winfo_children():
+            child.destroy()
+        self.editor=CompositionWindow(self)
+        self.editor.pack(fill="both",expand=True)
 
     def generate(self):
         self._persist_state()
@@ -604,14 +607,13 @@ class App(tk.Tk):
         webbrowser.open(url)
 
 
-class CompositionWindow(tk.Toplevel):
+class CompositionWindow(tk.Frame):
     """Editor visual de escena con zoom/pan anclado al lienzo y piezas fotográficas."""
     def __init__(self, app):
         super().__init__(app)
         self.app=app
-        self.title("Composición de escena")
-        self.geometry("1500x900")
-        self.minsize(1050,680)
+        self.app.title("Compositor — Editor de composición")
+        self.columnconfigure(0,weight=1); self.rowconfigure(1,weight=1)
         self.rows=tk.IntVar(value=app._grid_dimensions()[1]); self.cols=tk.IntVar(value=app._grid_dimensions()[0])
         self.grid_preset=tk.StringVar(value=f"{self.cols.get()} × {self.rows.get()}")
         self.pieces=self._pieces()
@@ -622,7 +624,6 @@ class CompositionWindow(tk.Toplevel):
         self.drag=None; self._photos={}; self._thumbs=[]
         self.background_image=None; self.background_photo=None
         self.history=[]; self.redo_stack=[]
-        self.columnconfigure(0,weight=1); self.rowconfigure(1,weight=1)
         controls=ttk.Frame(self,padding=7); controls.grid(row=0,column=0,sticky="ew")
         ttk.Button(controls,text="↶ Deshacer",command=self.undo).pack(side="left",padx=2)
         ttk.Button(controls,text="↷ Rehacer",command=self.redo).pack(side="left",padx=2)
@@ -648,7 +649,7 @@ class CompositionWindow(tk.Toplevel):
         self.piece_canvas.bind("<Configure>",lambda e:self.piece_canvas.itemconfigure(self.piece_window,width=e.width))
         footer=ttk.Frame(self,padding=8); footer.grid(row=2,column=0,sticky="ew")
         ttk.Button(footer,text="Guardar composición",command=self.save).pack(side="right")
-        ttk.Button(footer,text="Cancelar",command=self.destroy).pack(side="right",padx=6)
+        ttk.Button(footer,text="Cancelar",command=self.cancel).pack(side="right",padx=6)
         self.canvas.bind("<Configure>",lambda e:self.redraw())
         self.canvas.bind("<MouseWheel>",self.on_wheel)
         self.canvas.bind("<Button-4>",lambda e:self.zoom_at(1,e.x,e.y))
@@ -673,13 +674,6 @@ class CompositionWindow(tk.Toplevel):
         self.grid_preset.set(self._preset_for(self.rows.get(),self.cols.get()))
         self.last_grid=(self.rows.get(),self.cols.get())
         self.after(180,self.load_background)
-        self.after(220,self._maximize_window)
-
-    def _maximize_window(self):
-        try: self.state("zoomed")
-        except tk.TclError:
-            try: self.attributes("-zoomed",True)
-            except tk.TclError: pass
 
     @staticmethod
     def _preset_for(rows,cols):
@@ -958,11 +952,16 @@ class CompositionWindow(tk.Toplevel):
             self.history.append(json.dumps(self.placed))
             self.placed=json.loads(self.redo_stack.pop()); self.redraw()
 
+    def cancel(self):
+        self.destroy()
+        self.app.title("Compositor")
+        self.app._build()
+
     def save(self):
         layout={"rows":self.rows.get(),"cols":self.cols.get(),"pieces":self.placed,"zoom":self.zoom,"pan_x":self.pan_x,"pan_y":self.pan_y}
         self.app.saved_layout=layout
-        self.app.compose_button.configure(text="Editar composición",command=self.app.open_composition)
-        self.app.delete_comp_button.pack(side="right",padx=6)
         self.app._persist_state()
-        self.app.status.configure(text=f"Composición guardada: {len(self.placed)} piezas colocadas.")
         self.destroy()
+        self.app.title("Compositor")
+        self.app._build()
+        self.app.status.configure(text=f"Composición guardada: {len(self.placed)} piezas colocadas.")
