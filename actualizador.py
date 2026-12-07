@@ -27,7 +27,7 @@ def sha256(path):
 def https_request(url):
     if not isinstance(url, str) or not url.lower().startswith("https://"):
         raise ValueError("Solo se permiten direcciones HTTPS.")
-    req = urllib.request.Request(url, headers={"User-Agent":"Cambiador-Updater/0.2", "Cache-Control":"no-cache, no-store"})
+    req = urllib.request.Request(url, headers={"User-Agent":"Compositor-Updater/0.2", "Cache-Control":"no-cache, no-store"})
     return urllib.request.urlopen(req, timeout=60)
 
 def download_file(url, destination, expected_sha=None, expected_size=None, progress=None):
@@ -284,7 +284,7 @@ class Updater:
         try: saved=json.loads(CONFIG_FILE.read_text(encoding="utf-8")); initial=saved.get("exe_path","")
         except Exception: initial=""
         self.exe=tk.StringVar(value=initial); self.mode=tk.StringVar(value="app")
-        ttk.Label(root,text="Actualizador de Cambiador",font=("Segoe UI",17,"bold")).pack(anchor="w",padx=24,pady=(20,5))
+        ttk.Label(root,text="Actualizador de Compositor",font=("Segoe UI",17,"bold")).pack(anchor="w",padx=24,pady=(20,5))
         ttk.Label(root,text="Elige qué componente actualizar. Los datos personales y Modelos quedan excluidos.").pack(anchor="w",padx=24,pady=(0,12))
         ttk.Separator(root).pack(fill="x",padx=24,pady=8)
         ttk.Radiobutton(root,text="Actualizar solo Compositor",variable=self.mode,value="app").pack(anchor="w",padx=28,pady=4)
@@ -338,7 +338,7 @@ class Updater:
     def worker(self,mode):
         try:
             if mode=="app":
-                if not self.exe.get(): raise ValueError("Selecciona Cambiador.exe.")
+                if not self.exe.get(): raise ValueError("Selecciona Compositor.exe.")
                 result=app_update(self.exe.get(),self.report,self.progress)
                 self.q.put(("done",result))
             else:
