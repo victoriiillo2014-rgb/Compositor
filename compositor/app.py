@@ -97,6 +97,7 @@ class App(tk.Tk):
         self.grid_divisor = 3
         self._saved_instructions = ""
         self._saved_style = "Automático"
+        self._saved_clothing_priority = "Personas de la escena original"
         self._load_state()
         self._build()
         self.protocol("WM_DELETE_WINDOW",self._on_close)
@@ -158,7 +159,11 @@ class App(tk.Tk):
         row=ttk.Frame(lower); row.pack(fill="x",pady=5)
         ttk.Button(row,text="Borrar proyecto",command=self.clear_project).pack(side="left",padx=(0,8))
         ttk.Label(row,text="Estilo artístico:").pack(side="left")
-        self.style=ttk.Combobox(row,state="readonly",values=["Automático","Fotográfico","Cinematográfico","Ilustración","Anime","Pintura","3D"]); self.style.current(0); self.style.pack(side="left",padx=6)
+        self.style=ttk.Combobox(row,state="readonly",values=["Automático","Fotográfico","Cinematográfico","Ilustración","Anime","Pintura","3D"]); self.style.set(self._saved_style); self.style.pack(side="left",padx=6)
+        ttk.Label(row,text="¿Qué ropa debe prevalecer?").pack(side="left",padx=(14,4))
+        self.clothing_priority=ttk.Combobox(row,state="readonly",width=29,
+            values=["Personas de la escena original","Personas insertadas"])
+        self.clothing_priority.set(self._saved_clothing_priority); self.clothing_priority.pack(side="left",padx=4)
         self.delete_comp_button=ttk.Button(row,text="Borrar composición",command=self.delete_composition)
         self.compose_button=ttk.Button(row,text="Editar composición" if self.saved_layout else "Composición",command=self.open_composition)
         self.compose_button.pack(side="right")
@@ -234,6 +239,8 @@ class App(tk.Tk):
             self._saved_instructions=raw_instructions if isinstance(raw_instructions,str) else ""
             raw_style=data.get("style","Automático")
             self._saved_style=raw_style if isinstance(raw_style,str) else "Automático"
+            raw_priority=data.get("clothing_priority","Personas de la escena original")
+            self._saved_clothing_priority=raw_priority if raw_priority in ("Personas de la escena original","Personas insertadas") else "Personas de la escena original"
         except (OSError,ValueError,TypeError):
             pass
 
@@ -243,12 +250,15 @@ class App(tk.Tk):
                 self._saved_instructions=self.instructions.get("1.0","end-1c")
             if getattr(self,"style",None) is not None and self.style.winfo_exists():
                 self._saved_style=self.style.get()
+            if getattr(self,"clothing_priority",None) is not None and self.clothing_priority.winfo_exists():
+                self._saved_clothing_priority=self.clothing_priority.get()
             for i,var in enumerate(getattr(self,"person_instruction_vars",[])):
                 self.people[i]["instruction"]=var.get().strip()
             data={"people":self.people,"background":self.background,"components":self.components,
                   "component_ids":self.component_ids,"component_instructions":self.component_instructions,
                   "component_names":self.component_names,"saved_layout":self.saved_layout,"grid_resolution":self.grid_resolution,"grid_divisor":self.grid_divisor,
-                  "instructions":self._saved_instructions,"style":self._saved_style}
+                  "instructions":self._saved_instructions,"style":self._saved_style,
+                  "clothing_priority":self._saved_clothing_priority}
             temp=self._state_file.with_suffix(".tmp")
             temp.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding="utf-8")
             temp.replace(self._state_file)
@@ -276,12 +286,14 @@ class App(tk.Tk):
         self.saved_layout=None
         self._saved_instructions=""
         self._saved_style="Automático"
+        self._saved_clothing_priority="Personas de la escena original"
         self.grid_resolution="1920 × 1080"
         self.grid_divisor=3
         for var in self.person_instruction_vars:
             var.set("")
         self.instructions.delete("1.0","end")
         self.style.set("Automático")
+        self.clothing_priority.set(self._saved_clothing_priority)
         self.grid_resolution_var.set(self.grid_resolution)
         self.grid_divisor_var.set(str(self.grid_divisor))
         self.grid_result_label.configure(text=self._grid_description())
@@ -568,7 +580,30 @@ class App(tk.Tk):
                 reference_list="\n".join(
                     f"{i}. {label} — archivo {name}"+(f"\n   INSTRUCCIÓN ESPECÍFICA: {note}" if note else "")
                     for i,(name,label,note) in enumerate(mapping,1))
-                role_rules=("\n\nFUNCIONES DE LAS REFERENCIAS: IDENTIDAD define los rasgos reconocibles de cada persona y tiene prioridad absoluta para rostro, cabello, cuerpo, ropa, calzado y accesorios. La referencia de POSE, si existe, es solo orientativa: consérvala únicamente cuando encaje de forma natural con el escenario, la acción solicitada y la ubicación exacta asignada a esa persona. Si resulta incompatible, adapta libremente postura, articulaciones, orientación, distribución del peso y posición de brazos y piernas para integrarla de forma anatómicamente creíble. Respeta siempre el lugar solicitado; no cambies a la persona de ubicación para acomodar una pose. Si no hay referencia de pose, crea una postura natural apropiada al escenario y a la ubicación indicada. Nunca copies la identidad de una pose ni intercambies identidades. Cada componente es independiente: reproduce el elemento de su propia referencia.\n\nINTEGRACIÓN NATURAL CON EL ESCENARIO Y EL MOBILIARIO: integra a cada persona orgánicamente con sillas, sofás, mesas, camas, vehículos y arquitectura. Adapta ángulos articulares, apoyos, peso corporal, mirada y colocación de extremidades para sentarse, apoyarse o interactuar de forma realista. Añade sombras de contacto, compresión natural de cojines y tejidos, oclusiones correctas detrás de mesas y reposabrazos, iluminación ambiental y profundidad de campo coherentes. Conserva la identidad y apariencia de cada persona.")
+                clothing_priority=self.clothing_priority.get() if hasattr(self,"clothing_priority") else self._saved_clothing_priority
+                if clothing_priority=="Personas insertadas":
+                    clothing_rule=("PRIORIDAD DE VESTUARIO: prevalece el vestuario de las personas insertadas, tomando como referencia sus respectivas fotografías de identidad. "
+                        "Cuando haya discrepancias entre la ropa de la figura original del fondo y la de la persona insertada que ocupa su lugar, conserva la ropa de la referencia de identidad. "
+                        "No mezcles prendas entre personas ni transfieras ropa de una persona a otra.")
+                else:
+                    clothing_rule=("PRIORIDAD DE VESTUARIO: prevalece el vestuario que lleva la figura correspondiente en la escena original de fondo. "
+                        "Cuando haya discrepancias entre la ropa de esa figura y la de la referencia de identidad o pose de la persona insertada que ocupa su lugar, conserva la ropa original del fondo. "
+                        "Mantén prendas, colores, diseños, estampados, tejidos y accesorios. No transfieras prendas entre personas.")
+                role_rules=("\n\nREGLA DE IDENTIDAD FACIAL: cada fotografía de IDENTIDAD determina exclusivamente quién es esa persona. Conserva con máxima fidelidad su rostro, rasgos faciales, piel y gafas, así como sus características reconocibles. "
+                    "La correspondencia es individual y fija: PERSONA 1 usa únicamente persona_1_identidad; PERSONA 2, persona_2_identidad; PERSONA 3, persona_3_identidad; PERSONA 4, persona_4_identidad. "
+                    "Nunca mezcles, intercambies ni combines caras o rasgos entre personas. Una fotografía de POSE o una figura del fondo nunca sustituye ni modifica la identidad facial.\n\n"
+                    "REGLA DE POSE Y EXTREMIDADES: para cada persona insertada que sustituya u ocupe el puesto de una figura del fondo, la postura de esa figura en FONDO / AMBIENTACIÓN es la referencia principal y obligatoria. "
+                    "Reproduce su pose y orientación corporal, así como la posición concreta de cabeza, hombros, torso, brazos, codos, manos, dedos, piernas, rodillas y pies. "
+                    "Mantén los gestos visibles: por ejemplo, un brazo levantado, una mano apoyada o una pierna cruzada debe conservar ese mismo gesto y colocación. "
+                    "No inventes una pose nueva, no bajes ni levantes extremidades por conveniencia y no uses la fotografía de POSE para contradecir la postura de la figura correspondiente del fondo. "
+                    "La referencia de POSE es secundaria y solo puede aportar detalles compatibles; nunca debe cambiar la pose objetivo del fondo. "
+                    "Si no existe una figura correspondiente en el fondo, utiliza la referencia de POSE si está disponible; si no, crea una postura natural acorde con las instrucciones del usuario y la ubicación asignada. "
+                    "No cambies a la persona de ubicación para facilitar la integración.\n\n"+clothing_rule+
+                    "\n\nINTEGRACIÓN FÍSICA CON EL ESCENARIO: conserva la pose objetivo mientras ajustas únicamente lo necesario para que el cuerpo encaje físicamente con el mobiliario y los objetos. "
+                    "Respeta los puntos de apoyo y contacto: manos sobre superficies, pies en el suelo o reposapiés, espalda contra respaldos y peso distribuido de forma creíble. "
+                    "No atravieses mesas, sillas, brazos de sofá ni otros objetos; respeta oclusiones, perspectiva, escala, iluminación y sombras de contacto. "
+                    "La integración natural nunca justifica cambiar los gestos o la posición solicitada de las extremidades. "
+                    "Cada componente es independiente y debe conservar la identidad visual de su propia referencia.")
                 grid_rules=("\n\n"+grid_text+"\nEl origen de coordenadas está en la esquina superior izquierda. "
                     "Respeta exactamente el rectángulo de celdas, centro, anchura, altura, giro y posición indicados "
                     "para cada pieza. No desplaces las piezas para hacerlas caber: pueden sobresalir del lienzo y el "
