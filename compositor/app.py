@@ -607,6 +607,12 @@ class App(tk.Tk):
                     "Respeta los puntos de apoyo y contacto: manos sobre superficies, pies en el suelo o reposapiés, espalda contra respaldos y peso distribuido de forma creíble. "
                     "No atravieses mesas, sillas, brazos de sofá ni otros objetos; respeta oclusiones, perspectiva, escala, iluminación y sombras de contacto. "
                     "La integración natural nunca justifica cambiar los gestos o la posición solicitada de las extremidades. "
+                    "FIDELIDAD A LA ACCIÓN Y NATURALIDAD DE LA INTERACCIÓN: interpreta la actividad que representa cada figura en la escena original y conserva su intención. "
+                    "Identifica qué objeto o herramienta sostiene o utiliza cada persona, para qué sirve y con qué persona, objeto o zona del cuerpo está interactuando. "
+                    "Mantén el uso correcto y lógico de cada herramienta: por ejemplo, una brocha de maquillaje se aplica sobre el rostro, unas tijeras de peluquería trabajan sobre el cabello y un secador se orienta hacia el pelo. "
+                    "No dirijas una herramienta a una zona equivocada ni cambies el propósito de la acción. No basta con conservar la posición de la mano: conserva también la orientación de la herramienta, su punto de contacto y la relación funcional entre quien realiza la acción y quien la recibe. "
+                    "Si una persona está atendiendo, maquillando, peinando, cortando, sujetando o manipulando algo, reproduce esa interacción de forma coherente con la escena y con el objeto utilizado. "
+                    "Ajusta solo lo imprescindible para que el contacto sea anatómica y físicamente creíble, sin alterar la acción, los gestos ni la pose objetivo. "
                     "Cada componente es independiente y debe conservar la identidad visual de su propia referencia.")
                 grid_rules=("\n\n"+grid_text+"\nEl origen de coordenadas está en la esquina superior izquierda. "
                     "Respeta exactamente el rectángulo de celdas, centro, anchura, altura, giro y posición indicados "
