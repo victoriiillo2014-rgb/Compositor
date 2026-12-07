@@ -355,6 +355,7 @@ class CompositionWindow(tk.Toplevel):
         self.geometry("1500x900")
         self.minsize(1050,680)
         self.rows=tk.IntVar(value=18); self.cols=tk.IntVar(value=32)
+        self.grid_preset=tk.StringVar(value="FHD")
         self.pieces=self._pieces()
         self.placed=[]
         self.occupied={}
@@ -371,10 +372,16 @@ class CompositionWindow(tk.Toplevel):
         ttk.Button(controls,text="+",width=3,command=lambda:self.zoom_at(1)).pack(side="left",padx=2)
         ttk.Button(controls,text="Ajustar vista",command=self.fit_view).pack(side="left",padx=3)
         ttk.Label(controls,text="Cuadrícula").pack(side="left",padx=(16,4))
+        preset=ttk.Combobox(controls,textvariable=self.grid_preset,state="readonly",
+            values=["HD","FHD","QHD","4K","Personalizada"],width=11)
+        preset.pack(side="left",padx=3)
+        preset.bind("<<ComboboxSelected>>",lambda _e:self.apply_grid_preset())
         ttk.Label(controls,text="Filas").pack(side="left")
-        ttk.Spinbox(controls,from_=6,to=80,textvariable=self.rows,width=4,command=self.redraw).pack(side="left",padx=3)
+        row_spin=ttk.Spinbox(controls,from_=6,to=80,textvariable=self.rows,width=4,command=self.mark_grid_custom)
+        row_spin.pack(side="left",padx=3); row_spin.bind("<KeyRelease>",lambda _e:self.mark_grid_custom())
         ttk.Label(controls,text="Columnas").pack(side="left")
-        ttk.Spinbox(controls,from_=8,to=120,textvariable=self.cols,width=4,command=self.redraw).pack(side="left",padx=3)
+        col_spin=ttk.Spinbox(controls,from_=8,to=120,textvariable=self.cols,width=4,command=self.mark_grid_custom)
+        col_spin.pack(side="left",padx=3); col_spin.bind("<KeyRelease>",lambda _e:self.mark_grid_custom())
         ttk.Label(controls,text="Ruleta: zoom · Arrastra el lienzo: mover · Arrastra una pieza: colocar/mover",foreground="#536273").pack(side="right",padx=10)
         body=ttk.Frame(self); body.grid(row=1,column=0,sticky="nsew")
         body.columnconfigure(0,weight=1); body.rowconfigure(0,weight=1)
@@ -408,7 +415,26 @@ class CompositionWindow(tk.Toplevel):
             self.rows.set(saved.get("rows",18)); self.cols.set(saved.get("cols",32))
             self.placed=[dict(x) for x in saved.get("pieces",[]) if any(p["id"]==x.get("id") for p in self.pieces)]
             self.zoom=saved.get("zoom",1.0); self.pan_x=saved.get("pan_x",0.0); self.pan_y=saved.get("pan_y",0.0)
+        self.grid_preset.set(self._preset_for(self.rows.get(),self.cols.get()))
         self.after(180,self.load_background)
+
+    @staticmethod
+    def _preset_for(rows,cols):
+        presets={"HD":(12,21),"FHD":(18,32),"QHD":(24,43),"4K":(36,64)}
+        for name,value in presets.items():
+            if value==(rows,cols): return name
+        return "Personalizada"
+
+    def apply_grid_preset(self):
+        presets={"HD":(12,21),"FHD":(18,32),"QHD":(24,43),"4K":(36,64)}
+        selected=self.grid_preset.get()
+        if selected in presets:
+            self.rows.set(presets[selected][0]); self.cols.set(presets[selected][1])
+            self.redraw()
+
+    def mark_grid_custom(self):
+        self.grid_preset.set(self._preset_for(self.rows.get(),self.cols.get()))
+        self.redraw()
 
     def _pieces(self):
         result=[]
