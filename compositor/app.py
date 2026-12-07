@@ -2,6 +2,7 @@
 from __future__ import annotations
 import json
 import os
+import uuid
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
@@ -23,6 +24,7 @@ class App(tk.Tk):
         self.people = [{"identity": None, "pose": None, "instruction": ""} for _ in range(4)]
         self.background = None
         self.components = []
+        self.component_ids = []
         self.component_instructions = {}
         self.person_instruction_vars = []
         self.saved_layout = None
@@ -114,8 +116,14 @@ class App(tk.Tk):
             if isinstance(people,list) and len(people)==4:
                 self.people=[{"identity":p.get("identity"),"pose":p.get("pose"),"instruction":p.get("instruction","")} for p in people]
             self.background=data.get("background")
-            self.components=[p for p in data.get("components",[]) if isinstance(p,str)]
-            self.component_instructions=data.get("component_instructions",{})
+            raw_components=data.get("components",[])
+            self.components=[p for p in raw_components if isinstance(p,str)] if isinstance(raw_components,list) else []
+            raw_ids=data.get("component_ids",[])
+            self.component_ids=([x for x in raw_ids if isinstance(x,str)] if isinstance(raw_ids,list) else [])
+            if len(self.component_ids)!=len(self.components):
+                self.component_ids=[f"component_{i+1}" for i in range(len(self.components))]
+            raw_notes=data.get("component_instructions",{})
+            self.component_instructions=raw_notes if isinstance(raw_notes,dict) else {}
             self.saved_layout=data.get("saved_layout")
             self._saved_instructions=data.get("instructions","")
             self._saved_style=data.get("style","Automático")
@@ -129,7 +137,8 @@ class App(tk.Tk):
             for i,var in enumerate(getattr(self,"person_instruction_vars",[])):
                 self.people[i]["instruction"]=var.get().strip()
             data={"people":self.people,"background":self.background,"components":self.components,
-                  "component_instructions":self.component_instructions,"saved_layout":self.saved_layout,
+                  "component_ids":self.component_ids,"component_instructions":self.component_instructions,
+                  "saved_layout":self.saved_layout,
                   "instructions":self._saved_instructions,"style":self._saved_style}
             temp=self._state_file.with_suffix(".tmp")
             temp.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding="utf-8")
@@ -170,7 +179,10 @@ class App(tk.Tk):
 
     def add_components(self):
         paths=filedialog.askopenfilenames(title="Añadir componentes",filetypes=IMAGE_TYPES)
-        for path in paths: self.components.append(path); self.component_list.insert("end",Path(path).name)
+        for path in paths:
+            self.components.append(path)
+            self.component_ids.append("component_"+uuid.uuid4().hex[:12])
+            self.component_list.insert("end",Path(path).name)
         self._refresh_pieces()
 
     def remove_components(self):
@@ -178,6 +190,7 @@ class App(tk.Tk):
             removed=self.components[index]
             self.component_instructions.pop(removed,None)
             del self.components[index]
+            if index<len(self.component_ids): del self.component_ids[index]
         self._refresh_pieces()
 
     def _refresh_pieces(self):
@@ -433,8 +446,11 @@ class CompositionWindow(tk.Toplevel):
             self.redraw()
 
     def mark_grid_custom(self):
-        self.grid_preset.set(self._preset_for(self.rows.get(),self.cols.get()))
-        self.redraw()
+        try:
+            self.grid_preset.set(self._preset_for(self.rows.get(),self.cols.get()))
+            self.redraw()
+        except (tk.TclError,ValueError):
+            return
 
     def _pieces(self):
         result=[]
@@ -442,7 +458,8 @@ class CompositionWindow(tk.Toplevel):
             if p.get("pose"):
                 result.append({"id":f"person_{i+1}","label":f"PERSONA {i+1}","kind":"person","path":p["pose"],"identity":p.get("identity")})
         for i,path in enumerate(self.app.components):
-            result.append({"id":f"component_{i+1}","label":f"COMPONENTE {i+1}","kind":"component","path":path})
+            piece_id=self.app.component_ids[i] if i<len(self.app.component_ids) else f"component_{i+1}"
+            result.append({"id":piece_id,"label":f"COMPONENTE {i+1}","kind":"component","path":path})
         return result
 
     def _open_image(self,path):
