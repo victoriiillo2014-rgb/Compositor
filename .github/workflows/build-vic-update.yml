@@ -1,0 +1,188 @@
+name: Cambiador 1.06a-Vic · actualización completa
+
+on:
+  push:
+    branches: [main, vic-106a-import-completo, vic-preserve-config-dirs, vic-nuevo-actualizador-transaccional]
+    paths:
+      - "app.py"
+      - "app_vic.py"
+      - "app_independiente.py"
+      - "app_compartir.py"
+      - ".github/workflows/build-106a-independiente.yml"
+      - "cambiador/**"
+      - "actualizador.py"
+      - "tests/**"
+      - "requirements.txt"
+      - "generar_icono.py"
+      - "version_info.txt"
+      - ".github/workflows/build-vic-update.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install --upgrade pyinstaller
+
+      - name: Comprobar sintaxis e importaciones
+        run: |
+          python -m compileall -q app.py app_vic.py cambiador actualizador.py
+          python -c "import cambiador.constantes, cambiador.configuracion, cambiador.vistas_imagen, cambiador.prompts; import app"
+
+      - name: Ejecutar pruebas de regresión de 1.06a
+        run: python -m unittest discover -s tests -v
+
+      - name: Generar icono
+        run: python generar_icono.py
+
+      - name: Compilar Cambiador Vic modular
+        run: >-
+          python -m PyInstaller --noconfirm --clean --onedir --windowed
+          --name Cambiador --icon=icono.ico --version-file version_info.txt
+          --add-data "icono.ico;."
+          --add-data "cambiador;cambiador"
+          --exclude-module cambiador
+          --collect-all google.genai app_vic.py
+
+      - name: Crear paquete para el actualizador habitual
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path "update-payload/cambiador" | Out-Null
+          Copy-Item "dist/Cambiador/Cambiador.exe" "update-payload/Cambiador.exe" -Force
+          Copy-Item "cambiador/*.py" "update-payload/cambiador/" -Force
+          Set-Content -Path "update-payload/actualziacon exitosa.txt" -Encoding utf8 -Value "Cambiador 1.06a-Vic: actualización completa instalada y verificada."
+          Compress-Archive -Path "update-payload/*" -DestinationPath "Cambiador-Actualizacion.zip" -Force
+          Compress-Archive -Path "dist/Cambiador/*" -DestinationPath "Cambiador-Modular.zip" -Force
+
+      - name: Compilar actualizador portable 0.2.0
+        run: |
+          python -m PyInstaller --noconfirm --clean --onedir --windowed --name Actualizador actualizador.py
+          New-Item -ItemType Directory -Force -Path "paquete_actualizador/Actualizador" | Out-Null
+          Copy-Item "dist/Actualizador/*" "paquete_actualizador/Actualizador/" -Recurse -Force
+          Compress-Archive -Path "paquete_actualizador/Actualizador" -DestinationPath "Actualizador-portable.zip" -Force
+
+      - name: Generar manifiesto con hashes y tamaños reales
+        shell: pwsh
+        run: |
+          @'
+          import hashlib, json, os
+          from pathlib import Path
+
+          def sha(path):
+              h = hashlib.sha256()
+              with path.open("rb") as f:
+                  for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                      h.update(chunk)
+              return h.hexdigest()
+
+          payload = Path("update-payload")
+          files = [
+              {"path": p.relative_to(payload).as_posix(), "sha256": sha(p), "size": p.stat().st_size}
+              for p in sorted(payload.rglob("*")) if p.is_file()
+          ]
+          package = Path("Cambiador-Actualizacion.zip")
+          updater = Path("Actualizador-portable.zip")
+          manifest = {
+              "repository": "victoriiillo2014-rgb/CambiadorChroma",
+              "commit": os.environ["GITHUB_SHA"],
+              "version": "1.06a-Vic",
+              "app_version": "1.06a-Vic",
+              "package": {
+                  "url": "https://github.com/victoriiillo2014-rgb/CambiadorChroma/releases/download/latest/Cambiador-Actualizacion.zip",
+                  "sha256": sha(package),
+                  "size": package.stat().st_size
+              },
+              "updater": {
+                  "version": "0.2.0",
+                  "url": "https://github.com/victoriiillo2014-rgb/CambiadorChroma/releases/download/latest/Actualizador-portable.zip",
+                  "sha256": sha(updater),
+                  "size": updater.stat().st_size
+              },
+              "files": files
+          }
+          Path("manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          print(f"Manifiesto 1.06a-Vic: {len(files)} archivos.")
+          '@ | Set-Content -Encoding utf8 generar_manifest.py
+          python generar_manifest.py
+
+      - name: Verificar paquete y manifiesto antes de publicar
+        shell: pwsh
+        run: |
+          @'
+          import hashlib, json, zipfile
+          from pathlib import Path
+          m = json.loads(Path("manifest.json").read_text(encoding="utf-8-sig"))
+          zpath = Path("Cambiador-Actualizacion.zip")
+          raw = zpath.read_bytes()
+          if len(raw) != m["package"]["size"] or hashlib.sha256(raw).hexdigest() != m["package"]["sha256"]:
+              raise SystemExit("El ZIP no coincide con el manifiesto.")
+          expected = {x["path"]: x for x in m["files"]}
+          with zipfile.ZipFile(zpath) as z:
+              actual = {i.filename: i for i in z.infolist() if not i.is_dir()}
+              if set(actual) != set(expected):
+                  raise SystemExit("Los archivos del ZIP no coinciden con la lista del manifiesto.")
+              for name, item in expected.items():
+                  data = z.read(actual[name])
+                  if len(data) != item["size"] or hashlib.sha256(data).hexdigest() != item["sha256"]:
+                      raise SystemExit(f"Archivo no verificado: {name}")
+          if "Cambiador.exe" not in expected or "actualziacon exitosa.txt" not in expected:
+              raise SystemExit("Falta EXE o marcador obligatorio del actualizador.")
+          print(f"Validado: {len(expected)} archivos, SHA y tamaños correctos.")
+          '@ | python -
+
+      - name: Guardar artefactos de validación
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cambiador-1.06a-Vic-Actualizacion
+          path: |
+            Cambiador-Actualizacion.zip
+            Cambiador-Modular.zip
+            Actualizador-portable.zip
+            manifest.json
+          if-no-files-found: error
+
+      - name: Comprobar que esta compilación sigue siendo la última de main
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: |
+          $remote = git ls-remote origin refs/heads/main
+          $currentSha = $remote.Substring(0,40)
+          if ($currentSha -ne $env:GITHUB_SHA) {
+            throw "Esta compilación quedó obsoleta; no se publicará sobre una revisión más nueva."
+          }
+
+      - name: Publicar en Release latest para el actualizador habitual
+        if: github.ref == 'refs/heads/vic-nuevo-actualizador-transaccional'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: CambiadorChroma 1.06a-Vic · Actualizador
+          make_latest: true
+          prerelease: false
+          draft: false
+          overwrite_files: true
+          body: |
+            Actualización completa de la versión habitual Vic, basada en la versión 1.06a Independiente.
+
+            Incluye el ejecutable, todos los módulos de aplicación y el marcador de verificación.
+            El actualizador valida el SHA-256 y el tamaño de cada archivo antes de instalar.
+            No incluye ni elimina las carpetas de datos, Modelos o fotografías del usuario.
+          files: |
+            Cambiador-Actualizacion.zip
+            Cambiador-Modular.zip
+            Actualizador-portable.zip
+            manifest.json

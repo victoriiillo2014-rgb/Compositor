@@ -1,0 +1,41 @@
+name: Prueba del nuevo Actualizador 0.2.0
+
+on:
+  push:
+    branches:
+      - vic-nuevo-actualizador-transaccional
+    paths:
+      - "actualizador.py"
+      - ".github/workflows/build-nuevo-actualizador-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar PyInstaller
+        run: python -m pip install --upgrade pip pyinstaller
+      - name: Comprobar sintaxis
+        run: python -m compileall -q actualizador.py
+      - name: Compilar Actualizador portable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m PyInstaller --noconfirm --clean --onedir --windowed --name Actualizador actualizador.py
+          New-Item -ItemType Directory -Force -Path "portable/Actualizador" | Out-Null
+          Copy-Item "dist/Actualizador/*" "portable/Actualizador/" -Recurse -Force
+          Compress-Archive -Path "portable/Actualizador" -DestinationPath "Actualizador-0.2.0-prueba.zip" -Force
+      - name: Publicar artefacto de prueba
+        uses: actions/upload-artifact@v4
+        with:
+          name: Actualizador-0.2.0-prueba
+          path: Actualizador-0.2.0-prueba.zip
+          if-no-files-found: error
+          retention-days: 14

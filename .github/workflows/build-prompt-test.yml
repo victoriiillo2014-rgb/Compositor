@@ -1,0 +1,63 @@
+name: Crear paquete interno de prueba Cambiador 1.02b
+
+on:
+  push:
+    branches:
+      - "generador-prompts-*"
+    paths:
+      - "app.py"
+      - "cambiador/**"
+      - "tests/**"
+      - "requirements.txt"
+      - "generar_icono.py"
+      - "version_info.txt"
+      - ".github/workflows/build-prompt-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements.txt
+
+      - name: Comprobar sintaxis
+        run: python -m compileall -q app.py cambiador tests
+
+      - name: Verificar imports
+        run: python -c "import cambiador.constantes, cambiador.configuracion, cambiador.vistas_imagen, cambiador.prompts; import app"
+
+      - name: Ejecutar todos los tests
+        run: python -m unittest discover -s tests
+
+      - name: Generar icono
+        run: python generar_icono.py
+
+      - name: Crear ejecutable modular
+        run: >-
+          python -m PyInstaller --noconfirm --clean --onedir --windowed
+          --name Cambiador --icon=icono.ico --version-file version_info.txt
+          --add-data "icono.ico;."
+          --add-data "cambiador;cambiador"
+          --exclude-module cambiador
+          --collect-all google.genai app.py
+
+      - name: Crear ZIP interno de prueba
+        shell: pwsh
+        run: Compress-Archive -Path "dist/Cambiador/*" -DestinationPath "Cambiador-1.02b-prueba-interno.zip" -Force
+
+      - name: Publicar ZIP como artefacto temporal
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cambiador-1.02b-prueba-interno
+          path: Cambiador-1.02b-prueba-interno.zip
+          if-no-files-found: error
+          retention-days: 14

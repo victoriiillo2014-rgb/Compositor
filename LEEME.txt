@@ -1,0 +1,11 @@
+TRANSFORMADOR CHROMA - como conseguir el .exe sin instalar nada
+
+1. Crea una cuenta gratis en github.com (si no tienes).
+2. Pulsa "+" arriba a la derecha > New repository. Ponle un nombre (ej. transformador-chroma), dejalo en Private y pulsa Create repository.
+3. En la pagina del repositorio pulsa "uploading an existing file".
+4. Arrastra TODO el contenido de esta carpeta (app.py, requirements.txt y la carpeta .github) y pulsa "Commit changes".
+5. Ve a la pestaña "Actions": se estara creando el exe (2-3 minutos).
+6. Cuando termine, entra en "Releases" (columna derecha del repositorio) > "Última versión" > descarga TransformadorChroma.exe.
+
+Cada vez que cambies app.py y lo subas, se vuelve a crear el exe solo.
+Si no ves la carpeta .github al arrastrar, activa "Mostrar elementos ocultos" en el Explorador de Windows (Vista > Mostrar).

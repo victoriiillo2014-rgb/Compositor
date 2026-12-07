@@ -1,0 +1,154 @@
+name: CambiadorChroma 1.06a — independiente
+
+on:
+  push:
+    branches: [version-1.06a-independiente]
+    paths:
+      - "app.py"
+      - "app_independiente.py"
+      - "app_compartir.py"
+      - "cambiador/**"
+      - "demo-amiga/fotos de ejemplo/**"
+      - "tests/**"
+      - "requirements.txt"
+      - "generar_icono.py"
+      - "version_info.txt"
+      - ".github/workflows/build-106a-independiente.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Descargar código de 1.06a
+        uses: actions/checkout@v4
+
+      - name: Descargar fotografías de ejemplo
+        uses: actions/checkout@v4
+        with:
+          ref: demo-amiga
+          path: demo-amiga-source
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements.txt
+
+      - name: Comprobar sintaxis
+        run: python -m compileall -q app.py app_independiente.py app_compartir.py cambiador
+
+      - name: Verificar importaciones
+        run: |
+          python -c "import cambiador.constantes, cambiador.configuracion, cambiador.vistas_imagen, cambiador.prompts; import app_independiente"
+          python -c "import app_compartir"
+
+      - name: Ejecutar pruebas de regresión
+        run: python -m unittest discover -s tests -v
+
+      - name: Generar icono
+        run: python generar_icono.py
+
+      - name: Crear ejecutable independiente
+        run: >-
+          python -m PyInstaller --noconfirm --clean --onedir --windowed
+          --name Cambiador --icon=icono.ico --version-file version_info.txt
+          --add-data "icono.ico;."
+          --collect-all google.genai app_independiente.py
+
+      - name: Crear ejecutable Modo compartir con asistente
+        run: >-
+          python -m PyInstaller --noconfirm --clean --onedir --windowed
+          --name Cambiador --distpath dist-compartir --workpath build-compartir
+          --icon=icono.ico --version-file version_info.txt
+          --add-data "icono.ico;."
+          --collect-all google.genai app_compartir.py
+
+      - name: Preparar instalación 1.06a independiente
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $examples = "demo-amiga-source/demo-amiga/fotos de ejemplo"
+          if (-not (Test-Path -LiteralPath $examples -PathType Container)) {
+            throw "No se ha encontrado la carpeta de fotografías de ejemplo."
+          }
+          $imageFiles = Get-ChildItem -LiteralPath $examples -File | Where-Object { @(".jpg", ".jpeg", ".jfif", ".webp", ".png", ".bmp") -contains $_.Extension.ToLowerInvariant() }
+          $photoCount = @($imageFiles).Count
+          if ($photoCount -lt 1) { throw "La carpeta de fotografías de ejemplo está vacía." }
+
+          New-Item -ItemType Directory -Force -Path "paquete-106a" | Out-Null
+          Copy-Item "dist/Cambiador/*" "paquete-106a/" -Recurse -Force
+          New-Item -ItemType Directory -Force -Path "paquete-106a/Modelos" | Out-Null
+          Set-Content -Path "paquete-106a/Modelos/LEEME.txt" -Encoding utf8 -Value "Aquí se guardarán los conjuntos de prompts y fotografías creados por esta instalación independiente 1.06a."
+          @"
+          CAMBIADORCHROMA 1.06a — INSTALACIÓN INDEPENDIENTE
+
+          Ejecuta Cambiador.exe para iniciar esta versión.
+          Esta instalación no modifica ni sustituye CambiadorChroma 1.05.
+          No incluye fotografías de ejemplo; es una instalación limpia.
+          Los conjuntos creados se guardarán en «Modelos».
+          Esta versión arranca directamente, sin asistente de bienvenida, aceptación de condiciones, selección inicial de directorios ni tutorial de primer inicio.
+          Su configuración se guarda separadamente de otras versiones.
+          "@ | Set-Content -Path "paquete-106a/LEEME.txt" -Encoding utf8
+          Compress-Archive -Path "paquete-106a/*" -DestinationPath "CambiadorChroma-1.06a-Independiente.zip" -Force
+
+          # Paquete limpio para compartir con otras personas: no contiene
+          # configuraciones personales ni datos del equipo que compila.
+          New-Item -ItemType Directory -Force -Path "paquete-compartir" | Out-Null
+          Copy-Item "dist-compartir/Cambiador/*" "paquete-compartir/" -Recurse -Force
+          Copy-Item -LiteralPath $examples -Destination "paquete-compartir/fotos de ejemplo" -Recurse -Force
+          New-Item -ItemType Directory -Force -Path "paquete-compartir/Modelos" | Out-Null
+          Set-Content -Path "paquete-compartir/Modelos/LEEME.txt" -Encoding utf8 -Value "Carpeta de salida de prompts y paquetes creados por cada persona que use esta copia."
+          @"
+          CAMBIADORCHROMA 1.06a — MODO COMPARTIR
+
+          1. Descomprime este ZIP en una carpeta de tu elección.
+          2. Abre la carpeta y ejecuta Cambiador.exe.
+          3. En el primer inicio aparece el asistente: bienvenida, lectura y aceptación de condiciones, elección de carpetas, ajustes iniciales y tutorial.
+          4. Las fotografías de ejemplo están en «fotos de ejemplo».
+          5. Los paquetes de prompts se guardan inicialmente en «Modelos».
+          6. Puedes cambiar las carpetas de imágenes y prompts desde los botones de la ventana principal.
+
+          Esta copia es independiente: no sustituye otras versiones instaladas. Incluye el asistente completo de primer arranque.
+          No incluye configuraciones personales ni archivos privados del equipo que preparó el paquete.
+          Cada usuario tendrá su propia configuración local, separada también de la versión independiente.
+          No necesitas instalar Python para ejecutar esta versión.
+          "@ | Set-Content -Path "paquete-compartir/LEEME.txt" -Encoding utf8
+          @"
+          PAQUETE PREPARADO PARA COMPARTIR
+
+          Comparte el ZIP completo. La otra persona solo tiene que descomprimirlo
+          y ejecutar Cambiador.exe. No debe separar ni borrar los archivos incluidos.
+          "@ | Set-Content -Path "paquete-compartir/LEEME-COMPARTIR.txt" -Encoding utf8
+          Compress-Archive -Path "paquete-compartir/*" -DestinationPath "CambiadorChroma-1.06a-Compartir.zip" -Force
+
+      - name: Publicar ZIPs de instalación y compartir
+        uses: actions/upload-artifact@v4
+        with:
+          name: CambiadorChroma-1.06a-Paquetes
+          path: |
+            CambiadorChroma-1.06a-Independiente.zip
+            CambiadorChroma-1.06a-Compartir.zip
+          if-no-files-found: error
+
+      - name: Publicar versión de prueba independiente
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: 1.06a-independiente
+          name: CambiadorChroma 1.06a independiente
+          prerelease: true
+          draft: false
+          overwrite_files: true
+          body: |
+            Versión independiente de pruebas CambiadorChroma 1.06a.
+
+            No sustituye ni modifica la versión 1.05 estable. Incluye configuración separada y arranque directo, sin asistente de primer inicio.
+
+            También incluye un paquete «Modo compartir», limpio y preparado para entregar a otra persona, con fotografías de ejemplo e instrucciones.
+          files: |
+            CambiadorChroma-1.06a-Independiente.zip
+            CambiadorChroma-1.06a-Compartir.zip
