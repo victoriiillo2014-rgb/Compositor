@@ -109,6 +109,7 @@ class App(tk.Tk):
         self.grid_resolution = "1920 × 1080"
         self.grid_divisor = 3
         self._saved_instructions = ""
+        self._saved_additional_comments = ""
         self._saved_style = "Fotorealista"
         self._saved_clothing_priority = "Personas de la escena original"
         self._saved_nails_priority = "Personas insertadas"
@@ -152,8 +153,12 @@ class App(tk.Tk):
         self.cambiador_button=ttk.Button(bar,text="Cambiador",command=self.configure_cambiador)
         self.cambiador_button.pack(side="left",padx=3)
         if self._valid_cambiador_installation(self.cambiador_exe): self.cambiador_button.configure(text="Cambiador OK")
-        ttk.Button(bar,text="Precargar diseño",command=self.load_project_file).pack(side="left",padx=(10,3))
-        ttk.Button(bar,text="Guardar diseño",command=self.save_project_file).pack(side="left",padx=3)
+        ttk.Button(bar,text="Precargar montaje",command=self.load_project_file).pack(side="left",padx=(10,3))
+        ttk.Button(bar,text="Guardar montaje",command=self.save_project_file).pack(side="left",padx=3)
+        ttk.Button(bar,text="Borrar proyecto",command=self.clear_project).pack(side="left",padx=3)
+        self.style=tk.StringVar(value=self._saved_style)
+        self.style_button=ttk.Button(bar,text="Elegir estilo",command=self.choose_style)
+        self.style_button.pack(side="left",padx=3)
         ttk.Label(bar,text="COMPOSITOR",font=("Segoe UI",15,"bold")).pack(side="right",padx=8)
         refs=ttk.LabelFrame(content_frame,text="Referencias de la escena",padding=7); refs.grid(row=0,column=0,sticky="ew",padx=2,pady=3)
         for c in range(5): refs.columnconfigure(c,weight=1)
@@ -199,11 +204,7 @@ class App(tk.Tk):
         lower=ttk.Frame(self,padding=(8,2)); lower.grid(row=2,column=0,sticky="ew")
         ttk.Label(lower,text="Instrucciones adicionales:").pack(anchor="w")
         self.instructions=tk.Text(lower,height=2,wrap="word"); self.instructions.pack(fill="x")
-        row=ttk.Frame(lower); row.pack(fill="x",pady=3)
-        ttk.Button(row,text="Borrar proyecto",command=self.clear_project).pack(side="left",padx=(0,8))
-        ttk.Label(row,text="Estilo artístico:").pack(side="left")
-        self.style=ttk.Combobox(row,state="readonly",values=["Fotorealista","Anime","Pixar","Pixel Art","LEGO","GTA"]); self.style.set(self._saved_style); self.style.pack(side="left",padx=6)
-        self.style.bind("<<ComboboxSelected>>",lambda _e:self._persist_state())
+        row=ttk.Frame(lower); row.pack(anchor="center",pady=3)
         ttk.Label(row,text="¿Qué ropa debe prevalecer?").pack(side="left",padx=(14,4))
         self.clothing_priority=ttk.Combobox(row,state="readonly",width=29,
             values=["Personas de la escena original","Personas insertadas"])
@@ -216,11 +217,11 @@ class App(tk.Tk):
         self.nails_priority.bind("<<ComboboxSelected>>",lambda _e:self._persist_state())
         self.delete_comp_button=ttk.Button(row,text="Borrar escena",command=self.delete_composition)
         self.compose_button=ttk.Button(row,text="Editar escena" if self.saved_layout else "Crear escena",command=self.open_composition)
-        self.compose_button.pack(side="right")
-        if self.saved_layout: self.delete_comp_button.pack(side="right",padx=6)
+        if self.saved_layout: self.delete_comp_button.pack(side="left",padx=(10,4))
+        self.compose_button.pack(side="left",padx=4)
         if self.background: self._refresh_background_thumbnail()
         if self._saved_instructions: self.instructions.insert("1.0",self._saved_instructions)
-        if self._saved_style in self.style["values"]: self.style.set(self._saved_style)
+        self.style.set(self._saved_style)
         statusbar=ttk.Frame(self,relief="sunken")
         statusbar.grid(row=3,column=0,sticky="ew")
         statusbar.columnconfigure(0,weight=1)
@@ -287,6 +288,8 @@ class App(tk.Tk):
             self.saved_layout=raw_layout if isinstance(raw_layout,dict) else None
             raw_instructions=data.get("instructions","")
             self._saved_instructions=raw_instructions if isinstance(raw_instructions,str) else ""
+            raw_comments=data.get("additional_comments","")
+            self._saved_additional_comments=raw_comments if isinstance(raw_comments,str) else ""
             raw_style=data.get("style","Fotorealista")
             # Los estilos anteriores que ya no existen se migran a Fotorealista.
             self._saved_style=raw_style if isinstance(raw_style,str) and raw_style in ("Fotorealista","Anime","Pixar","Pixel Art","LEGO","GTA") else "Fotorealista"
@@ -305,7 +308,7 @@ class App(tk.Tk):
         try:
             if getattr(self,"instructions",None) is not None and self.instructions.winfo_exists():
                 self._saved_instructions=self.instructions.get("1.0","end-1c")
-            if getattr(self,"style",None) is not None and self.style.winfo_exists():
+            if getattr(self,"style",None) is not None:
                 self._saved_style=self.style.get()
             if getattr(self,"clothing_priority",None) is not None and self.clothing_priority.winfo_exists():
                 self._saved_clothing_priority=self.clothing_priority.get()
@@ -316,7 +319,8 @@ class App(tk.Tk):
             data={"people":self.people,"background":self.background,"components":self.components,
                   "component_ids":self.component_ids,"component_instructions":self.component_instructions,
                   "component_names":self.component_names,"saved_layout":self.saved_layout,"grid_resolution":self.grid_resolution,"grid_divisor":self.grid_divisor,
-                  "instructions":self._saved_instructions,"style":self._saved_style,
+                  "instructions":self._saved_instructions,"additional_comments":self._saved_additional_comments,
+                  "style":self._saved_style,
                   "clothing_priority":self._saved_clothing_priority,"nails_priority":self._saved_nails_priority,
                   "cambiador_exe":self.cambiador_exe,
                   "composition_capture":getattr(self,"_last_composition_capture",None)}
@@ -335,7 +339,8 @@ class App(tk.Tk):
             "component_ids":self.component_ids,"component_instructions":self.component_instructions,
             "component_names":self.component_names,"saved_layout":self.saved_layout,
             "grid_resolution":self.grid_resolution,"grid_divisor":self.grid_divisor,
-            "instructions":self._saved_instructions,"style":self._saved_style,
+            "instructions":self._saved_instructions,"additional_comments":self._saved_additional_comments,
+            "style":self._saved_style,
             "clothing_priority":self._saved_clothing_priority,"nails_priority":self._saved_nails_priority,
             "composition_capture":getattr(self,"_last_composition_capture",None)}
         paths=[]
@@ -348,6 +353,45 @@ class App(tk.Tk):
         collect(getattr(self,"_last_composition_capture",None))
         return payload,paths
 
+
+    def choose_style(self):
+        win=tk.Toplevel(self); win.title("Elegir estilo")
+        win.geometry("360x150"); win.resizable(False,False); win.transient(self)
+        frame=ttk.Frame(win,padding=16); frame.pack(fill="both",expand=True)
+        ttk.Label(frame,text="Selecciona el estilo artístico del montaje:").pack(anchor="w",pady=(0,8))
+        selected=tk.StringVar(value=self.style.get())
+        combo=ttk.Combobox(frame,textvariable=selected,state="readonly",
+            values=["Fotorealista","Anime","Pixar","Pixel Art","LEGO","GTA"])
+        combo.pack(fill="x")
+        buttons=ttk.Frame(frame); buttons.pack(fill="x",pady=(14,0))
+        def accept():
+            self.style.set(selected.get()); self._saved_style=selected.get()
+            self.style_button.configure(text="Elegir estilo")
+            self._persist_state(); win.destroy()
+        ttk.Button(buttons,text="Cancelar",command=win.destroy).pack(side="right",padx=(6,0))
+        ttk.Button(buttons,text="Aceptar",command=accept).pack(side="right")
+        self._center_window(win,self); win.grab_set(); combo.focus_set()
+
+    def _ask_additional_comments(self):
+        win=tk.Toplevel(self); win.title("Comentarios adicionales")
+        win.geometry("520x250"); win.minsize(420,210); win.transient(self)
+        frame=ttk.Frame(win,padding=14); frame.pack(fill="both",expand=True)
+        ttk.Label(frame,text="¿Tuviste que añadir algún comentario adicional para poder componer la foto final?",
+                  wraplength=480,justify="left").pack(anchor="w",pady=(0,8))
+        ttk.Label(frame,text="Si fue así, escríbelo aquí. Puedes dejarlo vacío si no hizo falta:").pack(anchor="w")
+        field=tk.Text(frame,height=5,wrap="word"); field.pack(fill="both",expand=True,pady=(4,10))
+        if self._saved_additional_comments: field.insert("1.0",self._saved_additional_comments)
+        result={"value":None}
+        buttons=ttk.Frame(frame); buttons.pack(fill="x")
+        def finish():
+            result["value"]=field.get("1.0","end-1c").strip(); win.destroy()
+        def cancel():
+            result["value"]=None; win.destroy()
+        ttk.Button(buttons,text="Cancelar",command=cancel).pack(side="right",padx=(6,0))
+        ttk.Button(buttons,text="Continuar",command=finish).pack(side="right")
+        win.protocol("WM_DELETE_WINDOW",cancel)
+        self._center_window(win,self); win.grab_set(); self.wait_window(win)
+        return result["value"]
 
     def _start_final_photo_wait(self):
         """Replica la espera de 60 segundos de Cambiador 1.10 tras copiar la última parte."""
@@ -391,7 +435,7 @@ class App(tk.Tk):
 
     def _personalize_generated_design(self):
         win=tk.Toplevel(self); win.title("Guardar diseño")
-        win.geometry("520x300"); win.resizable(False,False); win.transient(self)
+        win.geometry("540x430"); win.minsize(500,400); win.resizable(True,True); win.transient(self)
         frame=ttk.Frame(win,padding=16); frame.pack(fill="both",expand=True)
         ttk.Label(frame,text="Añade un nombre y, si ya la tienes, adjunta la fotografía final generada.",
                   wraplength=470,justify="center").pack(fill="x",pady=(0,12))
@@ -404,7 +448,11 @@ class App(tk.Tk):
             path=filedialog.askopenfilename(parent=win,title="Seleccionar fotografía final",
                 filetypes=[("Imágenes","*.png *.jpg *.jpeg *.webp *.bmp"),("Todos los archivos","*.*")])
             if path: selected["path"]=path; photo_label.configure(text=Path(path).name)
-        ttk.Button(frame,text="Adjuntar fotografía final…",command=choose).pack(anchor="w",pady=(0,14))
+        ttk.Button(frame,text="Adjuntar fotografía final…",command=choose).pack(anchor="w",pady=(0,10))
+        ttk.Label(frame,text="¿Tuviste que añadir algún comentario adicional para poder componer la foto final?").pack(anchor="w")
+        additional_comments=tk.Text(frame,height=4,wrap="word")
+        additional_comments.pack(fill="both",expand=True,pady=(3,10))
+        if self._saved_additional_comments: additional_comments.insert("1.0",self._saved_additional_comments)
         buttons=ttk.Frame(frame); buttons.pack(fill="x")
         def save():
             extra=name.get().strip()
@@ -412,7 +460,9 @@ class App(tk.Tk):
             if extra and not safe:
                 messagebox.showwarning("Nombre no válido","Escribe un nombre válido.",parent=win); return
             try:
-                path=self._write_generated_design(safe,selected["path"])
+                comments=additional_comments.get("1.0","end-1c").strip()
+                self._saved_additional_comments=comments
+                path=self._write_generated_design(safe,selected["path"],comments)
                 win.destroy()
                 self.status.configure(text=f"Diseño guardado: {path.name}")
                 self._cleanup_generation_package()
@@ -428,7 +478,7 @@ class App(tk.Tk):
         ttk.Button(buttons,text="Guardar",command=save).pack(side="right")
         self._center_window(win,self); win.grab_set()
 
-    def _write_generated_design(self,extra_name="",final_photo=None):
+    def _write_generated_design(self,extra_name="",final_photo=None,additional_comments=""):
         from datetime import datetime
         payload,paths=self._project_payload()
         stamp=datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -457,9 +507,11 @@ class App(tk.Tk):
                 metadata={"format":"compositor-generated-design","version":1,"created_at":stamp,
                     "style":self._saved_style,"clothing_priority":self._saved_clothing_priority,
                     "nails_priority":self._saved_nails_priority,"instructions":self._saved_instructions,
+                    "additional_comments":additional_comments,
                     "components":[self.component_names.get(pid,pid) for pid in self.component_ids],
                     "phase_count":len(getattr(self,"_last_generation_phases",[]))}
                 z.writestr("design_summary.json",json.dumps(metadata,ensure_ascii=False,indent=2))
+                z.writestr("resumen.txt",self._design_summary_text(payload,metadata))
                 if self.background and Path(self.background).is_file(): z.write(self.background,"background.png")
                 capture=getattr(self,"_last_composition_capture",None)
                 if capture and Path(capture).is_file(): z.write(capture,"composition.png")
@@ -474,6 +526,52 @@ class App(tk.Tk):
             return destination
         except Exception:
             temp.unlink(missing_ok=True); raise
+
+    @staticmethod
+    def _design_summary_text(payload,metadata):
+        people_lines=[]
+        for index,person in enumerate(payload.get("people",[]),1):
+            if person.get("identity") or person.get("pose"):
+                people_lines.append(
+                    f"Persona {index}: identidad {'sí' if person.get('identity') else 'no'}; "
+                    f"pose {'sí' if person.get('pose') else 'no'}"
+                )
+                if person.get("instruction"):
+                    people_lines.append(f"  Instrucción: {person['instruction']}")
+        names=payload.get("component_names",{})
+        ids=payload.get("component_ids",[])
+        notes=payload.get("component_instructions",{})
+        component_lines=[]
+        for index,path in enumerate(payload.get("components",[]),1):
+            pid=ids[index-1] if index-1<len(ids) else f"component_{index}"
+            component_lines.append(f"Componente {index}: {names.get(pid,Path(path).stem if path else pid)}")
+            if path in notes: component_lines.append(f"  Instrucción: {notes[path]}")
+        layout=payload.get("saved_layout") or {}
+        pieces=layout.get("pieces",[])
+        placement_lines=[f"Piezas colocadas: {len(pieces)}"]
+        for item in pieces:
+            placement_lines.append(
+                f"- {item.get('label',item.get('id','Pieza'))}: x={item.get('x',0)}, y={item.get('y',0)}, "
+                f"ancho={item.get('w',1)}, alto={item.get('h',1)}, giro={item.get('rotation',0)}°"
+            )
+        comments=metadata.get("additional_comments",payload.get("additional_comments","")) or "No se añadieron comentarios adicionales."
+        instructions=metadata.get("instructions",payload.get("instructions","")) or "Ninguna."
+        sections=[
+            "RESUMEN DEL DISEÑO\n"
+            f"Fecha: {metadata.get('created_at','No indicada')}\n"
+            f"Estilo visual: {metadata.get('style','Fotorealista')}\n"
+            f"Prioridad de vestuario: {metadata.get('clothing_priority','No indicada')}\n"
+            f"Prioridad de uñas: {metadata.get('nails_priority','No indicada')}\n"
+            f"Resolución de referencia: {payload.get('grid_resolution','No indicada')}\n"
+            f"Divisor de cuadrícula: {payload.get('grid_divisor','No indicado')}\n"
+            f"Partes de generación: {metadata.get('phase_count','No indicado')}",
+            "PERSONAS\n" + ("\n".join(people_lines) if people_lines else "No se añadieron personas."),
+            "COMPONENTES\n" + ("\n".join(component_lines) if component_lines else "No se añadieron componentes."),
+            "DISTRIBUCIÓN DE LA ESCENA\n" + "\n".join(placement_lines),
+            "INSTRUCCIONES ADICIONALES\n" + instructions,
+            "COMENTARIOS ADICIONALES PARA LA FOTO FINAL\n" + comments,
+        ]
+        return "\n\n".join(sections)
 
     def _show_design_preview(self,source,payload,images,metadata):
         win=tk.Toplevel(self); win.title("Recuperar diseño guardado")
@@ -499,29 +597,8 @@ class App(tk.Tk):
         win._preview_images=thumbs
         summary=ttk.LabelFrame(outer,text="Resumen del diseño (el prompt se conserva, pero no se muestra)",padding=10)
         summary.pack(fill="both",expand=True)
-        lines=[f"Fecha: {metadata.get('created_at','No indicada')}",
-               f"Estilo visual: {metadata.get('style','Fotorealista')}",
-               f"Prioridad de vestuario: {metadata.get('clothing_priority','No indicada')}",
-               f"Prioridad de uñas: {metadata.get('nails_priority','No indicada')}",
-               f"Resolución de referencia: {payload.get('grid_resolution','No indicada')}",
-               f"Divisor de cuadrícula: {payload.get('grid_divisor','No indicado')}",
-               f"Partes de generación: {metadata.get('phase_count','No indicado')}"]
-        for index,person in enumerate(payload.get("people",[]),1):
-            if person.get("identity") or person.get("pose"):
-                lines.append(f"Persona {index}: identidad {'sí' if person.get('identity') else 'no'}; pose {'sí' if person.get('pose') else 'no'}")
-                if person.get("instruction"): lines.append(f"  Instrucción persona {index}: {person['instruction']}")
-        names=payload.get("component_names",{})
-        ids=payload.get("component_ids",[])
-        notes=payload.get("component_instructions",{})
-        for index,path in enumerate(payload.get("components",[]),1):
-            pid=ids[index-1] if index-1<len(ids) else f"component_{index}"
-            lines.append(f"Componente {index}: {names.get(pid,Path(path).stem if path else pid)}")
-            if path in notes: lines.append(f"  Instrucción componente {index}: {notes[path]}")
-        layout=payload.get("saved_layout") or {}
-        lines.append(f"Piezas colocadas: {len(layout.get('pieces',[]))}")
-        if metadata.get("instructions"): lines.append("Instrucciones adicionales: "+metadata["instructions"])
         txt=tk.Text(summary,wrap="word",height=10); txt.pack(fill="both",expand=True)
-        txt.insert("1.0","\\n".join(lines)); txt.configure(state="disabled")
+        txt.insert("1.0",self._design_summary_text(payload,metadata)); txt.configure(state="disabled")
         buttons=ttk.Frame(outer); buttons.pack(side="bottom",fill="x",pady=(12,0))
         def load():
             try:
@@ -562,6 +639,7 @@ class App(tk.Tk):
             self.grid_resolution=payload.get("grid_resolution","1920 × 1080")
             self.grid_divisor=int(payload.get("grid_divisor",3))
             self._saved_instructions=payload.get("instructions","")
+            self._saved_additional_comments=payload.get("additional_comments","")
             self._saved_style=payload.get("style","Fotorealista")
             self._saved_clothing_priority=payload.get("clothing_priority","Personas de la escena original")
             self._saved_nails_priority=payload.get("nails_priority","Personas insertadas")
@@ -575,6 +653,10 @@ class App(tk.Tk):
         destination=filedialog.asksaveasfilename(parent=self,title="Guardar fotomontaje",
             defaultextension=".compositor",filetypes=[("Proyecto Compositor","*.compositor")])
         if not destination:return
+        additional_comments=self._ask_additional_comments()
+        if additional_comments is None: return
+        self._saved_additional_comments=additional_comments
+        payload["additional_comments"]=additional_comments
         temp_path=Path(destination).with_name(Path(destination).name+".tmp")
         try:
             asset_map={}
@@ -595,6 +677,8 @@ class App(tk.Tk):
                 if capture and Path(capture).is_file(): archive.write(capture,"composition.png")
                 if self.background and Path(self.background).is_file(): archive.write(self.background,"background.png")
                 archive.writestr("project.json",json.dumps(payload,ensure_ascii=False,indent=2))
+                if payload.get("additional_comments"):
+                    archive.writestr("comentarios_adicionales.txt",payload["additional_comments"])
             temp_path.replace(destination)
             self.status.configure(text=f"Fotomontaje guardado: {Path(destination).name}")
             messagebox.showinfo("Fotomontaje guardado","El archivo .compositor contiene todas las fotografías y la composición editable.",parent=self)
@@ -651,6 +735,7 @@ class App(tk.Tk):
         self.selected_component_index=None
         self.saved_layout=None
         self._saved_instructions=""
+        self._saved_additional_comments=""
         self._saved_style="Fotorealista"
         self._saved_clothing_priority="Personas de la escena original"
         self._saved_nails_priority="Personas insertadas"
