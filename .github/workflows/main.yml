@@ -51,10 +51,10 @@ jobs:
           La aplicación no envía imágenes automáticamente a la IA: prepara el paquete y el portapapeles.
           '@
           Set-Content -Path "dist/Compositor/LEEME.txt" -Value $readme -Encoding UTF8
-          Compress-Archive -Path "dist/Compositor/*" -DestinationPath "Compositor-0.1-Vic.zip" -Force
+          Compress-Archive -Path "dist/Compositor/*" -DestinationPath "Compositor-0.6-Vic.zip" -Force
       - name: Guardar artefacto ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: Compositor-0.1-Vic
-          path: Compositor-0.1-Vic.zip
+          name: Compositor-0.6-Vic
+          path: Compositor-0.6-Vic.zip
           if-no-files-found: error
