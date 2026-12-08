@@ -2,14 +2,23 @@ name: Compositor · compilación de prueba (0.8)
 
 on:
   push:
-    branches: [main]
+    branches: [main, compositor-08-ajustes-guardar-montaje]
     paths:
       - "app.py"
       - "compositor/**"
+      - "tests/**"
       - "actualizador.py"
       - "requirements.txt"
       - "version_info.txt"
       - "version.json"
+      - ".github/workflows/main.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "app.py"
+      - "compositor/**"
+      - "tests/**"
+      - "requirements.txt"
       - ".github/workflows/main.yml"
   workflow_dispatch:
 
@@ -29,7 +38,9 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
       - name: Comprobar sintaxis
-        run: python -m compileall -q app.py compositor actualizador.py
+        run: python -m compileall -q app.py compositor actualizador.py tests
+      - name: Ejecutar pruebas
+        run: python -m unittest discover -s tests -v
       - name: Generar icono propio de Compositor
         run: python generar_icono.py
       - name: Compilar Compositor
@@ -44,8 +55,8 @@ jobs:
           2. Ejecuta Compositor.exe.
           3. Selecciona el fondo, las fotos de identidad y pose, y los componentes.
           4. Pulsa Crear escena para distribuir las piezas sobre la cuadrícula.
-          5. Usa Guardar diseño para crear un único archivo .compositor con todas las imágenes y la composición editable.
-          6. Usa Precargar diseño para abrir ese archivo y continuar editándolo.
+          5. Usa Guardar montaje para crear un único archivo .compositor con todas las imágenes y la composición editable.
+          6. Usa Precargar montaje para abrir ese archivo y continuar editándolo.
           7. Pulsa Generar para preparar las imágenes y los mensajes; envía cada parte en orden en una misma conversación de Gemini o ChatGPT.
 
           La configuración local se guarda en Configuracion y los recursos de proyectos recuperados en Composiciones.
