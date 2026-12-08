@@ -1758,6 +1758,20 @@ class CompositionWindow(tk.Frame):
         # Al entrar al editor se destruye la pantalla principal. Restaurarla
         # antes de persistir evita leer widgets antiguos ya destruidos.
         count=len(self.placed)
+        # Captura el área real del lienzo antes de cerrar el editor: incluye el fondo,
+        # las piezas colocadas, sus giros y la cuadrícula tal como se ve en pantalla.
+        try:
+            from PIL import ImageGrab
+            self.update_idletasks()
+            x,y=self.canvas.winfo_rootx(),self.canvas.winfo_rooty()
+            w,h=self.canvas.winfo_width(),self.canvas.winfo_height()
+            if w>1 and h>1:
+                captured=ImageGrab.grab(bbox=(x,y,x+w,y+h)).convert("RGB")
+                capture_path=self.app.compositions_dir/"ultima_composicion_editor.png"
+                captured.save(capture_path,"PNG")
+                self.app._last_composition_capture=str(capture_path)
+        except Exception:
+            self.app._last_composition_capture=None
         self.destroy()
         self.app.title("Compositor")
         self.app._build()
