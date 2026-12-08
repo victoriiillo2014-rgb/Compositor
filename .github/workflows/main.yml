@@ -44,11 +44,12 @@ jobs:
           2. Ejecuta Compositor.exe.
           3. Selecciona el fondo, las fotos de identidad y pose, y los componentes.
           4. Abre Composición para distribuir las piezas sobre la cuadrícula.
-          5. Guarda la composición y pulsa Generar para preparar las imágenes y los mensajes.
-          6. Envía cada parte en orden en una misma conversación de Gemini o ChatGPT.
+          5. Usa Guardar fotomontaje para crear un único archivo .compositor con todas las imágenes y la composición editable.
+          6. Usa Recuperar fotomontaje para abrir ese archivo y continuar editándolo.
+          7. Pulsa Generar para preparar las imágenes y los mensajes; envía cada parte en orden en una misma conversación de Gemini o ChatGPT.
 
-          La configuración se guarda dentro de la carpeta de la aplicación, en Configuracion. Las composiciones se guardan en Composiciones.
-          La aplicación no envía imágenes automáticamente a la IA: prepara el paquete y el portapapeles.
+          La configuración local se guarda en Configuracion y los recursos de proyectos recuperados en Composiciones.
+          Los archivos .compositor son portables e incluyen las fotografías utilizadas. La aplicación no envía imágenes automáticamente a la IA: prepara el paquete y el portapapeles.
           '@
           Set-Content -Path "dist/Compositor/LEEME.txt" -Value $readme -Encoding UTF8
           Compress-Archive -Path "dist/Compositor/*" -DestinationPath "Compositor-0.7-Vic.zip" -Force
