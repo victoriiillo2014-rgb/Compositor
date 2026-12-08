@@ -751,7 +751,7 @@ class App(tk.Tk):
                     "Cada componente es independiente y debe conservar la identidad visual de su propia referencia.")
                 if phase_index==1:
                     sequence_rules=(
-                        "\\n\\nSECUENCIA OBLIGATORIA DE GENERACIÓN — RESPETA ESTE ORDEN EN UNA ÚNICA COMPOSICIÓN FINAL. "
+                        "\n\nSECUENCIA OBLIGATORIA DE GENERACIÓN — RESPETA ESTE ORDEN EN UNA ÚNICA COMPOSICIÓN FINAL. "
                         "Realiza las etapas en el orden indicado; son operaciones sucesivas de construcción de la misma imagen, "
                         "no cuatro imágenes independientes ni un collage.\n"
                         "PASO 1 — MEMORIZAR LA PUESTA EN ESCENA ORIGINAL: antes de modificar el fondo, analiza y conserva como "
@@ -796,7 +796,7 @@ class App(tk.Tk):
                     )
                     role_rules=sequence_rules+role_rules
                 else:
-                    role_rules=("\\n\\nCONTINUACIÓN DE LA COMPOSICIÓN: no repitas la limpieza del escenario ni elimines "
+                    role_rules=("\n\nCONTINUACIÓN DE LA COMPOSICIÓN: no repitas la limpieza del escenario ni elimines "
                         "personas o elementos ya incorporados. La IMAGEN 1 contiene el resultado acumulado correcto de "
                         "las partes anteriores. Conserva intactos el fondo y todos los aciertos existentes; incorpora "
                         "únicamente las referencias nuevas de esta parte, respetando la ubicación y las instrucciones "
