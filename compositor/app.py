@@ -12,7 +12,7 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageOps, ImageTk
 
-APP_VERSION = "0.7b - Vic"
+APP_VERSION = "0.8 - Vic"
 IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff"), ("Todos los archivos", "*.*"))
 
 class HairCropDialog:
@@ -134,40 +134,28 @@ class App(tk.Tk):
         # una referencia al selector de vestuario de la pantalla anterior.
         self.clothing_priority=None
         self.nails_priority=None
-        # La fila inferior queda fija y siempre visible. La zona de referencias
-        # y componentes ocupa el espacio central y solo se desplaza si realmente
-        # supera la altura disponible (principio usado por Cambiador 1.10).
+        # Pantalla principal compacta: todo el contenido cabe sin barra vertical.
         self.columnconfigure(0, weight=1)
         self.rowconfigure(1, weight=1)
-        bar=ttk.Frame(self,padding=10); bar.grid(row=0,column=0,sticky="ew")
-
-        workspace=ttk.Frame(self,padding=(8,0,8,4))
+        bar=ttk.Frame(self,padding=(8,5)); bar.grid(row=0,column=0,sticky="ew")
+        workspace=ttk.Frame(self,padding=(8,0,8,2))
         workspace.grid(row=1,column=0,sticky="nsew")
-        workspace.columnconfigure(0,weight=1); workspace.rowconfigure(0,weight=1)
-        content_canvas=tk.Canvas(workspace,highlightthickness=0,borderwidth=0)
-        content_scroll=ttk.Scrollbar(workspace,orient="vertical",command=content_canvas.yview)
-        content_canvas.configure(yscrollcommand=content_scroll.set)
-        content_canvas.grid(row=0,column=0,sticky="nsew")
-        content_scroll.grid(row=0,column=1,sticky="ns")
-        content_frame=ttk.Frame(content_canvas)
-        content_window=content_canvas.create_window((0,0),window=content_frame,anchor="nw")
-        def _sync_main_content(_event=None):
-            content_canvas.configure(scrollregion=content_canvas.bbox("all"))
-        def _fit_main_content(event):
-            content_canvas.itemconfigure(content_window,width=event.width)
-        content_frame.bind("<Configure>",_sync_main_content)
-        content_canvas.bind("<Configure>",_fit_main_content)
-        content_canvas.bind("<MouseWheel>",lambda event:content_canvas.yview_scroll(int(-event.delta/120),"units"))
+        workspace.columnconfigure(0,weight=1)
+        workspace.rowconfigure(0,weight=1)
+        content_frame=ttk.Frame(workspace)
+        content_frame.grid(row=0,column=0,sticky="nsew")
         content_frame.columnconfigure(0,weight=1)
-        ttk.Button(bar,text="📋 Generar",command=self.generate).pack(side="left",padx=4)
-        ttk.Button(bar,text="🌐 Abrir Gemini",command=lambda:self.open_url("https://gemini.google.com/")).pack(side="left",padx=4)
-        ttk.Button(bar,text="🔎 Abrir Google IA",command=lambda:self.open_url("https://www.google.com/webhp?hl=es")).pack(side="left",padx=4)
-        ttk.Button(bar,text="🤖 Abrir ChatGPT",command=lambda:self.open_url("https://chatgpt.com/")).pack(side="left",padx=4)
+        ttk.Button(bar,text="📋 Generar",command=self.generate).pack(side="left",padx=3)
+        ttk.Button(bar,text="🌐 Abrir Gemini",command=lambda:self.open_url("https://gemini.google.com/")).pack(side="left",padx=3)
+        ttk.Button(bar,text="🔎 Abrir Google IA",command=lambda:self.open_url("https://www.google.com/webhp?hl=es")).pack(side="left",padx=3)
+        ttk.Button(bar,text="🤖 Abrir ChatGPT",command=lambda:self.open_url("https://chatgpt.com/")).pack(side="left",padx=3)
         self.cambiador_button=ttk.Button(bar,text="Cambiador",command=self.configure_cambiador)
-        self.cambiador_button.pack(side="left",padx=4)
+        self.cambiador_button.pack(side="left",padx=3)
         if self._valid_cambiador_installation(self.cambiador_exe): self.cambiador_button.configure(text="Cambiador OK")
-        ttk.Label(bar,text="COMPOSITOR",font=("Segoe UI",16,"bold")).pack(side="right",padx=12)
-        refs=ttk.LabelFrame(content_frame,text="Referencias de la escena",padding=10); refs.grid(row=0,column=0,sticky="ew",padx=2,pady=5)
+        ttk.Button(bar,text="Precargar diseño",command=self.load_project_file).pack(side="left",padx=(10,3))
+        ttk.Button(bar,text="Guardar diseño",command=self.save_project_file).pack(side="left",padx=3)
+        ttk.Label(bar,text="COMPOSITOR",font=("Segoe UI",15,"bold")).pack(side="right",padx=8)
+        refs=ttk.LabelFrame(content_frame,text="Referencias de la escena",padding=7); refs.grid(row=0,column=0,sticky="ew",padx=2,pady=3)
         for c in range(5): refs.columnconfigure(c,weight=1)
         bgbox=ttk.LabelFrame(refs,text="Fondo / ambientación",padding=5); bgbox.grid(row=0,column=0,sticky="nsew",padx=4)
         ttk.Button(bgbox,text="Seleccionar fotografía",command=self.choose_background).pack(fill="x",pady=(0,5))
@@ -198,22 +186,20 @@ class App(tk.Tk):
             instruction_entry=ttk.Entry(box,textvariable=instruction_var)
             instruction_entry.pack(fill="x",pady=(1,2))
             instruction_entry.bind("<FocusOut>",lambda _e:self._persist_state())
-        comp=ttk.LabelFrame(content_frame,text="Componentes adicionales (objetos, vehículos, animales, mobiliario…)",padding=8)
-        comp.grid(row=1,column=0,sticky="ew",padx=2,pady=3); comp.columnconfigure(0,weight=1)
+        comp=ttk.LabelFrame(content_frame,text="Componentes adicionales (objetos, vehículos, animales, mobiliario…)",padding=5)
+        comp.grid(row=1,column=0,sticky="ew",padx=2,pady=2); comp.columnconfigure(0,weight=1)
         self.component_gallery=ttk.Frame(comp); self.component_gallery.grid(row=0,column=0,sticky="ew")
         for col in range(8): self.component_gallery.columnconfigure(col,weight=1)
-        actions=ttk.Frame(comp); actions.grid(row=0,column=1,padx=8,sticky="n")
-        ttk.Button(actions,text="Añadir",command=self.add_components).pack(fill="x",pady=2)
-        ttk.Button(actions,text="Instrucción",command=self.edit_component_instruction).pack(fill="x",pady=2)
-        ttk.Button(actions,text="Quitar seleccionado",command=self.remove_components).pack(fill="x",pady=2)
+        actions=ttk.Frame(comp); actions.grid(row=0,column=1,padx=(6,2),sticky="n")
+        action_top=ttk.Frame(actions); action_top.pack(fill="x")
+        ttk.Button(action_top,text="Añadir",command=self.add_components).pack(side="left",padx=(0,3))
+        ttk.Button(action_top,text="Instrucción",command=self.edit_component_instruction).pack(side="left",padx=(3,0))
+        ttk.Button(actions,text="Quitar seleccionado",command=self.remove_components).pack(fill="x",pady=(4,0))
         self._refresh_pieces()
-        lower=ttk.Frame(self,padding=(10,4)); lower.grid(row=2,column=0,sticky="ew")
+        lower=ttk.Frame(self,padding=(8,2)); lower.grid(row=2,column=0,sticky="ew")
         ttk.Label(lower,text="Instrucciones adicionales:").pack(anchor="w")
-        self.instructions=tk.Text(lower,height=3,wrap="word"); self.instructions.pack(fill="x")
-        project_actions=ttk.Frame(lower); project_actions.pack(fill="x",pady=(4,0))
-        ttk.Button(project_actions,text="Guardar fotomontaje",command=self.save_project_file).pack(side="left",padx=(0,5))
-        ttk.Button(project_actions,text="Recuperar fotomontaje",command=self.load_project_file).pack(side="left",padx=5)
-        row=ttk.Frame(lower); row.pack(fill="x",pady=5)
+        self.instructions=tk.Text(lower,height=2,wrap="word"); self.instructions.pack(fill="x")
+        row=ttk.Frame(lower); row.pack(fill="x",pady=3)
         ttk.Button(row,text="Borrar proyecto",command=self.clear_project).pack(side="left",padx=(0,8))
         ttk.Label(row,text="Estilo artístico:").pack(side="left")
         self.style=ttk.Combobox(row,state="readonly",values=["Fotorealista","Anime","Pixar","Pixel Art","LEGO","GTA"]); self.style.set(self._saved_style); self.style.pack(side="left",padx=6)
@@ -228,8 +214,8 @@ class App(tk.Tk):
             values=["Personas insertadas","Personas de la escena original"])
         self.nails_priority.set(self._saved_nails_priority); self.nails_priority.pack(side="left",padx=4)
         self.nails_priority.bind("<<ComboboxSelected>>",lambda _e:self._persist_state())
-        self.delete_comp_button=ttk.Button(row,text="Borrar composición",command=self.delete_composition)
-        self.compose_button=ttk.Button(row,text="Editar composición" if self.saved_layout else "Composición",command=self.open_composition)
+        self.delete_comp_button=ttk.Button(row,text="Borrar escena",command=self.delete_composition)
+        self.compose_button=ttk.Button(row,text="Editar escena" if self.saved_layout else "Crear escena",command=self.open_composition)
         self.compose_button.pack(side="right")
         if self.saved_layout: self.delete_comp_button.pack(side="right",padx=6)
         if self.background: self._refresh_background_thumbnail()
@@ -683,7 +669,7 @@ class App(tk.Tk):
         for i in range(4):
             self._refresh_person_thumbnails(i)
         self._refresh_pieces()
-        self.compose_button.configure(text="Composición",command=self.open_composition)
+        self.compose_button.configure(text="Crear escena",command=self.open_composition)
         self.delete_comp_button.pack_forget()
         self._persist_state()
         self.status.configure(text="Proyecto borrado. Ya puedes empezar una composición nueva.")
@@ -858,12 +844,12 @@ class App(tk.Tk):
                 card.grid(row=row,column=col,sticky="nsew",padx=3,pady=3)
                 try:
                     im=self._load_reference(path).convert("RGB")
-                    im.thumbnail((94,66),Image.Resampling.LANCZOS)
+                    im.thumbnail((82,54),Image.Resampling.LANCZOS)
                     photo=ImageTk.PhotoImage(im); self._component_thumbs.append(photo)
                     pic=tk.Label(card,image=photo,background=bg); pic.pack(padx=3,pady=(3,1))
                 except Exception:
                     pic=tk.Label(card,text="Vista no disponible",background=bg); pic.pack(padx=3,pady=(3,1))
-                caption=tk.Label(card,text=name,wraplength=105,justify="center",
+                caption=tk.Label(card,text=name,wraplength=92,justify="center",
                     font=("Segoe UI",8,"bold"),background=bg)
                 caption.pack(fill="x",padx=2,pady=(0,3))
                 for widget in (card,pic,caption):
@@ -891,6 +877,8 @@ class App(tk.Tk):
         if not self.background:
             messagebox.showinfo("Composición","Primero selecciona una referencia de fondo.")
             return
+        # Guardar el texto y los selectores antes de destruir la pantalla principal.
+        self._persist_state()
         try: self.state("zoomed")
         except tk.TclError: pass
         for child in self.winfo_children():
