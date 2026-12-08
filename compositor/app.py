@@ -124,6 +124,8 @@ class App(tk.Tk):
         except tk.TclError: pass
 
     def _build(self):
+        self._active_screen="main"
+        self.title("Compositor")
         # El editor sustituye temporalmente la pantalla; al volver, reconstruir
         # las listas de controles evita conservar referencias a widgets destruidos.
         self.person_instruction_vars=[]
