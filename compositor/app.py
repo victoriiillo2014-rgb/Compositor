@@ -104,6 +104,7 @@ class App(tk.Tk):
         self.saved_layout = None
         self._state_file = self._get_state_file()
         self.compositions_dir = self._get_compositions_dir()
+        self._last_composition_capture=str(self.compositions_dir/"ultima_composicion_editor.png") if (self.compositions_dir/"ultima_composicion_editor.png").is_file() else None
         self.compositions_dir.mkdir(parents=True, exist_ok=True)
         self.grid_resolution = "1920 × 1080"
         self.grid_divisor = 3
@@ -327,7 +328,8 @@ class App(tk.Tk):
                   "component_names":self.component_names,"saved_layout":self.saved_layout,"grid_resolution":self.grid_resolution,"grid_divisor":self.grid_divisor,
                   "instructions":self._saved_instructions,"style":self._saved_style,
                   "clothing_priority":self._saved_clothing_priority,"nails_priority":self._saved_nails_priority,
-                  "cambiador_exe":self.cambiador_exe}
+                  "cambiador_exe":self.cambiador_exe,
+                  "composition_capture":getattr(self,"_last_composition_capture",None)}
             temp=self._state_file.with_suffix(".tmp")
             temp.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding="utf-8")
             temp.replace(self._state_file)
@@ -344,7 +346,8 @@ class App(tk.Tk):
             "component_names":self.component_names,"saved_layout":self.saved_layout,
             "grid_resolution":self.grid_resolution,"grid_divisor":self.grid_divisor,
             "instructions":self._saved_instructions,"style":self._saved_style,
-            "clothing_priority":self._saved_clothing_priority,"nails_priority":self._saved_nails_priority}
+            "clothing_priority":self._saved_clothing_priority,"nails_priority":self._saved_nails_priority,
+            "composition_capture":getattr(self,"_last_composition_capture",None)}
         paths=[]
         def collect(path):
             if path and path not in paths: paths.append(path)
@@ -352,6 +355,7 @@ class App(tk.Tk):
         for person in self.people:
             collect(person.get("identity")); collect(person.get("pose"))
         for path in self.components: collect(path)
+        collect(getattr(self,"_last_composition_capture",None))
         return payload,paths
 
 
@@ -373,7 +377,8 @@ class App(tk.Tk):
             buttons=ttk.Frame(frame); buttons.pack(fill="x")
             def decline():
                 win.destroy(); self._final_photo_wait_active=False
-                self.status.configure(text="Generación terminada. No se ha guardado un diseño.")
+                self._cleanup_generation_package()
+                self.status.configure(text="Generación terminada. Archivos temporales eliminados.")
             def accept():
                 win.destroy(); self._final_photo_wait_active=False
                 self._personalize_generated_design()
@@ -416,10 +421,15 @@ class App(tk.Tk):
                 path=self._write_generated_design(safe,selected["path"])
                 win.destroy()
                 self.status.configure(text=f"Diseño guardado: {path.name}")
+                self._cleanup_generation_package()
                 messagebox.showinfo("Diseño guardado",f"Se ha guardado el archivo completo:\\n{path}",parent=self)
             except Exception as exc:
                 messagebox.showerror("No se pudo guardar el diseño",str(exc),parent=win)
-        ttk.Button(buttons,text="Ahora no",command=win.destroy).pack(side="right",padx=(6,0))
+        def later():
+            win.destroy()
+            self._cleanup_generation_package()
+            self.status.configure(text="Generación terminada. Archivos temporales eliminados.")
+        ttk.Button(buttons,text="Ahora no",command=later).pack(side="right",padx=(6,0))
         ttk.Button(buttons,text="Guardar",command=save).pack(side="right")
         self._center_window(win,self); win.grab_set()
 
@@ -457,8 +467,8 @@ class App(tk.Tk):
                 if self.background and Path(self.background).is_file(): z.write(self.background,"background.png")
                 capture=getattr(self,"_last_composition_capture",None)
                 if capture and Path(capture).is_file(): z.write(capture,"composition.png")
-                for i,(_folder,prompt) in enumerate(getattr(self,"_last_generation_phases",[]),1):
-                    z.writestr(f"prompts/parte_{i:02d}.txt",prompt)
+                for i,phase_data in enumerate(getattr(self,"_last_generation_phases",[]),1):
+                    z.writestr(f"prompts/parte_{i:02d}.txt",phase_data[1])
                 if final_photo:
                     with Image.open(final_photo) as im:
                         import io
@@ -556,6 +566,8 @@ class App(tk.Tk):
             self._saved_style=payload.get("style","Fotorealista")
             self._saved_clothing_priority=payload.get("clothing_priority","Personas de la escena original")
             self._saved_nails_priority=payload.get("nails_priority","Personas insertadas")
+            capture=restore(payload.get("composition_capture"))
+            if capture: self._last_composition_capture=capture
             self.selected_component_index=None
 
     def save_project_file(self):
@@ -580,6 +592,9 @@ class App(tk.Tk):
                     "instruction":p.get("instruction","")} for p in payload.get("people",[])]
                 payload["components"]=[mapped(p) for p in payload.get("components",[])]
                 payload["component_instructions"]={mapped(k):v for k,v in payload.get("component_instructions",{}).items() if mapped(k)}
+                capture=payload.get("composition_capture")
+                if capture and Path(capture).is_file(): archive.write(capture,"composition.png")
+                if self.background and Path(self.background).is_file(): archive.write(self.background,"background.png")
                 archive.writestr("project.json",json.dumps(payload,ensure_ascii=False,indent=2))
             temp_path.replace(destination)
             self.status.configure(text=f"Fotomontaje guardado: {Path(destination).name}")
