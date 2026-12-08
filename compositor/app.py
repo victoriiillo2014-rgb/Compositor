@@ -308,6 +308,8 @@ class App(tk.Tk):
             self._saved_nails_priority=raw_nails if raw_nails in ("Personas de la escena original","Personas insertadas") else "Personas insertadas"
             raw_cambiador=data.get("cambiador_exe")
             self.cambiador_exe=raw_cambiador if isinstance(raw_cambiador,str) and raw_cambiador else None
+            raw_capture=data.get("composition_capture")
+            if isinstance(raw_capture,str) and Path(raw_capture).is_file(): self._last_composition_capture=raw_capture
         except (OSError,ValueError,TypeError):
             pass
 
@@ -392,7 +394,11 @@ class App(tk.Tk):
             if n<=0: question(); return
             state["seconds"]-=1; win.after(1000,tick)
         self._center_window(win,self); win.grab_set()
-        win.protocol("WM_DELETE_WINDOW",lambda:(setattr(self,"_final_photo_wait_active",False),win.destroy()))
+        def close_wait():
+            self._final_photo_wait_active=False
+            win.destroy()
+            self._cleanup_generation_package()
+        win.protocol("WM_DELETE_WINDOW",close_wait)
         tick()
 
     def _personalize_generated_design(self):
@@ -457,7 +463,6 @@ class App(tk.Tk):
                     "instruction":p.get("instruction","")} for p in payload.get("people",[])]
                 payload["components"]=[mapped(p) for p in payload.get("components",[])]
                 payload["component_instructions"]={mapped(k):v for k,v in payload.get("component_instructions",{}).items() if mapped(k)}
-                payload["composition_capture"]=mapped(payload.get("composition_capture"))
                 payload["composition_capture"]=mapped(payload.get("composition_capture"))
                 z.writestr("project.json",json.dumps(payload,ensure_ascii=False,indent=2))
                 metadata={"format":"compositor-generated-design","version":1,"created_at":stamp,
@@ -593,6 +598,7 @@ class App(tk.Tk):
                     "instruction":p.get("instruction","")} for p in payload.get("people",[])]
                 payload["components"]=[mapped(p) for p in payload.get("components",[])]
                 payload["component_instructions"]={mapped(k):v for k,v in payload.get("component_instructions",{}).items() if mapped(k)}
+                payload["composition_capture"]=mapped(payload.get("composition_capture"))
                 capture=payload.get("composition_capture")
                 if capture and Path(capture).is_file(): archive.write(capture,"composition.png")
                 if self.background and Path(self.background).is_file(): archive.write(self.background,"background.png")
