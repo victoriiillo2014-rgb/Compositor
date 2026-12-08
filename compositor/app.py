@@ -5,12 +5,13 @@ import os
 import sys
 import uuid
 import math
+import zipfile
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageOps, ImageTk
 
-APP_VERSION = "0.6 - Vic"
+APP_VERSION = "0.7 - Vic"
 IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff"), ("Todos los archivos", "*.*"))
 
 class HairCropDialog:
@@ -168,6 +169,8 @@ class App(tk.Tk):
         self.instructions=tk.Text(lower,height=3,wrap="word"); self.instructions.pack(fill="x")
         row=ttk.Frame(lower); row.pack(fill="x",pady=5)
         ttk.Button(row,text="Borrar proyecto",command=self.clear_project).pack(side="left",padx=(0,8))
+        ttk.Button(row,text="Guardar fotomontaje",command=self.save_project_file).pack(side="left",padx=3)
+        ttk.Button(row,text="Recuperar fotomontaje",command=self.load_project_file).pack(side="left",padx=3)
         ttk.Label(row,text="Estilo artístico:").pack(side="left")
         self.style=ttk.Combobox(row,state="readonly",values=["Fotorealista","Anime","Pixar","Pixel Art","LEGO","GTA"]); self.style.set(self._saved_style); self.style.pack(side="left",padx=6)
         self.style.bind("<<ComboboxSelected>>",lambda _e:self._persist_state())
@@ -291,6 +294,103 @@ class App(tk.Tk):
         except Exception as exc:
             if hasattr(self,"status"): self.status.configure(text=f"No se pudo guardar el proyecto: {exc}")
             return False
+
+    def _project_payload(self):
+        self._persist_state()
+        payload={"format":"compositor-project","format_version":1,
+            "people":self.people,"background":self.background,"components":self.components,
+            "component_ids":self.component_ids,"component_instructions":self.component_instructions,
+            "component_names":self.component_names,"saved_layout":self.saved_layout,
+            "grid_resolution":self.grid_resolution,"grid_divisor":self.grid_divisor,
+            "instructions":self._saved_instructions,"style":self._saved_style,
+            "clothing_priority":self._saved_clothing_priority,"nails_priority":self._saved_nails_priority}
+        paths=[]
+        def collect(path):
+            if path and path not in paths: paths.append(path)
+        collect(self.background)
+        for person in self.people:
+            collect(person.get("identity")); collect(person.get("pose"))
+        for path in self.components: collect(path)
+        return payload,paths
+
+    def save_project_file(self):
+        payload,paths=self._project_payload()
+        if not paths:
+            messagebox.showwarning("Guardar fotomontaje","Añade al menos una fotografía antes de guardar.",parent=self); return
+        destination=filedialog.asksaveasfilename(parent=self,title="Guardar fotomontaje",
+            defaultextension=".compositor",filetypes=[("Proyecto Compositor","*.compositor")])
+        if not destination:return
+        try:
+            asset_map={}
+            with zipfile.ZipFile(destination,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as archive:
+                for index,path in enumerate(paths,1):
+                    source=Path(path)
+                    if not source.is_file(): raise FileNotFoundError(f"No se encuentra una fotografía: {source}")
+                    internal=f"assets/recurso_{index:04d}{source.suffix.lower() or '.img'}"
+                    archive.write(source,internal); asset_map[path]=internal
+                mapped=lambda value: asset_map.get(value) if value else None
+                payload["background"]=mapped(payload.get("background"))
+                payload["people"]=[{"identity":mapped(p.get("identity")),"pose":mapped(p.get("pose")),
+                    "instruction":p.get("instruction","")} for p in payload.get("people",[])]
+                payload["components"]=[mapped(p) for p in payload.get("components",[])]
+                payload["component_instructions"]={mapped(k):v for k,v in payload.get("component_instructions",{}).items() if mapped(k)}
+                archive.writestr("project.json",json.dumps(payload,ensure_ascii=False,indent=2))
+            self.status.configure(text=f"Fotomontaje guardado: {Path(destination).name}")
+            messagebox.showinfo("Fotomontaje guardado","El archivo .compositor contiene todas las fotografías y la composición editable.",parent=self)
+        except Exception as exc:
+            try: Path(destination).unlink(missing_ok=True)
+            except Exception: pass
+            messagebox.showerror("No se pudo guardar",str(exc),parent=self)
+
+    def load_project_file(self):
+        source=filedialog.askopenfilename(parent=self,title="Recuperar fotomontaje",
+            filetypes=[("Proyecto Compositor","*.compositor"),("Todos los archivos","*.*")])
+        if not source:return
+        if not messagebox.askyesno("Recuperar fotomontaje","Se sustituirá el proyecto abierto. ¿Continuar?",parent=self): return
+        target=None
+        try:
+            with zipfile.ZipFile(source,"r") as archive:
+                names=set(archive.namelist())
+                if "project.json" not in names: raise ValueError("El archivo no contiene un proyecto Compositor válido.")
+                payload=json.loads(archive.read("project.json").decode("utf-8"))
+                if payload.get("format")!="compositor-project" or payload.get("format_version")!=1:
+                    raise ValueError("Formato de proyecto no compatible.")
+                target=self.compositions_dir/"ProyectosImportados"/uuid.uuid4().hex
+                target.mkdir(parents=True,exist_ok=False)
+                def restore(internal):
+                    if not internal:return None
+                    if not isinstance(internal,str) or not internal.startswith("assets/") or Path(internal).name!=internal.split("/")[-1]:
+                        raise ValueError("Ruta de recurso no válida.")
+                    if internal not in names: raise FileNotFoundError(f"Falta un recurso: {internal}")
+                    output=target/(uuid.uuid4().hex+Path(internal).suffix.lower())
+                    output.write_bytes(archive.read(internal)); return str(output)
+                people=payload.get("people",[])
+                if not isinstance(people,list) or len(people)!=4: raise ValueError("El proyecto debe contener cuatro fichas de persona.")
+                self.background=restore(payload.get("background"))
+                self.people=[{"identity":restore(p.get("identity")),"pose":restore(p.get("pose")),
+                    "instruction":p.get("instruction","")} for p in people]
+                self.components=[restore(p) for p in payload.get("components",[])]
+                self.component_ids=payload.get("component_ids",[])
+                if len(self.component_ids)!=len(self.components): self.component_ids=[f"component_{i+1}" for i in range(len(self.components))]
+                self.component_names=payload.get("component_names",{})
+                self.component_instructions={restore(k):v for k,v in payload.get("component_instructions",{}).items()}
+                self.saved_layout=payload.get("saved_layout")
+                self.grid_resolution=payload.get("grid_resolution","1920 × 1080")
+                self.grid_divisor=int(payload.get("grid_divisor",3))
+                if self.grid_resolution not in ("640 × 360","1280 × 720","1920 × 1080"): self.grid_resolution="1920 × 1080"
+                if self.grid_divisor not in (1,2,3): self.grid_divisor=3
+                self._saved_instructions=payload.get("instructions","")
+                self._saved_style=payload.get("style","Fotorealista")
+                if self._saved_style not in ("Fotorealista","Anime","Pixar","Pixel Art","LEGO","GTA"): self._saved_style="Fotorealista"
+                self._saved_clothing_priority=payload.get("clothing_priority","Personas de la escena original")
+                if self._saved_clothing_priority not in ("Personas de la escena original","Personas insertadas"): self._saved_clothing_priority="Personas de la escena original"
+                self._saved_nails_priority=payload.get("nails_priority","Personas insertadas")
+                if self._saved_nails_priority not in ("Personas de la escena original","Personas insertadas"): self._saved_nails_priority="Personas insertadas"
+                self.selected_component_index=None
+            self._build(); self._persist_state()
+            self.status.configure(text=f"Fotomontaje recuperado: {Path(source).name}. Puedes seguir editándolo.")
+        except Exception as exc:
+            messagebox.showerror("No se pudo recuperar",str(exc),parent=self)
 
     def clear_project(self):
         if not messagebox.askyesno(
@@ -812,7 +912,14 @@ class App(tk.Tk):
                     "la IMAGEN 2 son solo referencias nuevas. Respeta estrictamente esta numeración y no intercambies "
                     "archivos. No respondas con una descripción ni con otro prompt: devuelve la imagen. Mantén el "
                     "encuadre y las proporciones del lienzo.")
-                prompt=(action_line+"\n\n"+intro+"\n\nREFERENCIAS DE ESTA PARTE:\n"+reference_list+role_rules+grid_rules+
+                reflection_rules=("\n\nESPEJOS, CRISTALES Y REFLEJOS: toda superficie reflectante debe mostrar "
+                    "la escena reconstruida y editada del resultado final, nunca el reflejo heredado de las personas "
+                    "originales de la fotografía base. Refleja a las identidades insertadas realmente presentes, con "
+                    "correspondencia de posición, orientación, postura, ropa, proporciones, perspectiva y oclusiones. "
+                    "Actualiza también ventanas, cristales, metal pulido, agua y otras superficies reflectantes. No "
+                    "conserves rostros, siluetas ni figuras fantasma originales en ningún reflejo. El reflejo debe ser "
+                    "ópticamente coherente con la escena editada.")
+                prompt=(action_line+"\n\n"+intro+"\n\nREFERENCIAS DE ESTA PARTE:\n"+reference_list+role_rules+grid_rules+reflection_rules+
                         "\n\nESTILO VISUAL: "+("FOTOREALISTA: conserva apariencia fotográfica natural y realista, con materiales, piel, cabello, ropa e iluminación físicamente creíbles. Evita cualquier acabado de ilustración, animación, videojuego o plástico." if style=="Fotorealista" else style_instruction)+" "+
                         ("\nINSTRUCCIONES ADICIONALES DEL USUARIO: "+instructions if instructions else "")+
                         "\n\nINTEGRACIÓN FOTOGRÁFICA: adapta escala aparente, perspectiva, dirección y temperatura "
@@ -1292,12 +1399,34 @@ class CompositionWindow(tk.Frame):
         if self._free(item): self._snapshot(); self.placed.append(item); self.redraw()
         else: messagebox.showwarning("Celda ocupada","Ese espacio ya está ocupado. Prueba en otra zona.",parent=self)
 
+    @staticmethod
+    def _piece_polygon(item):
+        cx=item["x"]+item["w"]/2; cy=item["y"]+item["h"]/2
+        angle=math.radians(item.get("rotation",0)); ca,sa=math.cos(angle),math.sin(angle)
+        return [(cx+ca*sx*item["w"]/2-sa*sy*item["h"]/2,
+                 cy+sa*sx*item["w"]/2+ca*sy*item["h"]/2)
+                for sx,sy in ((-1,-1),(1,-1),(1,1),(-1,1))]
+
+    @staticmethod
+    def _polygons_overlap(first,second):
+        # SAT: la zona ocupada coincide con el rectángulo real, incluso girado.
+        for polygon in (first,second):
+            for index in range(len(polygon)):
+                x1,y1=polygon[index]; x2,y2=polygon[(index+1)%len(polygon)]
+                axis=(-(y2-y1),x2-x1); length=math.hypot(*axis)
+                if length<1e-9: continue
+                axis=(axis[0]/length,axis[1]/length)
+                a=[x*axis[0]+y*axis[1] for x,y in first]
+                b=[x*axis[0]+y*axis[1] for x,y in second]
+                if max(a)<=min(b)+1e-7 or max(b)<=min(a)+1e-7:return False
+        return True
+
     def _free(self,item,ignore=None):
-        # Solo se impiden solapamientos entre piezas; los límites del lienzo no bloquean.
+        # Sin límites del lienzo ni márgenes añadidos: solo colisión real.
+        polygon=self._piece_polygon(item)
         for other in self.placed:
             if other["id"]==ignore: continue
-            separated=(item["x"]+item["w"]<=other["x"] or other["x"]+other["w"]<=item["x"] or item["y"]+item["h"]<=other["y"] or other["y"]+other["h"]<=item["y"])
-            if not separated: return False
+            if self._polygons_overlap(polygon,self._piece_polygon(other)): return False
         return True
 
     def on_press(self,event):
@@ -1347,17 +1476,18 @@ class CompositionWindow(tk.Frame):
             lx=self.drag["ca"]*dx+self.drag["sa"]*dy
             ly=-self.drag["sa"]*dx+self.drag["ca"]*dy
             sx=self.drag["sx_sign"]; sy=self.drag["sy_sign"]
-            fixed_x=-sx*self.drag["ow"]*cw/2
-            fixed_y=-sy*self.drag["oh"]*ch/2
-            half_w=max(cw/2,abs(lx-fixed_x)/2)
-            half_h=max(ch/2,abs(ly-fixed_y)/2)
-            local_cx=(fixed_x+lx)/2
-            local_cy=(fixed_y+ly)/2
-            # Volver a coordenadas de pantalla y después a celdas del lienzo.
+            old_pixel_w=self.drag["ow"]*cw; old_pixel_h=self.drag["oh"]*ch
+            fixed_x=-sx*old_pixel_w/2; fixed_y=-sy*old_pixel_h/2
+            # Mantener proporción y anclar la esquina opuesta.
+            factor=max(abs(lx-fixed_x)/max(old_pixel_w,1e-6),
+                       abs(ly-fixed_y)/max(old_pixel_h,1e-6),0.025)
+            new_pixel_w=old_pixel_w*factor; new_pixel_h=old_pixel_h*factor
+            local_cx=fixed_x+sx*new_pixel_w/2
+            local_cy=fixed_y+sy*new_pixel_h/2
             ca,sa=self.drag["ca"],self.drag["sa"]
             new_cx=self.drag["cx"]+ca*local_cx-sa*local_cy
             new_cy=self.drag["cy"]+sa*local_cx+ca*local_cy
-            nw=max(1.0,2*half_w/cw); nh=max(1.0,2*half_h/ch)
+            nw=new_pixel_w/cw; nh=new_pixel_h/ch
             nx=(new_cx-left)/cw-nw/2; ny=(new_cy-top)/ch-nh/2
             trial={**item,"x":nx,"y":ny,"w":nw,"h":nh}
             if self._free(trial,ignore=item["id"]):
