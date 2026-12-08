@@ -58,7 +58,7 @@ class Compositor08SaveAndLayoutTests(unittest.TestCase):
         self.assertIn('"additional_comments":self._saved_additional_comments', source)
         self.assertIn('"additional_comments":additional_comments', source)
         self.assertIn('z.writestr("resumen.txt"', source)
-        self.assertIn('z.writestr("comentarios_adicionales.txt"', source)
+        self.assertIn('archive.writestr("comentarios_adicionales.txt"', source)
 
 
 if __name__ == "__main__":
