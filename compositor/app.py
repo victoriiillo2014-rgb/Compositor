@@ -11,7 +11,7 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageOps, ImageTk
 
-APP_VERSION = "0.7 - Vic"
+APP_VERSION = "0.7b - Vic"
 IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff"), ("Todos los archivos", "*.*"))
 
 class HairCropDialog:
@@ -77,10 +77,15 @@ class App(tk.Tk):
             self.iconbitmap(str(Path(__file__).resolve().parent.parent / "icono.ico"))
         except Exception:
             pass
-        self.geometry("1480x940")
-        self.minsize(1100, 720)
-        try: self.state("zoomed")
-        except tk.TclError: pass
+        self.minsize(1000, 650)
+        # Abrir ajustado a la pantalla y maximizado para que no quede cortado.
+        try:
+            self.update_idletasks()
+            sw,sh=self.winfo_screenwidth(),self.winfo_screenheight()
+            self.geometry(f"{max(1000,sw-40)}x{max(650,sh-100)}+10+10")
+            self.state("zoomed")
+        except tk.TclError:
+            self.geometry("1200x800")
         self.people = [{"identity": None, "pose": None, "instruction": ""} for _ in range(4)]
         self.background = None
         self.components = []
@@ -104,6 +109,12 @@ class App(tk.Tk):
         self._load_state()
         self._build()
         self.protocol("WM_DELETE_WINDOW",self._on_close)
+        self.after(120, self._ensure_main_maximized)
+
+    def _ensure_main_maximized(self):
+        try:
+            if self.winfo_exists(): self.state("zoomed")
+        except tk.TclError: pass
 
     def _build(self):
         # El editor sustituye temporalmente la pantalla; al volver, reconstruir
@@ -643,10 +654,13 @@ class App(tk.Tk):
         if not self.background:
             messagebox.showinfo("Composición","Primero selecciona una referencia de fondo.")
             return
+        try: self.state("zoomed")
+        except tk.TclError: pass
         for child in self.winfo_children():
             child.destroy()
         self.editor=CompositionWindow(self)
         self.editor.pack(fill="both",expand=True)
+        self.after(100,lambda: self.state("zoomed") if self.winfo_exists() else None)
 
     def generate(self):
         self._persist_state()
@@ -1498,10 +1512,9 @@ class CompositionWindow(tk.Frame):
             sx=self.drag["sx_sign"]; sy=self.drag["sy_sign"]
             old_pixel_w=self.drag["ow"]*cw; old_pixel_h=self.drag["oh"]*ch
             fixed_x=-sx*old_pixel_w/2; fixed_y=-sy*old_pixel_h/2
-            # Mantener proporción y anclar la esquina opuesta.
-            factor=max(abs(lx-fixed_x)/max(old_pixel_w,1e-6),
-                       abs(ly-fixed_y)/max(old_pixel_h,1e-6),0.025)
-            new_pixel_w=old_pixel_w*factor; new_pixel_h=old_pixel_h*factor
+            # Ancho y alto independientes: la esquina opuesta permanece fija.
+            new_pixel_w=max(2.0,abs(lx-fixed_x))
+            new_pixel_h=max(2.0,abs(ly-fixed_y))
             local_cx=fixed_x+sx*new_pixel_w/2
             local_cy=fixed_y+sy*new_pixel_h/2
             ca,sa=self.drag["ca"],self.drag["sa"]
