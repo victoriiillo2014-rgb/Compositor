@@ -641,9 +641,12 @@ class App(tk.Tk):
                     for i,(name,label,note) in enumerate(mapping,1))
                 clothing_priority=self.clothing_priority.get() if hasattr(self,"clothing_priority") else self._saved_clothing_priority
                 if clothing_priority=="Personas insertadas":
-                    clothing_rule=("PRIORIDAD DE VESTUARIO: prevalece el vestuario de las personas insertadas, tomando como referencia sus respectivas fotografías de identidad. "
-                        "Cuando haya discrepancias entre la ropa de la figura original del fondo y la de la persona insertada que ocupa su lugar, conserva la ropa de la referencia de identidad. "
-                        "No mezcles prendas entre personas ni transfieras ropa de una persona a otra.")
+                    clothing_rule=("PRIORIDAD ABSOLUTA DEL VESTUARIO DE LAS PERSONAS INSERTADAS: cada persona debe llevar exclusivamente las prendas y el conjunto que aparecen en SU PROPIA fotografía de IDENTIDAD. "
+                        "La ropa de la figura original del fondo queda descartada para esa persona: elimina y no conserves del escenario prendas como delantales, pantalones, batas, uniformes u otras piezas que no estén en su foto de identidad. "
+                        "No añadas prendas para cubrir piernas, brazos o torso si no aparecen en la referencia de identidad. "
+                        "Respeta fielmente el tipo de prenda, su longitud real, corte, ajuste, escote, mangas, cintura, bajo y silueta; si la referencia muestra un maillot, vestido, falda, pantalón corto o conjunto ajustado y corto, conserva exactamente ese diseño y deja visibles las partes del cuerpo que naturalmente quedan descubiertas. "
+                        "No alargues, sustituyas ni combines prendas, no inventes capas y no transfieras ropa entre personas. "
+                        "La fotografía de IDENTIDAD es la única autoridad sobre el vestuario de cada persona; la fotografía de POSE solo aporta postura y nunca vestuario.")
                 else:
                     clothing_rule=("PRIORIDAD DE VESTUARIO: prevalece el vestuario que lleva la figura correspondiente en la escena original de fondo. "
                         "Cuando haya discrepancias entre la ropa de esa figura y la de la referencia de identidad o pose de la persona insertada que ocupa su lugar, conserva la ropa original del fondo. "
@@ -673,6 +676,23 @@ class App(tk.Tk):
                     "No dirijas una herramienta a una zona equivocada ni cambies el propósito de la acción. No basta con conservar la posición de la mano: conserva también la orientación de la herramienta, su punto de contacto y la relación funcional entre quien realiza la acción y quien la recibe. "
                     "Si una persona está atendiendo, maquillando, peinando, cortando, sujetando o manipulando algo, reproduce esa interacción de forma coherente con la escena y con el objeto utilizado. "
                     "Ajusta solo lo imprescindible para que el contacto sea anatómica y físicamente creíble, sin alterar la acción, los gestos ni la pose objetivo. "
+                    "REGLA ESTRICTA DE CABELLO Y PEINADO: para cada persona, utiliza exclusivamente su propia fotografía de IDENTIDAD como referencia de cabello. "
+                    "Conserva su peinado real, recogido o suelto, trenzas, coletas, moños, raya, flequillo, longitud, textura, volumen, color y accesorios propios del peinado que se vean en esa fotografía. "
+                    "No heredes ni reproduzcas en la persona insertada rulos, bigudíes, rizadores, papeles de aluminio, pinzas, envoltorios, tratamientos ni otros elementos temporales del cabello que pertenezcan a la figura o al proceso de peluquería de la escena original, salvo que también aparezcan expresamente en su foto de identidad o el usuario los solicite. "
+                    "No sustituyas un peinado recogido por cabello suelto ni a la inversa; no inventes accesorios ni mezcles peinados entre personas. La referencia de POSE y el fondo nunca determinan el peinado.
+
+"
+                    "CONTINUIDAD DEL CONJUNTO, PIERNAS Y ANATOMÍA: representa el conjunto completo de cada persona de forma coherente desde la cabeza hasta los pies, respetando la longitud y el corte exactos de las prendas de su referencia de vestuario prioritaria. "
+                    "Haz visibles las piernas en la medida en que la pose, el encuadre y la prenda realmente lo permitan; no las ocultes artificialmente con pantalones, delantales, faldas largas, telas o capas inventadas. "
+                    "Mantén anatomía, proporciones, articulaciones y continuidad de ambas piernas, incluso cuando estén sentadas, cruzadas, parcialmente ocultas por la mesa o apoyadas en un reposapiés. No amputes, dupliques ni deformes extremidades.
+
+"
+                    "REGLA DE EDICIÓN INCREMENTAL Y CONSERVACIÓN DE ACIERTOS: si la instrucción actual pide corregir o editar una imagen ya generada en esta conversación, utiliza esa última imagen como base y aplica únicamente los cambios expresamente solicitados. "
+                    "Conserva intactos todos los demás elementos que ya estén correctos: identidad y rostros, peinados, vestuario, poses, expresiones, acciones, manos, herramientas, distribución, fondo, iluminación, encuadre, perspectiva y estilo visual. "
+                    "No regeneres ni reinterpretes toda la composición, no reviertas correcciones anteriores y no cambies detalles que el usuario no haya pedido modificar. "
+                    "Si una corrección puntual exige un ajuste local, limita los cambios a esa zona y a las modificaciones estrictamente necesarias para integrarla de forma natural.
+
+"
                     "Cada componente es independiente y debe conservar la identidad visual de su propia referencia.")
                 grid_rules=("\n\n"+grid_text+"\nEl origen de coordenadas está en la esquina superior izquierda. "
                     "Respeta exactamente el rectángulo de celdas, centro, anchura, altura, giro y posición indicados "
