@@ -505,6 +505,9 @@ class App(tk.Tk):
                 thumbs.append(photo); ttk.Label(tile,image=photo).pack(fill="both",expand=True)
             else:
                 ttk.Label(tile,text="Fotografía no adjuntada",anchor="center").pack(fill="both",expand=True,pady=70)
+        # Mantener referencias Python vivas: si no, Tkinter libera las PhotoImage
+        # al salir de esta función y las tres vistas previas desaparecen.
+        win._preview_images=thumbs
         summary=ttk.LabelFrame(outer,text="Resumen del diseño (el prompt se conserva, pero no se muestra)",padding=10)
         summary.pack(fill="both",expand=True)
         lines=[f"Fecha: {metadata.get('created_at','No indicada')}",
@@ -530,7 +533,7 @@ class App(tk.Tk):
         if metadata.get("instructions"): lines.append("Instrucciones adicionales: "+metadata["instructions"])
         txt=tk.Text(summary,wrap="word",height=10); txt.pack(fill="both",expand=True)
         txt.insert("1.0","\\n".join(lines)); txt.configure(state="disabled")
-        buttons=ttk.Frame(outer); buttons.pack(fill="x",pady=(12,0))
+        buttons=ttk.Frame(outer); buttons.pack(side="bottom",fill="x",pady=(12,0))
         def load():
             try:
                 self._restore_project_payload(source,payload)
