@@ -677,16 +677,13 @@ class App(tk.Tk):
                     "Si una persona está atendiendo, maquillando, peinando, cortando, sujetando o manipulando algo, reproduce esa interacción de forma coherente con la escena y con el objeto utilizado. "
                     "Ajusta solo lo imprescindible para que el contacto sea anatómica y físicamente creíble, sin alterar la acción, los gestos ni la pose objetivo. "
                     "REGLA ESTRICTA DE CABELLO Y PEINADO: para cada persona, utiliza exclusivamente su propia fotografía de IDENTIDAD como referencia de cabello. "
-                    "Conserva su peinado real, recogido o suelto, trenzas, coletas, moños, raya, flequillo, longitud, textura, volumen, color y accesorios propios del peinado que se vean en esa fotografía. "
-                    "No heredes ni reproduzcas en la persona insertada rulos, bigudíes, rizadores, papeles de aluminio, pinzas, envoltorios, tratamientos ni otros elementos temporales del cabello que pertenezcan a la figura o al proceso de peluquería de la escena original, salvo que también aparezcan expresamente en su foto de identidad o el usuario los solicite. "
-                    "No sustituyas un peinado recogido por cabello suelto ni a la inversa; no inventes accesorios ni mezcles peinados entre personas. La referencia de POSE y el fondo nunca determinan el peinado.
-
-"
-                    "CONTINUIDAD DEL CONJUNTO, PIERNAS Y ANATOMÍA: representa el conjunto completo de cada persona de forma coherente desde la cabeza hasta los pies, respetando la longitud y el corte exactos de las prendas de su referencia de vestuario prioritaria. "
-                    "Haz visibles las piernas en la medida en que la pose, el encuadre y la prenda realmente lo permitan; no las ocultes artificialmente con pantalones, delantales, faldas largas, telas o capas inventadas. "
-                    "Mantén anatomía, proporciones, articulaciones y continuidad de ambas piernas, incluso cuando estén sentadas, cruzadas, parcialmente ocultas por la mesa o apoyadas en un reposapiés. No amputes, dupliques ni deformes extremidades.
-
-"
+                    "Conserva únicamente los rasgos del peinado que sean realmente visibles o identificables en esa fotografía: recogido o suelto, trenzas, coletas, moños, raya, flequillo, longitud, textura, volumen, color y accesorios que aparezcan de forma reconocible. "
+                    "No presupongas que lleva un peinado o accesorio concreto si la foto no permite verlo con claridad; en ese caso, no lo inventes ni lo deduzcas de la escena original. "
+                    "No heredes ni reproduzcas en la persona insertada rulos, bigudíes, rizadores, papeles de aluminio, pinzas, envoltorios, tratamientos ni otros elementos temporales del cabello que pertenezcan a la figura o al proceso de peluquería de la escena original, salvo que también aparezcan claramente en su foto de identidad o el usuario los solicite. "
+                    "No sustituyas un peinado reconocible por otro ni mezcles peinados entre personas. La referencia de POSE y el fondo nunca determinan el peinado.\\n\\n"
+                    "CONTINUIDAD DEL CONJUNTO, PIERNAS Y ANATOMÍA: representa el vestuario y el cuerpo de cada persona respetando exclusivamente lo que se pueda observar en su fotografía de IDENTIDAD y en su referencia de vestuario prioritaria. "
+                    "Respeta el tipo, longitud y corte reales de cada prenda: si la foto muestra prendas cortas, no las alargues ni las cubras con pantalones, delantales o capas inventadas; si muestra prendas largas, consérvalas tal como son. No fuerces que las piernas queden visibles cuando la ropa, la pose o el encuadre indiquen lo contrario. "
+                    "No inventes partes de prendas ni detalles anatómicos que queden fuera de la imagen o no puedan determinarse con fiabilidad. Mantén la anatomía, proporciones y continuidad corporal coherentes con la pose, sin amputar, duplicar ni deformar extremidades.\\n\\n"
                     "REGLA DE EDICIÓN INCREMENTAL Y CONSERVACIÓN DE ACIERTOS: si la instrucción actual pide corregir o editar una imagen ya generada en esta conversación, utiliza esa última imagen como base y aplica únicamente los cambios expresamente solicitados. "
                     "Conserva intactos todos los demás elementos que ya estén correctos: identidad y rostros, peinados, vestuario, poses, expresiones, acciones, manos, herramientas, distribución, fondo, iluminación, encuadre, perspectiva y estilo visual. "
                     "No regeneres ni reinterpretes toda la composición, no reviertas correcciones anteriores y no cambies detalles que el usuario no haya pedido modificar. "
