@@ -117,6 +117,7 @@ class App(tk.Tk):
         bar=ttk.Frame(self,padding=10); bar.grid(row=0,column=0,sticky="ew")
         ttk.Button(bar,text="📋 Generar",command=self.generate).pack(side="left",padx=4)
         ttk.Button(bar,text="🌐 Abrir Gemini",command=lambda:self.open_url("https://gemini.google.com/")).pack(side="left",padx=4)
+        ttk.Button(bar,text="🔎 Abrir Google IA",command=lambda:self.open_url("https://www.google.com/webhp?hl=es")).pack(side="left",padx=4)
         ttk.Button(bar,text="🤖 Abrir ChatGPT",command=lambda:self.open_url("https://chatgpt.com/")).pack(side="left",padx=4)
         self.cambiador_button=ttk.Button(bar,text="Cambiador",command=self.configure_cambiador)
         self.cambiador_button.pack(side="left",padx=4)
