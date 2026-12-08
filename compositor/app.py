@@ -648,7 +648,7 @@ class App(tk.Tk):
                     + (f" INSTRUCCIÓN ESPECÍFICA: {note}" if note else "")
                     for i,(name,label,note) in enumerate(mapping)
                 )
-                reference_list="\\n".join(image_map)
+                reference_list="\n".join(image_map)
                 clothing_priority=self.clothing_priority.get() if hasattr(self,"clothing_priority") else self._saved_clothing_priority
                 if clothing_priority=="Personas insertadas":
                     clothing_rule=("PRIORIDAD ABSOLUTA DEL VESTUARIO DE LAS PERSONAS INSERTADAS: cada persona debe llevar exclusivamente las prendas y el conjunto que aparecen en SU PROPIA fotografía de IDENTIDAD. "
