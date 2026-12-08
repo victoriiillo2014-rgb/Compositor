@@ -437,6 +437,7 @@ class App(tk.Tk):
             win.destroy()
             self._cleanup_generation_package()
             self.status.configure(text="Generación terminada. Archivos temporales eliminados.")
+        win.protocol("WM_DELETE_WINDOW",later)
         ttk.Button(buttons,text="Ahora no",command=later).pack(side="right",padx=(6,0))
         ttk.Button(buttons,text="Guardar",command=save).pack(side="right")
         self._center_window(win,self); win.grab_set()
