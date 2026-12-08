@@ -10,7 +10,7 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageOps, ImageTk
 
-APP_VERSION = "0.1 - Vic"
+APP_VERSION = "0.6 - Vic"
 IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff"), ("Todos los archivos", "*.*"))
 
 class HairCropDialog:
@@ -99,6 +99,7 @@ class App(tk.Tk):
         self._saved_style = "Fotorealista"
         self._saved_clothing_priority = "Personas de la escena original"
         self._saved_nails_priority = "Personas insertadas"
+        self.cambiador_exe = None
         self._load_state()
         self._build()
         self.protocol("WM_DELETE_WINDOW",self._on_close)
@@ -117,6 +118,9 @@ class App(tk.Tk):
         ttk.Button(bar,text="📋 Generar",command=self.generate).pack(side="left",padx=4)
         ttk.Button(bar,text="🌐 Abrir Gemini",command=lambda:self.open_url("https://gemini.google.com/")).pack(side="left",padx=4)
         ttk.Button(bar,text="🤖 Abrir ChatGPT",command=lambda:self.open_url("https://chatgpt.com/")).pack(side="left",padx=4)
+        self.cambiador_button=ttk.Button(bar,text="Cambiador",command=self.configure_cambiador)
+        self.cambiador_button.pack(side="left",padx=4)
+        if self._valid_cambiador_installation(self.cambiador_exe): self.cambiador_button.configure(text="Cambiador OK")
         ttk.Label(bar,text="COMPOSITOR",font=("Segoe UI",16,"bold")).pack(side="right",padx=12)
         refs=ttk.LabelFrame(self,text="Referencias de la escena",padding=10); refs.grid(row=1,column=0,sticky="ew",padx=10,pady=5)
         for c in range(5): refs.columnconfigure(c,weight=1)
@@ -171,11 +175,10 @@ class App(tk.Tk):
             values=["Personas de la escena original","Personas insertadas"])
         self.clothing_priority.set(self._saved_clothing_priority); self.clothing_priority.pack(side="left",padx=4)
         self.clothing_priority.bind("<<ComboboxSelected>>",lambda _e:self._persist_state())
-        nail_row=ttk.Frame(lower); nail_row.pack(fill="x",pady=(0,4))
-        ttk.Label(nail_row,text="¿De quién tomar el color de uñas?").pack(side="left")
-        self.nails_priority=ttk.Combobox(nail_row,state="readonly",width=27,
+        ttk.Label(row,text="¿De quién tomar el color de uñas?").pack(side="left",padx=(14,4))
+        self.nails_priority=ttk.Combobox(row,state="readonly",width=25,
             values=["Personas insertadas","Personas de la escena original"])
-        self.nails_priority.set(self._saved_nails_priority); self.nails_priority.pack(side="left",padx=6)
+        self.nails_priority.set(self._saved_nails_priority); self.nails_priority.pack(side="left",padx=4)
         self.nails_priority.bind("<<ComboboxSelected>>",lambda _e:self._persist_state())
         self.delete_comp_button=ttk.Button(row,text="Borrar composición",command=self.delete_composition)
         self.compose_button=ttk.Button(row,text="Editar composición" if self.saved_layout else "Composición",command=self.open_composition)
@@ -257,6 +260,8 @@ class App(tk.Tk):
             self._saved_clothing_priority=raw_priority if raw_priority in ("Personas de la escena original","Personas insertadas") else "Personas de la escena original"
             raw_nails=data.get("nails_priority","Personas insertadas")
             self._saved_nails_priority=raw_nails if raw_nails in ("Personas de la escena original","Personas insertadas") else "Personas insertadas"
+            raw_cambiador=data.get("cambiador_exe")
+            self.cambiador_exe=raw_cambiador if isinstance(raw_cambiador,str) and raw_cambiador else None
         except (OSError,ValueError,TypeError):
             pass
 
@@ -276,7 +281,8 @@ class App(tk.Tk):
                   "component_ids":self.component_ids,"component_instructions":self.component_instructions,
                   "component_names":self.component_names,"saved_layout":self.saved_layout,"grid_resolution":self.grid_resolution,"grid_divisor":self.grid_divisor,
                   "instructions":self._saved_instructions,"style":self._saved_style,
-                  "clothing_priority":self._saved_clothing_priority,"nails_priority":self._saved_nails_priority}
+                  "clothing_priority":self._saved_clothing_priority,"nails_priority":self._saved_nails_priority,
+                  "cambiador_exe":self.cambiador_exe}
             temp=self._state_file.with_suffix(".tmp")
             temp.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding="utf-8")
             temp.replace(self._state_file)
@@ -364,8 +370,47 @@ class App(tk.Tk):
                 im=self._load_reference(path); im.thumbnail((88,68),Image.Resampling.LANCZOS)
                 photo=ImageTk.PhotoImage(im); label.configure(image=photo,text=""); label.image=photo
             except Exception: label.configure(image="",text="No disponible"); label.image=None
+    @staticmethod
+    def _valid_cambiador_installation(exe_path):
+        if not exe_path: return False
+        root=Path(exe_path).expanduser().resolve().parent
+        return Path(exe_path).is_file() and (root/"cambiador"/"vistas_imagen.py").is_file()
+
+    def configure_cambiador(self):
+        if self._valid_cambiador_installation(self.cambiador_exe):
+            if not messagebox.askyesno("Cambiador","Cambiador ya está vinculado. ¿Quieres cambiar la ubicación?",parent=self): return
+        elif not messagebox.askyesno("Cambiador","¿Tienes Cambiador instalado y quieres vincularlo?",parent=self):
+            self.cambiador_exe=None; self._persist_state()
+            self.cambiador_button.configure(text="Cambiador")
+            return
+        exe=filedialog.askopenfilename(title="Selecciona Cambiador.exe",filetypes=[("Cambiador","Cambiador.exe"),("Ejecutables","*.exe")])
+        if not exe: return
+        if Path(exe).name.lower()!="cambiador.exe" or not self._valid_cambiador_installation(exe):
+            messagebox.showerror("Instalación no válida","Selecciona Cambiador.exe y comprueba que, junto a él, exista la carpeta cambiador con el archivo vistas_imagen.py.",parent=self)
+            return
+        self.cambiador_exe=str(Path(exe).resolve())
+        self._persist_state(); self.cambiador_button.configure(text="Cambiador OK")
+        messagebox.showinfo("Cambiador vinculado","La instalación de Cambiador se ha vinculado correctamente. Al añadir fotografías podrás elegir entre sus modelos o imágenes libres.",parent=self)
+
+    def _choose_image_paths(self,title,multiple=False):
+        use_models=False; models_dir=None
+        if self._valid_cambiador_installation(self.cambiador_exe):
+            use_models=messagebox.askyesno("Origen de la fotografía",
+                "¿Quieres elegir una fotografía de los modelos de Cambiador?\n\nSí: abrir la carpeta Modelos de Cambiador.\nNo: seleccionar una imagen libre desde cualquier ubicación.",parent=self)
+            if use_models:
+                models_dir=Path(self.cambiador_exe).resolve().parent/"Modelos"
+                if not models_dir.is_dir():
+                    messagebox.showwarning("Modelos no encontrados",f"No se encuentra la carpeta Modelos junto a Cambiador.exe:\n{models_dir}\n\nPodrás seleccionar una imagen libre.",parent=self)
+                    use_models=False
+        kwargs={"title":title,"filetypes":IMAGE_TYPES}
+        if use_models and models_dir: kwargs["initialdir"]=str(models_dir)
+        if multiple: return filedialog.askopenfilenames(**kwargs)
+        path=filedialog.askopenfilename(**kwargs)
+        return (path,) if path else ()
+
     def choose_person(self,index,kind):
-        path=filedialog.askopenfilename(title="Seleccionar fotografía",filetypes=IMAGE_TYPES)
+        selected=self._choose_image_paths("Seleccionar fotografía")
+        path=selected[0] if selected else None
         if not path:return
         try:
             image=self._load_reference(path).convert("RGB")
@@ -378,7 +423,8 @@ class App(tk.Tk):
         except Exception as exc: messagebox.showerror("No se pudo cargar la fotografía",str(exc),parent=self)
 
     def choose_background(self):
-        path=filedialog.askopenfilename(title="Seleccionar fondo de referencia",filetypes=IMAGE_TYPES)
+        selected=self._choose_image_paths("Seleccionar fondo de referencia")
+        path=selected[0] if selected else None
         if path:
             self.background=path
             self._refresh_background_thumbnail()
@@ -399,7 +445,7 @@ class App(tk.Tk):
             label.configure(image="",text="No se puede mostrar"); label.image=None
 
     def add_components(self):
-        paths=filedialog.askopenfilenames(title="Añadir componentes",filetypes=IMAGE_TYPES)
+        paths=self._choose_image_paths("Añadir componentes",multiple=True)
         for path in paths:
             name=simpledialog.askstring("Nombre del componente",
                 f"Escribe un nombre reconocible para este elemento:\n{Path(path).name}",
@@ -701,10 +747,60 @@ class App(tk.Tk):
                     "REGLA DE EDICIÓN INCREMENTAL Y CONSERVACIÓN DE ACIERTOS: si la instrucción actual pide corregir o editar una imagen ya generada en esta conversación, utiliza esa última imagen como base y aplica únicamente los cambios expresamente solicitados. "
                     "Conserva intactos todos los demás elementos que ya estén correctos: identidad y rostros, peinados, vestuario, poses, expresiones, acciones, manos, herramientas, distribución, fondo, iluminación, encuadre, perspectiva y estilo visual. "
                     "No regeneres ni reinterpretes toda la composición, no reviertas correcciones anteriores y no cambies detalles que el usuario no haya pedido modificar. "
-                    "Si una corrección puntual exige un ajuste local, limita los cambios a esa zona y a las modificaciones estrictamente necesarias para integrarla de forma natural.
-
-"
+                    "Si una corrección puntual exige un ajuste local, limita los cambios a esa zona y a las modificaciones estrictamente necesarias para integrarla de forma natural.\n\n"
                     "Cada componente es independiente y debe conservar la identidad visual de su propia referencia.")
+                if phase_index==1:
+                    sequence_rules=(
+                        "\\n\\nSECUENCIA OBLIGATORIA DE GENERACIÓN — RESPETA ESTE ORDEN EN UNA ÚNICA COMPOSICIÓN FINAL. "
+                        "Realiza las etapas en el orden indicado; son operaciones sucesivas de construcción de la misma imagen, "
+                        "no cuatro imágenes independientes ni un collage.\n"
+                        "PASO 1 — MEMORIZAR LA PUESTA EN ESCENA ORIGINAL: antes de modificar el fondo, analiza y conserva como "
+                        "referencia interna la ubicación exacta de cada persona original, su posición, escala, orientación, "
+                        "postura, expresión, mirada, gestos, brazos, manos, dedos, piernas, pies, acciones, interacciones, "
+                        "distancias y puntos de contacto con personas, muebles, herramientas y objetos. Asocia cada figura "
+                        "original con la persona insertada que ocupará ese mismo lugar. "
+                        + (("Registra también el vestuario de cada figura original, porque esa es la prioridad elegida y "
+                            "deberá recuperarse en la persona insertada correspondiente.") if clothing_priority=="Personas de la escena original" else
+                           "El vestuario final se tomará de las fotografías de identidad de las personas insertadas.")
+                        + " "
+                        + (("Registra también el color, acabado y diseño de uñas de cada figura original para aplicarlo "
+                            "después a la persona insertada correspondiente.") if nails_priority=="Personas de la escena original" else
+                           "El color y diseño final de uñas se tomará de la fotografía de identidad de cada persona insertada.")
+                        + "\\n"
+                        "PASO 2 — LIMPIAR EL ESCENARIO: elimina únicamente a las personas originales de la fotografía "
+                        "base. Reconstruye de forma natural lo que quedaba oculto tras ellas, sin borrar, mover, sustituir "
+                        "ni alterar muebles, herramientas, objetos, decoración, arquitectura, iluminación, sombras, "
+                        "distribución, perspectiva, encuadre ni ningún otro elemento del entorno. El resultado de esta "
+                        "operación es el mismo escenario, limpio de las personas originales.\n"
+                        "PASO 3 — INSERTAR LAS PERSONAS POR IDENTIDAD: incorpora a cada persona desde su propia fotografía "
+                        "de identidad y colócala en el mismo sitio que ocupaba la figura original que le corresponde. "
+                        "La identidad, rostro, cabello, peinado, vestuario y rasgos personales proceden exclusivamente "
+                        "de su referencia individual, sin mezclas ni transferencias entre personas. "
+                        + (("Aplica aquí el vestuario visible en cada fotografía de identidad.") if clothing_priority=="Personas insertadas" else
+                           "Aplica aquí a cada persona el vestuario original que registraste en el paso 1.")
+                        + " "
+                        + (("Aplica aquí el color, acabado y diseño de uñas de su propia fotografía de identidad.") if nails_priority=="Personas insertadas" else
+                           "Aplica aquí a cada persona el color, acabado y diseño de uñas registrado para ella en el paso 1.")
+                        + " No inventes detalles que no puedan reconocerse en la referencia prioritaria."
+                        + "\\n"
+                        "PASO 4 — TRANSFERIR LAS POSES Y ACCIONES: ajusta cada persona insertada para que reproduzca "
+                        "la pose exacta de la figura original que ocupaba ese mismo lugar: orientación de cabeza y tronco, "
+                        "posición de brazos, manos, dedos, piernas y pies, expresión, mirada, gestos, acción e interacción "
+                        "con muebles, herramientas, objetos y otras personas. Mantén los puntos de apoyo y contacto "
+                        "físicamente creíbles, sin cambiar la acción ni la ubicación. La identidad y apariencia siguen "
+                        "procediendo de la fotografía de identidad; la pose y la acción proceden de la escena original.\n"
+                        "APLICACIÓN DEL ESTILO: una vez construida la composición, aplica el estilo visual seleccionado "
+                        "de forma coherente a toda la imagen —escenario, personas y componentes— sin alterar identidades, "
+                        "poses, acciones, distribución ni las prioridades de vestuario y uñas. "
+                        "No muestres ni entregues las etapas intermedias: devuelve únicamente la composición final."
+                    )
+                    role_rules=sequence_rules+role_rules
+                else:
+                    role_rules=("\\n\\nCONTINUACIÓN DE LA COMPOSICIÓN: no repitas la limpieza del escenario ni elimines "
+                        "personas o elementos ya incorporados. La IMAGEN 1 contiene el resultado acumulado correcto de "
+                        "las partes anteriores. Conserva intactos el fondo y todos los aciertos existentes; incorpora "
+                        "únicamente las referencias nuevas de esta parte, respetando la ubicación y las instrucciones "
+                        "ya establecidas. Aplica las mismas prioridades de vestuario y uñas y el mismo estilo visual.")
                 grid_rules=("\n\n"+grid_text+"\nEl origen de coordenadas está en la esquina superior izquierda. "
                     "Respeta exactamente el rectángulo de celdas, centro, anchura, altura, giro y posición indicados "
                     "para cada pieza. No desplaces las piezas para hacerlas caber: pueden sobresalir del lienzo y el "
