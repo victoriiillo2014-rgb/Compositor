@@ -735,6 +735,7 @@ class App(tk.Tk):
         self.selected_component_index=None
         self.saved_layout=None
         self._saved_instructions=""
+        self._saved_additional_comments=""
         self._saved_style="Fotorealista"
         self._saved_clothing_priority="Personas de la escena original"
         self._saved_nails_priority="Personas insertadas"
