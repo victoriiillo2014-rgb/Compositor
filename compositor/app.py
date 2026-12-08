@@ -126,8 +126,31 @@ class App(tk.Tk):
         # una referencia al selector de vestuario de la pantalla anterior.
         self.clothing_priority=None
         self.nails_priority=None
-        self.columnconfigure(0, weight=1); self.rowconfigure(3, weight=1)
+        # La fila inferior queda fija y siempre visible. La zona de referencias
+        # y componentes ocupa el espacio central y solo se desplaza si realmente
+        # supera la altura disponible (principio usado por Cambiador 1.10).
+        self.columnconfigure(0, weight=1)
+        self.rowconfigure(1, weight=1)
         bar=ttk.Frame(self,padding=10); bar.grid(row=0,column=0,sticky="ew")
+
+        workspace=ttk.Frame(self,padding=(8,0,8,4))
+        workspace.grid(row=1,column=0,sticky="nsew")
+        workspace.columnconfigure(0,weight=1); workspace.rowconfigure(0,weight=1)
+        content_canvas=tk.Canvas(workspace,highlightthickness=0,borderwidth=0)
+        content_scroll=ttk.Scrollbar(workspace,orient="vertical",command=content_canvas.yview)
+        content_canvas.configure(yscrollcommand=content_scroll.set)
+        content_canvas.grid(row=0,column=0,sticky="nsew")
+        content_scroll.grid(row=0,column=1,sticky="ns")
+        content_frame=ttk.Frame(content_canvas)
+        content_window=content_canvas.create_window((0,0),window=content_frame,anchor="nw")
+        def _sync_main_content(_event=None):
+            content_canvas.configure(scrollregion=content_canvas.bbox("all"))
+        def _fit_main_content(event):
+            content_canvas.itemconfigure(content_window,width=event.width)
+        content_frame.bind("<Configure>",_sync_main_content)
+        content_canvas.bind("<Configure>",_fit_main_content)
+        content_canvas.bind("<MouseWheel>",lambda event:content_canvas.yview_scroll(int(-event.delta/120),"units"))
+        content_frame.columnconfigure(0,weight=1)
         ttk.Button(bar,text="📋 Generar",command=self.generate).pack(side="left",padx=4)
         ttk.Button(bar,text="🌐 Abrir Gemini",command=lambda:self.open_url("https://gemini.google.com/")).pack(side="left",padx=4)
         ttk.Button(bar,text="🔎 Abrir Google IA",command=lambda:self.open_url("https://www.google.com/webhp?hl=es")).pack(side="left",padx=4)
@@ -136,7 +159,7 @@ class App(tk.Tk):
         self.cambiador_button.pack(side="left",padx=4)
         if self._valid_cambiador_installation(self.cambiador_exe): self.cambiador_button.configure(text="Cambiador OK")
         ttk.Label(bar,text="COMPOSITOR",font=("Segoe UI",16,"bold")).pack(side="right",padx=12)
-        refs=ttk.LabelFrame(self,text="Referencias de la escena",padding=10); refs.grid(row=1,column=0,sticky="ew",padx=10,pady=5)
+        refs=ttk.LabelFrame(content_frame,text="Referencias de la escena",padding=10); refs.grid(row=0,column=0,sticky="ew",padx=2,pady=5)
         for c in range(5): refs.columnconfigure(c,weight=1)
         bgbox=ttk.LabelFrame(refs,text="Fondo / ambientación",padding=5); bgbox.grid(row=0,column=0,sticky="nsew",padx=4)
         ttk.Button(bgbox,text="Seleccionar fotografía",command=self.choose_background).pack(fill="x",pady=(0,5))
@@ -167,8 +190,8 @@ class App(tk.Tk):
             instruction_entry=ttk.Entry(box,textvariable=instruction_var)
             instruction_entry.pack(fill="x",pady=(1,2))
             instruction_entry.bind("<FocusOut>",lambda _e:self._persist_state())
-        comp=ttk.LabelFrame(self,text="Componentes adicionales (objetos, vehículos, animales, mobiliario…)",padding=8)
-        comp.grid(row=2,column=0,sticky="ew",padx=10,pady=3); comp.columnconfigure(0,weight=1)
+        comp=ttk.LabelFrame(content_frame,text="Componentes adicionales (objetos, vehículos, animales, mobiliario…)",padding=8)
+        comp.grid(row=1,column=0,sticky="ew",padx=2,pady=3); comp.columnconfigure(0,weight=1)
         self.component_gallery=ttk.Frame(comp); self.component_gallery.grid(row=0,column=0,sticky="ew")
         for col in range(8): self.component_gallery.columnconfigure(col,weight=1)
         actions=ttk.Frame(comp); actions.grid(row=0,column=1,padx=8,sticky="n")
@@ -176,7 +199,7 @@ class App(tk.Tk):
         ttk.Button(actions,text="Instrucción",command=self.edit_component_instruction).pack(fill="x",pady=2)
         ttk.Button(actions,text="Quitar seleccionado",command=self.remove_components).pack(fill="x",pady=2)
         self._refresh_pieces()
-        lower=ttk.Frame(self,padding=(10,4)); lower.grid(row=3,column=0,sticky="nsew")
+        lower=ttk.Frame(self,padding=(10,4)); lower.grid(row=2,column=0,sticky="ew")
         ttk.Label(lower,text="Instrucciones adicionales:").pack(anchor="w")
         self.instructions=tk.Text(lower,height=3,wrap="word"); self.instructions.pack(fill="x")
         project_actions=ttk.Frame(lower); project_actions.pack(fill="x",pady=(4,0))
@@ -205,7 +228,7 @@ class App(tk.Tk):
         if self._saved_instructions: self.instructions.insert("1.0",self._saved_instructions)
         if self._saved_style in self.style["values"]: self.style.set(self._saved_style)
         statusbar=ttk.Frame(self,relief="sunken")
-        statusbar.grid(row=4,column=0,sticky="ew")
+        statusbar.grid(row=3,column=0,sticky="ew")
         statusbar.columnconfigure(0,weight=1)
         self.status=ttk.Label(statusbar,text="Selecciona las referencias y organiza la escena en Composición.",anchor="w",padding=(10,3))
         self.status.grid(row=0,column=0,sticky="ew")
