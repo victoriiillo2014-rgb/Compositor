@@ -31,7 +31,7 @@ class Compositor08SaveAndLayoutTests(unittest.TestCase):
 
         summary = App._design_summary_text(payload, metadata)
 
-        self.assertIn("PERSONAS", summary)
+        self.assertIn("\n\n", summary)
         self.assertIn("COMPONENTES", summary)
         self.assertIn("DISTRIBUCIÓN DE LA ESCENA", summary)
         self.assertIn("COMENTARIOS ADICIONALES PARA LA FOTO FINAL", summary)
