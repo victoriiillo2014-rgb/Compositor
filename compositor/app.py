@@ -74,6 +74,11 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("Compositor")
+        self._active_screen="main"
+        self._last_generation_package=None
+        self._last_generation_phases=[]
+        self._generation_phase_count=0
+        self._final_photo_wait_active=False
         try:
             self.iconbitmap(str(Path(__file__).resolve().parent.parent / "icono.ico"))
         except Exception:
@@ -422,7 +427,8 @@ class App(tk.Tk):
         from datetime import datetime
         payload,paths=self._project_payload()
         stamp=datetime.now().strftime("%Y%m%d_%H%M%S")
-        folder=self.compositions_dir/"DiseñosGenerados"; folder.mkdir(parents=True,exist_ok=True)
+        folder=self.compositions_dir
+        folder.mkdir(parents=True,exist_ok=True)
         stem="Compositor_"+stamp+(("_"+extra_name) if extra_name else "")
         destination=folder/(stem+".compositor")
         if destination.exists(): destination=folder/(stem+"_"+uuid.uuid4().hex[:5]+".compositor")
@@ -465,7 +471,9 @@ class App(tk.Tk):
 
     def _show_design_preview(self,source,payload,images,metadata):
         win=tk.Toplevel(self); win.title("Recuperar diseño guardado")
-        win.geometry("1120x760"); win.minsize(850,600); win.transient(self)
+        sw,sh=win.winfo_screenwidth(),win.winfo_screenheight()
+        win.geometry(f"{min(1120,sw-80)}x{min(760,sh-100)}")
+        win.minsize(min(760,sw-40),min(500,sh-60)); win.transient(self)
         outer=ttk.Frame(win,padding=14); outer.pack(fill="both",expand=True)
         ttk.Label(outer,text="Este es el diseño que tengo guardado. ¿Lo cargo?",
                   font=("Segoe UI",13,"bold")).pack(pady=(0,10))
@@ -515,8 +523,9 @@ class App(tk.Tk):
                 self.status.configure(text=f"Diseño recuperado: {Path(source).name}. Puedes seguir editándolo.")
             except Exception as exc: messagebox.showerror("No se pudo cargar el diseño",str(exc),parent=win)
         ttk.Button(buttons,text="Cancelar",command=win.destroy).pack(side="right",padx=(6,0))
-        ttk.Button(buttons,text="Cargar diseño",command=load).pack(side="right")
+        ttk.Button(buttons,text="Aceptar",command=load).pack(side="right")
         self._center_window(win,self); win.grab_set(); win.focus_set()
+        win.lift(); win.focus_force()
 
     def _restore_project_payload(self,source,payload):
         target=self.compositions_dir/"ProyectosImportados"/uuid.uuid4().hex
@@ -597,6 +606,8 @@ class App(tk.Tk):
                     metadata=json.loads(archive.read("design_summary.json").decode("utf-8"))
                     for image_name in ("background.png","composition.png","final_photo.png"):
                         if image_name in names: images[image_name]=archive.read(image_name)
+                    if "composition.png" not in images and "editor_capture.png" in names:
+                        images["composition.png"]=archive.read("editor_capture.png")
                 if metadata:
                     self._show_design_preview(source,payload,images,metadata)
                 else:
@@ -988,12 +999,13 @@ class App(tk.Tk):
             )
             phases=[]
             for phase_index,group in enumerate(phase_groups,1):
-                phase=package/f"Parte_{phase_index:02d}"; phase.mkdir()
                 mapping=[]
+                phase_files=[]
                 for filename,path,label,note in group:
                     image=self._load_reference(path)
-                    image.save(phase/filename,format="PNG",optimize=True)
+                    image.save(package/filename,format="PNG",optimize=True)
                     mapping.append((filename,label,note))
+                    phase_files.append(filename)
                 if phase_index==1:
                     intro=("PARTE 1 — COMPOSICIÓN INICIAL. La IMAGEN 1 (fondo_escena.png) es la única fotografía BASE "
                            "del escenario. Compón en ella las personas y componentes indicados por las referencias "
@@ -1158,11 +1170,12 @@ class App(tk.Tk):
                         "de luz, exposición, contraste, sombras de contacto y sombras proyectadas. Ajusta bordes y oclusiones "
                         "para evitar el aspecto de recorte pegado. No modifiques el fondo para facilitar la integración. "
                         "No inventes personas ni componentes no solicitados."+quality_rules)
-                (phase/"mensaje.txt").write_text(prompt,encoding="utf-8")
-                phases.append((phase,prompt))
+                message_name=f"mensaje_parte_{phase_index:02d}.txt"
+                (package/message_name).write_text(prompt,encoding="utf-8")
+                phases.append((package,prompt,phase_files+[message_name]))
             self.status.configure(text=f"{len(phases)} partes preparadas en: {package}")
             self._last_generation_package=str(package)
-            self._last_generation_phases=[(str(folder),prompt) for folder,prompt in phases]
+            self._last_generation_phases=[(str(folder),prompt,list(files)) for folder,prompt,files in phases]
             self._generation_phase_count=len(phases)
             self._final_photo_wait_active=False
             self._show_generation_window(package,phases)
@@ -1204,16 +1217,15 @@ class App(tk.Tk):
         def fit_width(event): list_canvas.itemconfigure(buttons_window,width=event.width)
         buttons_frame.bind("<Configure>",update_region); list_canvas.bind("<Configure>",fit_width)
         list_canvas.bind("<MouseWheel>",lambda event:list_canvas.yview_scroll(int(-event.delta/120),"units"))
-        for index,(folder,prompt) in enumerate(phases):
+        for index,(folder,prompt,files) in enumerate(phases):
             ttk.Button(buttons_frame,text=f"Copiar parte {index+1}",
-                command=lambda i=index:self._copy_phase_to_clipboard(phases[i][0],phases[i][1],i+1)
+                command=lambda i=index:self._copy_phase_to_clipboard(phases[i][0],phases[i][1],i+1,phases[i][2])
             ).pack(fill="x",pady=3)
         ttk.Button(win,text="Abrir carpeta",command=lambda:os.startfile(package)).pack(padx=24,pady=(8,2))
         ttk.Button(win,text="Cerrar",command=win.destroy).pack(padx=24,pady=(6,14))
         win.bind("<Escape>",lambda _event:win.destroy())
         self._center_window(win,self)
         win.grab_set(); win.focus_set()
-        if phases: self._copy_phase_to_clipboard(phases[0][0],phases[0][1],1)
 
     @staticmethod
     def _center_window(win,parent):
@@ -1222,7 +1234,7 @@ class App(tk.Tk):
         y=parent.winfo_rooty()+(parent.winfo_height()-win.winfo_height())//2
         win.geometry(f"+{max(0,x)}+{max(0,y)}")
 
-    def _copy_phase_to_clipboard(self,folder,prompt,step_number=1):
+    def _copy_phase_to_clipboard(self,folder,prompt,step_number=1,filenames=None):
         """Copia fotografías y mensaje.txt como un único portapapeles, igual que Cambiador."""
         try:
             self.clipboard_clear(); self.clipboard_append(prompt); self.update()
@@ -1242,10 +1254,12 @@ class App(tk.Tk):
                         except (ValueError,IndexError): number=999
                         return (2,number,0)
                     return (3,name,0)
-                files=[str(p) for p in sorted(folder.iterdir(),key=attachment_order)
-                       if p.is_file() and p.suffix.lower()==".png"]
-                message_path=folder/"mensaje.txt"
-                if message_path.is_file(): files.append(str(message_path))
+                selected_names=list(filenames or [])
+                files=[str(folder/name) for name in selected_names
+                       if (folder/name).is_file() and (folder/name).suffix.lower()==".png"]
+                message_path=next((folder/name for name in selected_names
+                                   if (folder/name).is_file() and name.lower().endswith(".txt")),None)
+                if message_path: files.append(str(message_path))
                 if not files: raise OSError("No se encontraron archivos para copiar en esta parte.")
                 file_data=("\0".join(files)+"\0\0").encode("utf-16le")
                 class DROPFILES(ctypes.Structure):
@@ -1288,11 +1302,25 @@ class App(tk.Tk):
                     if hdrop: kernel32.GlobalFree(hdrop)
                     if htext: kernel32.GlobalFree(htext)
             self.status.configure(text=f"Parte {step_number} copiada al portapapeles: {folder}")
-            if step_number >= getattr(self,"_generation_phase_count",0) > 0 and not getattr(self,"_final_photo_wait_active",False):
+            if step_number == getattr(self,"_generation_phase_count",0) and self._generation_phase_count > 0 and not getattr(self,"_final_photo_wait_active",False):
                 self.after(500,self._start_final_photo_wait)
         except Exception as exc:
             messagebox.showerror("No se pudo copiar la parte",
                 f"Los archivos siguen guardados en esta carpeta:\n{folder}\n\nDetalle: {exc}",parent=self)
+
+    def _cleanup_generation_package(self):
+        raw=getattr(self,"_last_generation_package",None)
+        if not raw: return
+        path=Path(raw)
+        try:
+            if path.exists() and path.is_dir() and path.parent.resolve()==self.compositions_dir.resolve():
+                import shutil
+                shutil.rmtree(path)
+        except Exception as exc:
+            self.status.configure(text=f"No se pudo limpiar la carpeta temporal: {exc}")
+        self._last_generation_package=None
+        self._last_generation_phases=[]
+        self._generation_phase_count=0
 
     @staticmethod
     def open_url(url):
