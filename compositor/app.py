@@ -325,6 +325,192 @@ class App(tk.Tk):
         for path in self.components: collect(path)
         return payload,paths
 
+
+    def _start_final_photo_wait(self):
+        """Replica la espera de 60 segundos de Cambiador 1.10 tras copiar la última parte."""
+        if getattr(self,"_final_photo_wait_active",False): return
+        self._final_photo_wait_active=True
+        win=tk.Toplevel(self); win.title("Guardar diseño generado")
+        win.geometry("390x155"); win.resizable(False,False); win.transient(self)
+        frame=ttk.Frame(win,padding=18); frame.pack(fill="both",expand=True)
+        label=ttk.Label(frame,text="",justify="center",wraplength=340,font=("Segoe UI",10))
+        label.pack(fill="both",expand=True)
+        state={"seconds":60}
+        def question():
+            for child in frame.winfo_children(): child.destroy()
+            win.geometry("410x175")
+            ttk.Label(frame,text="¿Quieres guardar el diseño generado?",font=("Segoe UI",11,"bold"),
+                      wraplength=350,justify="center").pack(fill="both",expand=True,pady=(0,12))
+            buttons=ttk.Frame(frame); buttons.pack(fill="x")
+            def decline():
+                win.destroy(); self._final_photo_wait_active=False
+                self.status.configure(text="Generación terminada. No se ha guardado un diseño.")
+            def accept():
+                win.destroy(); self._final_photo_wait_active=False
+                self._personalize_generated_design()
+            ttk.Button(buttons,text="No",command=decline).pack(side="right",padx=(6,0))
+            ttk.Button(buttons,text="Sí",command=accept).pack(side="right")
+            self._center_window(win,self)
+        def tick():
+            if not win.winfo_exists(): self._final_photo_wait_active=False; return
+            n=state["seconds"]
+            label.configure(text=f"Esperando a que termines de generar la imagen…\\n\\n{n} segundos")
+            if n<=0: question(); return
+            state["seconds"]-=1; win.after(1000,tick)
+        self._center_window(win,self); win.grab_set()
+        win.protocol("WM_DELETE_WINDOW",lambda:(setattr(self,"_final_photo_wait_active",False),win.destroy()))
+        tick()
+
+    def _personalize_generated_design(self):
+        win=tk.Toplevel(self); win.title("Guardar diseño")
+        win.geometry("520x300"); win.resizable(False,False); win.transient(self)
+        frame=ttk.Frame(win,padding=16); frame.pack(fill="both",expand=True)
+        ttk.Label(frame,text="Añade un nombre y, si ya la tienes, adjunta la fotografía final generada.",
+                  wraplength=470,justify="center").pack(fill="x",pady=(0,12))
+        ttk.Label(frame,text="Texto adicional para el nombre (opcional):").pack(anchor="w")
+        name=tk.StringVar(); ttk.Entry(frame,textvariable=name).pack(fill="x",pady=(3,10))
+        selected={"path":None}
+        photo_label=ttk.Label(frame,text="No has seleccionado la fotografía final.")
+        photo_label.pack(anchor="w",pady=(0,6))
+        def choose():
+            path=filedialog.askopenfilename(parent=win,title="Seleccionar fotografía final",
+                filetypes=[("Imágenes","*.png *.jpg *.jpeg *.webp *.bmp"),("Todos los archivos","*.*")])
+            if path: selected["path"]=path; photo_label.configure(text=Path(path).name)
+        ttk.Button(frame,text="Adjuntar fotografía final…",command=choose).pack(anchor="w",pady=(0,14))
+        buttons=ttk.Frame(frame); buttons.pack(fill="x")
+        def save():
+            extra=name.get().strip()
+            safe=re.sub(r'[<>:"/\\\\|?*]+',"_",extra).strip(" ._") if extra else ""
+            if extra and not safe:
+                messagebox.showwarning("Nombre no válido","Escribe un nombre válido.",parent=win); return
+            try:
+                path=self._write_generated_design(safe,selected["path"])
+                win.destroy()
+                self.status.configure(text=f"Diseño guardado: {path.name}")
+                messagebox.showinfo("Diseño guardado",f"Se ha guardado el archivo completo:\\n{path}",parent=self)
+            except Exception as exc:
+                messagebox.showerror("No se pudo guardar el diseño",str(exc),parent=win)
+        ttk.Button(buttons,text="Ahora no",command=win.destroy).pack(side="right",padx=(6,0))
+        ttk.Button(buttons,text="Guardar",command=save).pack(side="right")
+        self._center_window(win,self); win.grab_set()
+
+    def _write_generated_design(self,extra_name="",final_photo=None):
+        from datetime import datetime
+        payload,paths=self._project_payload()
+        stamp=datetime.now().strftime("%Y%m%d_%H%M%S")
+        folder=self.compositions_dir/"DiseñosGenerados"; folder.mkdir(parents=True,exist_ok=True)
+        stem="Compositor_"+stamp+(("_"+extra_name) if extra_name else "")
+        destination=folder/(stem+".compositor")
+        if destination.exists(): destination=folder/(stem+"_"+uuid.uuid4().hex[:5]+".compositor")
+        temp=destination.with_name(destination.name+".tmp")
+        try:
+            asset_map={}
+            with zipfile.ZipFile(temp,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+                for i,p in enumerate(paths,1):
+                    src=Path(p)
+                    if not src.is_file(): raise FileNotFoundError(f"No se encuentra la referencia: {src}")
+                    internal=f"assets/recurso_{i:04d}{src.suffix.lower()}"
+                    z.write(src,internal); asset_map[p]=internal
+                mapped=lambda value:asset_map.get(value) if value else None
+                payload["background"]=mapped(payload.get("background"))
+                payload["people"]=[{"identity":mapped(p.get("identity")),"pose":mapped(p.get("pose")),
+                    "instruction":p.get("instruction","")} for p in payload.get("people",[])]
+                payload["components"]=[mapped(p) for p in payload.get("components",[])]
+                payload["component_instructions"]={mapped(k):v for k,v in payload.get("component_instructions",{}).items() if mapped(k)}
+                z.writestr("project.json",json.dumps(payload,ensure_ascii=False,indent=2))
+                metadata={"format":"compositor-generated-design","version":1,"created_at":stamp,
+                    "style":self._saved_style,"clothing_priority":self._saved_clothing_priority,
+                    "nails_priority":self._saved_nails_priority,"instructions":self._saved_instructions,
+                    "components":[self.component_names.get(pid,pid) for pid in self.component_ids],
+                    "phase_count":len(getattr(self,"_last_generation_phases",[]))}
+                z.writestr("design_summary.json",json.dumps(metadata,ensure_ascii=False,indent=2))
+                if self.background and Path(self.background).is_file(): z.write(self.background,"background.png")
+                capture=getattr(self,"_last_composition_capture",None)
+                if capture and Path(capture).is_file(): z.write(capture,"composition.png")
+                for i,(_folder,prompt) in enumerate(getattr(self,"_last_generation_phases",[]),1):
+                    z.writestr(f"prompts/parte_{i:02d}.txt",prompt)
+                if final_photo:
+                    with Image.open(final_photo) as im:
+                        import io
+                        buf=io.BytesIO(); im.convert("RGB").save(buf,format="PNG",optimize=True)
+                        z.writestr("final_photo.png",buf.getvalue())
+            temp.replace(destination)
+            return destination
+        except Exception:
+            temp.unlink(missing_ok=True); raise
+
+    def _show_design_preview(self,source,payload,images,metadata):
+        win=tk.Toplevel(self); win.title("Recuperar diseño guardado")
+        win.geometry("1120x760"); win.minsize(850,600); win.transient(self)
+        outer=ttk.Frame(win,padding=14); outer.pack(fill="both",expand=True)
+        ttk.Label(outer,text="Este es el diseño que tengo guardado. ¿Lo cargo?",
+                  font=("Segoe UI",13,"bold")).pack(pady=(0,10))
+        images_row=ttk.Frame(outer); images_row.pack(fill="x",pady=(0,12))
+        thumbs=[]
+        for key,label in (("background.png","Fondo original"),("composition.png","Composición enviada"),("final_photo.png","Resultado final")):
+            tile=ttk.LabelFrame(images_row,text=label,padding=5); tile.pack(side="left",fill="both",expand=True,padx=4)
+            if key in images:
+                with Image.open(__import__("io").BytesIO(images[key])) as im:
+                    preview=im.convert("RGB"); preview.thumbnail((330,205),Image.Resampling.LANCZOS)
+                    photo=ImageTk.PhotoImage(preview.copy())
+                thumbs.append(photo); ttk.Label(tile,image=photo).pack(fill="both",expand=True)
+            else:
+                ttk.Label(tile,text="Fotografía no adjuntada",anchor="center").pack(fill="both",expand=True,pady=70)
+        summary=ttk.LabelFrame(outer,text="Resumen del diseño (el prompt se conserva, pero no se muestra)",padding=10)
+        summary.pack(fill="both",expand=True)
+        lines=[f"Fecha: {metadata.get('created_at','No indicada')}",
+               f"Estilo: {metadata.get('style','Fotorealista')}",
+               f"Prioridad de vestuario: {metadata.get('clothing_priority','No indicada')}",
+               f"Prioridad de uñas: {metadata.get('nails_priority','No indicada')}",
+               f"Partes de generación: {metadata.get('phase_count','No indicado')}"]
+        if metadata.get("instructions"): lines.append("Instrucciones adicionales: "+metadata["instructions"])
+        if metadata.get("components"): lines.append("Componentes: "+", ".join(metadata["components"]))
+        txt=tk.Text(summary,wrap="word",height=10); txt.pack(fill="both",expand=True)
+        txt.insert("1.0","\\n".join(lines)); txt.configure(state="disabled")
+        buttons=ttk.Frame(outer); buttons.pack(fill="x",pady=(12,0))
+        def load():
+            try:
+                self._restore_project_payload(source,payload)
+                win.destroy()
+                for child in self.winfo_children(): child.destroy()
+                self._build(); self._persist_state()
+                self.status.configure(text=f"Diseño recuperado: {Path(source).name}. Puedes seguir editándolo.")
+            except Exception as exc: messagebox.showerror("No se pudo cargar el diseño",str(exc),parent=win)
+        ttk.Button(buttons,text="Cancelar",command=win.destroy).pack(side="right",padx=(6,0))
+        ttk.Button(buttons,text="Cargar diseño",command=load).pack(side="right")
+        self._center_window(win,self); win.grab_set(); win.focus_set()
+
+    def _restore_project_payload(self,source,payload):
+        target=self.compositions_dir/"ProyectosImportados"/uuid.uuid4().hex
+        target.mkdir(parents=True,exist_ok=False)
+        with zipfile.ZipFile(source,"r") as archive:
+            names=set(archive.namelist()); restored={}
+            def restore(internal):
+                if not internal:return None
+                if internal not in names or not internal.startswith("assets/") or ".." in Path(internal).parts:
+                    raise ValueError(f"Recurso no válido o ausente: {internal}")
+                if internal not in restored:
+                    dest=target/(uuid.uuid4().hex+Path(internal).suffix.lower())
+                    dest.write_bytes(archive.read(internal)); restored[internal]=str(dest)
+                return restored[internal]
+            people=payload.get("people",[])
+            if not isinstance(people,list) or len(people)!=4: raise ValueError("El proyecto debe contener cuatro fichas de persona.")
+            self.background=restore(payload.get("background"))
+            self.people=[{"identity":restore(p.get("identity")),"pose":restore(p.get("pose")),"instruction":p.get("instruction","")} for p in people]
+            self.components=[restore(p) for p in payload.get("components",[])]
+            self.component_ids=payload.get("component_ids",[])
+            if len(self.component_ids)!=len(self.components): self.component_ids=[f"component_{i+1}" for i in range(len(self.components))]
+            self.component_names=payload.get("component_names",{})
+            self.component_instructions={restore(k):v for k,v in payload.get("component_instructions",{}).items()}
+            self.saved_layout=payload.get("saved_layout")
+            self.grid_resolution=payload.get("grid_resolution","1920 × 1080")
+            self.grid_divisor=int(payload.get("grid_divisor",3))
+            self._saved_instructions=payload.get("instructions","")
+            self._saved_style=payload.get("style","Fotorealista")
+            self._saved_clothing_priority=payload.get("clothing_priority","Personas de la escena original")
+            self._saved_nails_priority=payload.get("nails_priority","Personas insertadas")
+            self.selected_component_index=None
+
     def save_project_file(self):
         payload,paths=self._project_payload()
         if not paths:
@@ -360,53 +546,27 @@ class App(tk.Tk):
         source=filedialog.askopenfilename(parent=self,title="Recuperar fotomontaje",
             filetypes=[("Proyecto Compositor","*.compositor"),("Todos los archivos","*.*")])
         if not source:return
-        if not messagebox.askyesno("Recuperar fotomontaje","Se sustituirá el proyecto abierto. ¿Continuar?",parent=self): return
-        target=None
         try:
             with zipfile.ZipFile(source,"r") as archive:
+                if archive.testzip(): raise ValueError("El archivo comprimido está dañado.")
                 names=set(archive.namelist())
                 if "project.json" not in names: raise ValueError("El archivo no contiene un proyecto Compositor válido.")
                 payload=json.loads(archive.read("project.json").decode("utf-8"))
                 if payload.get("format")!="compositor-project" or payload.get("format_version")!=1:
                     raise ValueError("Formato de proyecto no compatible.")
-                target=self.compositions_dir/"ProyectosImportados"/uuid.uuid4().hex
-                target.mkdir(parents=True,exist_ok=False)
-                restored_assets={}
-                def restore(internal):
-                    if not internal:return None
-                    if not isinstance(internal,str) or not internal.startswith("assets/") or Path(internal).name!=internal.split("/")[-1]:
-                        raise ValueError("Ruta de recurso no válida.")
-                    if internal not in names: raise FileNotFoundError(f"Falta un recurso: {internal}")
-                    if internal not in restored_assets:
-                        output=target/(uuid.uuid4().hex+Path(internal).suffix.lower())
-                        output.write_bytes(archive.read(internal)); restored_assets[internal]=str(output)
-                    return restored_assets[internal]
-                people=payload.get("people",[])
-                if not isinstance(people,list) or len(people)!=4: raise ValueError("El proyecto debe contener cuatro fichas de persona.")
-                self.background=restore(payload.get("background"))
-                self.people=[{"identity":restore(p.get("identity")),"pose":restore(p.get("pose")),
-                    "instruction":p.get("instruction","")} for p in people]
-                self.components=[restore(p) for p in payload.get("components",[])]
-                self.component_ids=payload.get("component_ids",[])
-                if len(self.component_ids)!=len(self.components): self.component_ids=[f"component_{i+1}" for i in range(len(self.components))]
-                self.component_names=payload.get("component_names",{})
-                self.component_instructions={restore(k):v for k,v in payload.get("component_instructions",{}).items()}
-                self.saved_layout=payload.get("saved_layout")
-                self.grid_resolution=payload.get("grid_resolution","1920 × 1080")
-                self.grid_divisor=int(payload.get("grid_divisor",3))
-                if self.grid_resolution not in ("640 × 360","1280 × 720","1920 × 1080"): self.grid_resolution="1920 × 1080"
-                if self.grid_divisor not in (1,2,3): self.grid_divisor=3
-                self._saved_instructions=payload.get("instructions","")
-                self._saved_style=payload.get("style","Fotorealista")
-                if self._saved_style not in ("Fotorealista","Anime","Pixar","Pixel Art","LEGO","GTA"): self._saved_style="Fotorealista"
-                self._saved_clothing_priority=payload.get("clothing_priority","Personas de la escena original")
-                if self._saved_clothing_priority not in ("Personas de la escena original","Personas insertadas"): self._saved_clothing_priority="Personas de la escena original"
-                self._saved_nails_priority=payload.get("nails_priority","Personas insertadas")
-                if self._saved_nails_priority not in ("Personas de la escena original","Personas insertadas"): self._saved_nails_priority="Personas insertadas"
-                self.selected_component_index=None
-            for child in self.winfo_children(): child.destroy()
-            self._build(); self._persist_state()
-            self.status.configure(text=f"Fotomontaje recuperado: {Path(source).name}. Puedes seguir editándolo.")
+                metadata={}; images={}
+                if "design_summary.json" in names:
+                    metadata=json.loads(archive.read("design_summary.json").decode("utf-8"))
+                    for image_name in ("background.png","composition.png","final_photo.png"):
+                        if image_name in names: images[image_name]=archive.read(image_name)
+                if metadata:
+                    self._show_design_preview(source,payload,images,metadata)
+                else:
+                    if not messagebox.askyesno("Recuperar fotomontaje","Se sustituirá el proyecto abierto. ¿Continuar?",parent=self): return
+                    self._restore_project_payload(source,payload)
+                    for child in self.winfo_children(): child.destroy()
+                    self._build(); self._persist_state()
+                    self.status.configure(text=f"Fotomontaje recuperado: {Path(source).name}. Puedes seguir editándolo.")
         except Exception as exc:
             messagebox.showerror("No se pudo recuperar",str(exc),parent=self)
 
@@ -963,6 +1123,10 @@ class App(tk.Tk):
                 (phase/"mensaje.txt").write_text(prompt,encoding="utf-8")
                 phases.append((phase,prompt))
             self.status.configure(text=f"{len(phases)} partes preparadas en: {package}")
+            self._last_generation_package=str(package)
+            self._last_generation_phases=[(str(folder),prompt) for folder,prompt in phases]
+            self._generation_phase_count=len(phases)
+            self._final_photo_wait_active=False
             self._show_generation_window(package,phases)
         except Exception as exc:
             messagebox.showerror("No se pudo preparar la composición",str(exc),parent=self)
@@ -1086,6 +1250,8 @@ class App(tk.Tk):
                     if hdrop: kernel32.GlobalFree(hdrop)
                     if htext: kernel32.GlobalFree(htext)
             self.status.configure(text=f"Parte {step_number} copiada al portapapeles: {folder}")
+            if step_number >= getattr(self,"_generation_phase_count",0) > 0 and not getattr(self,"_final_photo_wait_active",False):
+                self.after(500,self._start_final_photo_wait)
         except Exception as exc:
             messagebox.showerror("No se pudo copiar la parte",
                 f"Los archivos siguen guardados en esta carpeta:\n{folder}\n\nDetalle: {exc}",parent=self)
