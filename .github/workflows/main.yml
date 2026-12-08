@@ -1,4 +1,4 @@
-name: Compositor · compilación de prueba (0.7b)
+name: Compositor · compilación de prueba (0.8)
 
 on:
   push:
@@ -38,24 +38,24 @@ jobs:
         shell: pwsh
         run: |
           $readme = @'
-          COMPOSITOR 0.7b - VIC
+          COMPOSITOR 0.8 - VIC
 
           1. Descomprime todo el contenido del ZIP en una carpeta.
           2. Ejecuta Compositor.exe.
           3. Selecciona el fondo, las fotos de identidad y pose, y los componentes.
-          4. Abre Composición para distribuir las piezas sobre la cuadrícula.
-          5. Usa Guardar fotomontaje para crear un único archivo .compositor con todas las imágenes y la composición editable.
-          6. Usa Recuperar fotomontaje para abrir ese archivo y continuar editándolo.
+          4. Pulsa Crear escena para distribuir las piezas sobre la cuadrícula.
+          5. Usa Guardar diseño para crear un único archivo .compositor con todas las imágenes y la composición editable.
+          6. Usa Precargar diseño para abrir ese archivo y continuar editándolo.
           7. Pulsa Generar para preparar las imágenes y los mensajes; envía cada parte en orden en una misma conversación de Gemini o ChatGPT.
 
           La configuración local se guarda en Configuracion y los recursos de proyectos recuperados en Composiciones.
           Los archivos .compositor son portables e incluyen las fotografías utilizadas. La aplicación no envía imágenes automáticamente a la IA: prepara el paquete y el portapapeles.
           '@
           Set-Content -Path "dist/Compositor/LEEME.txt" -Value $readme -Encoding UTF8
-          Compress-Archive -Path "dist/Compositor/*" -DestinationPath "Compositor-0.7b-Vic.zip" -Force
+          Compress-Archive -Path "dist/Compositor/*" -DestinationPath "Compositor-0.8-Vic.zip" -Force
       - name: Guardar artefacto ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: Compositor-0.7b-Vic
-          path: Compositor-0.7b-Vic.zip
+          name: Compositor-0.8-Vic
+          path: Compositor-0.8-Vic.zip
           if-no-files-found: error
