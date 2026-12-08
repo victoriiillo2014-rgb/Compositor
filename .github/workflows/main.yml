@@ -1,8 +1,8 @@
-name: Compositor · compilación de prueba (0.8)
+name: Compositor · compilación de prueba (0.8b)
 
 on:
   push:
-    branches: [main, compositor-08-ajustes-guardar-montaje]
+    branches: [main, compositor-08-ajustes-guardar-montaje, compositor-08b-webp-encuadre-carpetas]
     paths:
       - "app.py"
       - "compositor/**"
@@ -40,7 +40,7 @@ jobs:
       - name: Comprobar sintaxis
         run: python -m compileall -q app.py compositor actualizador.py tests
       - name: Ejecutar pruebas
-        run: python -m unittest discover -s tests -p test_compositor_08_save_and_layout.py -v
+        run: python -m unittest discover -s tests -p "test_compositor_08*.py" -v
       - name: Generar icono propio de Compositor
         run: python generar_icono.py
       - name: Compilar Compositor
@@ -49,7 +49,7 @@ jobs:
         shell: pwsh
         run: |
           $readme = @'
-          COMPOSITOR 0.8 - VIC
+          COMPOSITOR 0.8b - VIC
 
           1. Descomprime todo el contenido del ZIP en una carpeta.
           2. Ejecuta Compositor.exe.
@@ -59,14 +59,14 @@ jobs:
           6. Usa Precargar montaje para abrir ese archivo y continuar editándolo.
           7. Pulsa Generar para preparar las imágenes y los mensajes; envía cada parte en orden en una misma conversación de Gemini o ChatGPT.
 
-          La configuración local se guarda en Configuracion y los recursos de proyectos recuperados en Composiciones.
+          La configuración local se guarda en Configuracion y los recursos de proyectos recuperados en Diseños.
           Los archivos .compositor son portables e incluyen las fotografías utilizadas. La aplicación no envía imágenes automáticamente a la IA: prepara el paquete y el portapapeles.
           '@
           Set-Content -Path "dist/Compositor/LEEME.txt" -Value $readme -Encoding UTF8
-          Compress-Archive -Path "dist/Compositor/*" -DestinationPath "Compositor-0.8-Vic.zip" -Force
+          Compress-Archive -Path "dist/Compositor/*" -DestinationPath "Compositor-0.8b-Vic.zip" -Force
       - name: Guardar artefacto ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: Compositor-0.8-Vic
-          path: Compositor-0.8-Vic.zip
+          name: Compositor-0.8b-Vic
+          path: Compositor-0.8b-Vic.zip
           if-no-files-found: error
