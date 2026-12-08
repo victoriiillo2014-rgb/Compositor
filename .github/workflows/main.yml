@@ -38,7 +38,7 @@ jobs:
         shell: pwsh
         run: |
           $readme = @'
-          COMPOSITOR 0.7 - VIC
+          COMPOSITOR 0.7b - VIC
 
           1. Descomprime todo el contenido del ZIP en una carpeta.
           2. Ejecuta Compositor.exe.
