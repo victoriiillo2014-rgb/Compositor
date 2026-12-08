@@ -815,12 +815,25 @@ class App(tk.Tk):
                     clothing_rule=("PRIORIDAD DE VESTUARIO: prevalece el vestuario que lleva la figura correspondiente en la escena original de fondo. "
                         "Cuando haya discrepancias entre la ropa de esa figura y la de la referencia de identidad o pose de la persona insertada que ocupa su lugar, conserva la ropa original del fondo. "
                         "Mantén prendas, colores, diseños, estampados, tejidos y accesorios. No transfieras prendas entre personas.")
+                makeup_rule=(
+                    "REGLA DE MAQUILLAJE Y TRATAMIENTOS FACIALES — PRIORIDAD PERSONAS INSERTADAS: "
+                    "en cada persona, conserva con máxima fidelidad todo maquillaje, cosmético o tratamiento facial "
+                    "visible en SU PROPIA fotografía de IDENTIDAD: maquillaje, delineado, sombras, pintalabios, pintura "
+                    "facial, cremas, mascarillas, geles, lociones, parches y cualquier producto aplicado sobre la piel. "
+                    "Reproduce su presencia, ubicación, forma, color, textura, acabado y cobertura tal como aparecen. "
+                    "No limpies, retires, suavices, difumines, reduzcas ni sustituyas esos productos; no interpretes una "
+                    "mascarilla, crema, pintura o tratamiento como suciedad, defecto o imperfección que haya que corregir. "
+                    "No copies ni transfieras maquillaje, pintura facial, cremas o mascarillas de la figura original del "
+                    "escenario ni de ninguna otra persona. Si un detalle cosmético no aparece claramente en su identidad, "
+                    "no lo inventes. Esta regla solo se aplica cuando la prioridad seleccionada es «Personas insertadas»."
+                    if clothing_priority=="Personas insertadas" else ""
+                )
                 nails_priority=self.nails_priority.get() if hasattr(self,"nails_priority") else self._saved_nails_priority
                 if nails_priority=="Personas insertadas":
                     nails_rule=("PRIORIDAD DE COLOR DE UÑAS: utiliza como referencia el color, acabado y diseño de uñas de cada persona insertada, tomando exclusivamente su fotografía de identidad. No copies el color de uñas de la figura original del fondo ni de otra persona.")
                 else:
                     nails_rule=("PRIORIDAD DE COLOR DE UÑAS: utiliza como referencia el color, acabado y diseño de uñas de cada figura correspondiente de la escena original del fondo. No transfieras el color de uñas entre personas.")
-                role_rules=("\n\n"+nails_rule+"\n\nREGLA DE IDENTIDAD FACIAL: cada fotografía de IDENTIDAD determina exclusivamente quién es esa persona. Conserva con máxima fidelidad su rostro, rasgos faciales, piel y gafas, así como sus características reconocibles. "
+                role_rules=("\n\n"+nails_rule+("\n\n"+makeup_rule if makeup_rule else "")+"\n\nREGLA DE IDENTIDAD FACIAL: cada fotografía de IDENTIDAD determina exclusivamente quién es esa persona. Conserva con máxima fidelidad su rostro, rasgos faciales, piel y gafas, así como sus características reconocibles. "
                     "La correspondencia es individual y fija: PERSONA 1 usa únicamente persona_1_identidad; PERSONA 2, persona_2_identidad; PERSONA 3, persona_3_identidad; PERSONA 4, persona_4_identidad. "
                     "Nunca mezcles, intercambies ni combines caras o rasgos entre personas. Una fotografía de POSE o una figura del fondo nunca sustituye ni modifica la identidad facial.\n\n"
                     "REGLA DE POSE Y EXTREMIDADES: para cada persona insertada que sustituya u ocupe el puesto de una figura del fondo, la postura de esa figura en FONDO / AMBIENTACIÓN es la referencia principal y obligatoria. "
