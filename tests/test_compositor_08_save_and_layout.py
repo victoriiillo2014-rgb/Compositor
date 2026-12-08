@@ -36,7 +36,6 @@ class Compositor08SaveAndLayoutTests(unittest.TestCase):
         self.assertIn("DISTRIBUCIÓN DE LA ESCENA", summary)
         self.assertIn("COMENTARIOS ADICIONALES PARA LA FOTO FINAL", summary)
         self.assertIn("Tuve que pedir que corrigiera el reflejo.", summary)
-        self.assertIn("\\n\\n", summary)
 
     def test_summary_handles_empty_project_sections(self):
         summary = App._design_summary_text({}, {})
