@@ -5,6 +5,7 @@ import os
 import sys
 import uuid
 import math
+import re
 import zipfile
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, simpledialog
@@ -459,12 +460,26 @@ class App(tk.Tk):
         summary=ttk.LabelFrame(outer,text="Resumen del diseño (el prompt se conserva, pero no se muestra)",padding=10)
         summary.pack(fill="both",expand=True)
         lines=[f"Fecha: {metadata.get('created_at','No indicada')}",
-               f"Estilo: {metadata.get('style','Fotorealista')}",
+               f"Estilo visual: {metadata.get('style','Fotorealista')}",
                f"Prioridad de vestuario: {metadata.get('clothing_priority','No indicada')}",
                f"Prioridad de uñas: {metadata.get('nails_priority','No indicada')}",
+               f"Resolución de referencia: {payload.get('grid_resolution','No indicada')}",
+               f"Divisor de cuadrícula: {payload.get('grid_divisor','No indicado')}",
                f"Partes de generación: {metadata.get('phase_count','No indicado')}"]
+        for index,person in enumerate(payload.get("people",[]),1):
+            if person.get("identity") or person.get("pose"):
+                lines.append(f"Persona {index}: identidad {'sí' if person.get('identity') else 'no'}; pose {'sí' if person.get('pose') else 'no'}")
+                if person.get("instruction"): lines.append(f"  Instrucción persona {index}: {person['instruction']}")
+        names=payload.get("component_names",{})
+        ids=payload.get("component_ids",[])
+        notes=payload.get("component_instructions",{})
+        for index,path in enumerate(payload.get("components",[]),1):
+            pid=ids[index-1] if index-1<len(ids) else f"component_{index}"
+            lines.append(f"Componente {index}: {names.get(pid,Path(path).stem if path else pid)}")
+            if path in notes: lines.append(f"  Instrucción componente {index}: {notes[path]}")
+        layout=payload.get("saved_layout") or {}
+        lines.append(f"Piezas colocadas: {len(layout.get('pieces',[]))}")
         if metadata.get("instructions"): lines.append("Instrucciones adicionales: "+metadata["instructions"])
-        if metadata.get("components"): lines.append("Componentes: "+", ".join(metadata["components"]))
         txt=tk.Text(summary,wrap="word",height=10); txt.pack(fill="both",expand=True)
         txt.insert("1.0","\\n".join(lines)); txt.configure(state="disabled")
         buttons=ttk.Frame(outer); buttons.pack(fill="x",pady=(12,0))
