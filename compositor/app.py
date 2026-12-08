@@ -12,7 +12,7 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageOps, ImageTk
 
-APP_VERSION = "0.8 - Vic"
+APP_VERSION = "0.8b - Vic"
 IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff"), ("Todos los archivos", "*.*"))
 
 class HairCropDialog:
@@ -103,9 +103,19 @@ class App(tk.Tk):
         self.person_instruction_vars = []
         self.saved_layout = None
         self._state_file = self._get_state_file()
-        self.compositions_dir = self._get_compositions_dir()
-        self._last_composition_capture=str(self.compositions_dir/"ultima_composicion_editor.png") if (self.compositions_dir/"ultima_composicion_editor.png").is_file() else None
-        self.compositions_dir.mkdir(parents=True, exist_ok=True)
+        self.designs_dir = self._get_designs_dir()
+        self.compositions_dir = self.designs_dir
+        config_root = self._get_app_dir()/"Configuracion"
+        self.references_dir = config_root/"Referencias"
+        self.resources_dir = config_root/"Recursos"
+        self.imported_projects_dir = config_root/"ProyectosImportados"
+        for folder in (self.designs_dir, self.references_dir, self.resources_dir, self.imported_projects_dir):
+            folder.mkdir(parents=True, exist_ok=True)
+        self.folder_settings = self._default_folder_settings()
+        self._respect_original_frame = True
+        self._legacy_path_map = self._migrate_legacy_directories()
+        capture = self.resources_dir/"ultima_composicion_editor.webp"
+        self._last_composition_capture = str(capture) if capture.is_file() else None
         self.grid_resolution = "1920 × 1080"
         self.grid_divisor = 3
         self._saved_instructions = ""
@@ -115,7 +125,9 @@ class App(tk.Tk):
         self._saved_nails_priority = "Personas insertadas"
         self.cambiador_exe = None
         self._load_state()
+        self._apply_legacy_path_migrations()
         self._build()
+        if self._legacy_path_map: self._persist_state()
         self.protocol("WM_DELETE_WINDOW",self._on_close)
         self.after(120, self._ensure_main_maximized)
 
@@ -153,6 +165,7 @@ class App(tk.Tk):
         self.cambiador_button=ttk.Button(bar,text="Cambiador",command=self.configure_cambiador)
         self.cambiador_button.pack(side="left",padx=3)
         if self._valid_cambiador_installation(self.cambiador_exe): self.cambiador_button.configure(text="Cambiador OK")
+        ttk.Button(bar,text="Ajustes de carpetas",command=self.configure_folders).pack(side="left",padx=3)
         ttk.Button(bar,text="Precargar montaje",command=self.load_project_file).pack(side="left",padx=(10,3))
         ttk.Button(bar,text="Guardar montaje",command=self.save_project_file).pack(side="left",padx=3)
         ttk.Button(bar,text="Borrar proyecto",command=self.clear_project).pack(side="left",padx=3)
@@ -202,7 +215,11 @@ class App(tk.Tk):
         ttk.Button(actions,text="Quitar seleccionado",command=self.remove_components).pack(fill="x",pady=(4,0))
         self._refresh_pieces()
         lower=ttk.Frame(self,padding=(8,2)); lower.grid(row=2,column=0,sticky="ew")
-        ttk.Label(lower,text="Instrucciones adicionales:").pack(anchor="w")
+        instruction_header=ttk.Frame(lower); instruction_header.pack(fill="x")
+        ttk.Label(instruction_header,text="Instrucciones adicionales:").pack(side="left")
+        self.respect_original_frame_var=tk.BooleanVar(value=self._respect_original_frame)
+        ttk.Checkbutton(instruction_header,text="Respetar escena y encuadre original",
+            variable=self.respect_original_frame_var,command=self._persist_state).pack(side="right")
         self.instructions=tk.Text(lower,height=2,wrap="word"); self.instructions.pack(fill="x")
         row=ttk.Frame(lower); row.pack(anchor="center",pady=3)
         ttk.Label(row,text="¿Qué ropa debe prevalecer?").pack(side="left",padx=(14,4))
@@ -252,8 +269,89 @@ class App(tk.Tk):
         return root/"proyecto.json"
 
     @classmethod
+    def _get_designs_dir(cls):
+        return cls._get_app_dir()/"Diseños"
+
+    @classmethod
     def _get_compositions_dir(cls):
-        return cls._get_app_dir()/"Composiciones"
+        return cls._get_designs_dir()
+
+    @classmethod
+    def _default_folder_settings(cls):
+        designs=str(cls._get_designs_dir())
+        return {"preload":designs,"save":designs,"models":str(cls._get_app_dir())}
+
+    def _migrate_legacy_directories(self):
+        import shutil
+        legacy=self._get_app_dir()/"Composiciones"
+        mapping={}
+        if not legacy.is_dir(): return mapping
+
+        def move_tree(source,destination):
+            if not source.is_dir(): return
+            destination.mkdir(parents=True,exist_ok=True)
+            for item in sorted((p for p in source.rglob("*") if p.is_file()),key=lambda p:len(p.parts)):
+                old_key=str(item.resolve())
+                target=destination/item.relative_to(source)
+                target.parent.mkdir(parents=True,exist_ok=True)
+                if target.exists():
+                    target=target.with_name(f"{target.stem}_{uuid.uuid4().hex[:6]}{target.suffix}")
+                shutil.move(str(item),str(target))
+                mapping[old_key]=str(target.resolve())
+            for folder in sorted((p for p in source.rglob("*") if p.is_dir()),key=lambda p:len(p.parts),reverse=True):
+                try: folder.rmdir()
+                except OSError: pass
+            try: source.rmdir()
+            except OSError: pass
+
+        move_tree(legacy/"Referencias",self.references_dir)
+        move_tree(legacy/"ProyectosImportados",self.imported_projects_dir)
+        old_capture=legacy/"ultima_composicion_editor.png"
+        if old_capture.is_file():
+            target=self.resources_dir/"ultima_composicion_editor.webp"
+            try:
+                with Image.open(old_capture) as image:
+                    image.convert("RGB").save(target,"WEBP",quality=95,method=6)
+                mapping[str(old_capture.resolve())]=str(target.resolve())
+                old_capture.unlink(missing_ok=True)
+            except Exception:
+                target=self.resources_dir/"ultima_composicion_editor.png"
+                shutil.move(str(old_capture),str(target))
+                mapping[str(old_capture.resolve())]=str(target.resolve())
+
+        for item in list(legacy.iterdir()):
+            if item.is_file() and item.suffix.lower()==".compositor":
+                target=self.designs_dir/item.name
+                if target.exists():
+                    target=target.with_name(f"{target.stem}_{uuid.uuid4().hex[:6]}{target.suffix}")
+                shutil.move(str(item),str(target))
+            elif item.is_dir():
+                move_tree(item,self._get_app_dir()/"Configuracion"/"RecursosAnteriores"/"Composiciones"/item.name)
+            elif item.is_file():
+                archive_root=self._get_app_dir()/"Configuracion"/"RecursosAnteriores"/"Composiciones"
+                archive_root.mkdir(parents=True,exist_ok=True)
+                target=archive_root/item.name
+                if target.exists():
+                    target=target.with_name(f"{target.stem}_{uuid.uuid4().hex[:6]}{target.suffix}")
+                shutil.move(str(item),str(target))
+        try: legacy.rmdir()
+        except OSError: pass
+        return mapping
+
+    def _apply_legacy_path_migrations(self):
+        mapping=getattr(self,"_legacy_path_map",{})
+        if not mapping: return
+        def remap(value):
+            if not isinstance(value,str) or not value: return value
+            try: return mapping.get(str(Path(value).resolve()),value)
+            except OSError: return value
+        self.background=remap(self.background)
+        for person in self.people:
+            person["identity"]=remap(person.get("identity"))
+            person["pose"]=remap(person.get("pose"))
+        self.components=[remap(path) for path in self.components]
+        self.component_instructions={remap(path):note for path,note in self.component_instructions.items()}
+        self._last_composition_capture=remap(self._last_composition_capture)
 
     def _on_close(self):
         self._persist_state()
@@ -299,6 +397,13 @@ class App(tk.Tk):
             self._saved_nails_priority=raw_nails if raw_nails in ("Personas de la escena original","Personas insertadas") else "Personas insertadas"
             raw_cambiador=data.get("cambiador_exe")
             self.cambiador_exe=raw_cambiador if isinstance(raw_cambiador,str) and raw_cambiador else None
+            raw_folders=data.get("folder_settings",{})
+            if isinstance(raw_folders,dict):
+                for key in ("preload","save","models"):
+                    value=raw_folders.get(key)
+                    if isinstance(value,str) and value.strip(): self.folder_settings[key]=value
+            raw_frame=data.get("respect_original_frame",True)
+            self._respect_original_frame=raw_frame if isinstance(raw_frame,bool) else True
             raw_capture=data.get("composition_capture")
             if isinstance(raw_capture,str) and Path(raw_capture).is_file(): self._last_composition_capture=raw_capture
         except (OSError,ValueError,TypeError):
@@ -316,6 +421,8 @@ class App(tk.Tk):
                 self._saved_nails_priority=self.nails_priority.get()
             for i,var in enumerate(getattr(self,"person_instruction_vars",[])):
                 self.people[i]["instruction"]=var.get().strip()
+            frame_var=getattr(self,"respect_original_frame_var",None)
+            if frame_var is not None: self._respect_original_frame=bool(frame_var.get())
             data={"people":self.people,"background":self.background,"components":self.components,
                   "component_ids":self.component_ids,"component_instructions":self.component_instructions,
                   "component_names":self.component_names,"saved_layout":self.saved_layout,"grid_resolution":self.grid_resolution,"grid_divisor":self.grid_divisor,
@@ -323,6 +430,8 @@ class App(tk.Tk):
                   "style":self._saved_style,
                   "clothing_priority":self._saved_clothing_priority,"nails_priority":self._saved_nails_priority,
                   "cambiador_exe":self.cambiador_exe,
+                  "folder_settings":self.folder_settings,
+                  "respect_original_frame":self._respect_original_frame,
                   "composition_capture":getattr(self,"_last_composition_capture",None)}
             temp=self._state_file.with_suffix(".tmp")
             temp.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding="utf-8")
@@ -342,6 +451,7 @@ class App(tk.Tk):
             "instructions":self._saved_instructions,"additional_comments":self._saved_additional_comments,
             "style":self._saved_style,
             "clothing_priority":self._saved_clothing_priority,"nails_priority":self._saved_nails_priority,
+            "respect_original_frame":self._respect_original_frame,
             "composition_capture":getattr(self,"_last_composition_capture",None)}
         paths=[]
         def collect(path):
@@ -466,7 +576,13 @@ class App(tk.Tk):
                 win.destroy()
                 self.status.configure(text=f"Diseño guardado: {path.name}")
                 self._cleanup_generation_package()
-                messagebox.showinfo("Diseño guardado",f"Se ha guardado el archivo completo:\\n{path}",parent=self)
+                messagebox.showinfo("Diseño guardado correctamente",f"Se ha guardado el archivo completo:\\n{path}",parent=self)
+                generation_window=getattr(self,"_generation_window",None)
+                if generation_window is not None:
+                    try:
+                        if generation_window.winfo_exists(): generation_window.destroy()
+                    except tk.TclError: pass
+                self._generation_window=None
             except Exception as exc:
                 messagebox.showerror("No se pudo guardar el diseño",str(exc),parent=win)
         def later():
@@ -482,7 +598,7 @@ class App(tk.Tk):
         from datetime import datetime
         payload,paths=self._project_payload()
         stamp=datetime.now().strftime("%Y%m%d_%H%M%S")
-        folder=self.compositions_dir
+        folder=self.designs_dir
         folder.mkdir(parents=True,exist_ok=True)
         stem="Compositor_"+stamp+(("_"+extra_name) if extra_name else "")
         destination=folder/(stem+".compositor")
@@ -520,8 +636,8 @@ class App(tk.Tk):
                 if final_photo:
                     with Image.open(final_photo) as im:
                         import io
-                        buf=io.BytesIO(); im.convert("RGB").save(buf,format="PNG",optimize=True)
-                        z.writestr("final_photo.png",buf.getvalue())
+                        buf=io.BytesIO(); im.convert("RGB").save(buf,format="WEBP",quality=95,method=6)
+                        z.writestr("final_photo.webp",buf.getvalue())
             temp.replace(destination)
             return destination
         except Exception:
@@ -614,7 +730,7 @@ class App(tk.Tk):
         win.lift(); win.focus_force()
 
     def _restore_project_payload(self,source,payload):
-        target=self.compositions_dir/"ProyectosImportados"/uuid.uuid4().hex
+        target=self.imported_projects_dir/uuid.uuid4().hex
         target.mkdir(parents=True,exist_ok=False)
         with zipfile.ZipFile(source,"r") as archive:
             names=set(archive.namelist()); restored={}
@@ -643,6 +759,7 @@ class App(tk.Tk):
             self._saved_style=payload.get("style","Fotorealista")
             self._saved_clothing_priority=payload.get("clothing_priority","Personas de la escena original")
             self._saved_nails_priority=payload.get("nails_priority","Personas insertadas")
+            self._respect_original_frame=payload.get("respect_original_frame",True)
             self._last_composition_capture=restore(payload.get("composition_capture"))
             self.selected_component_index=None
 
@@ -651,6 +768,7 @@ class App(tk.Tk):
         if not paths:
             messagebox.showwarning("Guardar fotomontaje","Añade al menos una fotografía antes de guardar.",parent=self); return
         destination=filedialog.asksaveasfilename(parent=self,title="Guardar fotomontaje",
+            initialdir=self.folder_settings.get("save",str(self.designs_dir)),
             defaultextension=".compositor",filetypes=[("Proyecto Compositor","*.compositor")])
         if not destination:return
         additional_comments=self._ask_additional_comments()
@@ -689,6 +807,7 @@ class App(tk.Tk):
 
     def load_project_file(self):
         source=filedialog.askopenfilename(parent=self,title="Recuperar fotomontaje",
+            initialdir=self.folder_settings.get("preload",str(self.designs_dir)),
             filetypes=[("Proyecto Compositor","*.compositor"),("Todos los archivos","*.*")])
         if not source:return
         try:
@@ -702,8 +821,12 @@ class App(tk.Tk):
                 metadata={}; images={}
                 if "design_summary.json" in names:
                     metadata=json.loads(archive.read("design_summary.json").decode("utf-8"))
-                    for image_name in ("background.png","composition.png","final_photo.png"):
+                    for image_name in ("background.png","composition.png"):
                         if image_name in names: images[image_name]=archive.read(image_name)
+                    if "final_photo.webp" in names:
+                        images["final_photo.png"]=archive.read("final_photo.webp")
+                    elif "final_photo.png" in names:
+                        images["final_photo.png"]=archive.read("final_photo.png")
                     if "composition.png" not in images and "editor_capture.png" in names:
                         images["composition.png"]=archive.read("editor_capture.png")
                 if metadata:
@@ -739,6 +862,8 @@ class App(tk.Tk):
         self._saved_style="Fotorealista"
         self._saved_clothing_priority="Personas de la escena original"
         self._saved_nails_priority="Personas insertadas"
+        self._respect_original_frame=True
+        if hasattr(self,"respect_original_frame_var"): self.respect_original_frame_var.set(True)
         self.grid_resolution="1920 × 1080"
         self.grid_divisor=3
         for var in self.person_instruction_vars:
@@ -819,6 +944,49 @@ class App(tk.Tk):
         self._persist_state(); self.cambiador_button.configure(text="Cambiador OK")
         messagebox.showinfo("Cambiador vinculado","La instalación de Cambiador se ha vinculado correctamente. Al añadir fotografías podrás elegir entre sus modelos o imágenes libres.",parent=self)
 
+    def configure_folders(self):
+        win=tk.Toplevel(self); win.title("Ajustes de carpetas")
+        win.geometry("760x270"); win.minsize(680,250); win.transient(self)
+        frame=ttk.Frame(win,padding=16); frame.pack(fill="both",expand=True)
+        ttk.Label(frame,text="Configura las carpetas predeterminadas de Compositor.",
+                  font=("Segoe UI",10,"bold")).pack(anchor="w",pady=(0,10))
+        variables={}
+        fields=(("preload","Carpeta para precargar montajes"),
+                ("save","Carpeta para guardar montajes"),
+                ("models","Carpeta de modelos para insertar"))
+        for key,label in fields:
+            row=ttk.Frame(frame); row.pack(fill="x",pady=5)
+            ttk.Label(row,text=label,width=34).pack(side="left")
+            variable=tk.StringVar(value=self.folder_settings.get(key,""))
+            variables[key]=variable
+            ttk.Entry(row,textvariable=variable).pack(side="left",fill="x",expand=True,padx=6)
+            def browse(target=variable):
+                current=target.get().strip() or str(self._get_app_dir())
+                selected=filedialog.askdirectory(parent=win,title="Seleccionar carpeta",initialdir=current)
+                if selected: target.set(selected)
+            ttk.Button(row,text="Examinar…",command=browse).pack(side="left")
+        ttk.Label(frame,text="Si Cambiador está vinculado, su selección de modelos mantiene la lógica propia de Cambiador.",
+                  wraplength=700).pack(anchor="w",pady=(8,4))
+        buttons=ttk.Frame(frame); buttons.pack(fill="x",pady=(8,0))
+        def accept():
+            try:
+                updated={}
+                for key,_label in fields:
+                    raw=variables[key].get().strip()
+                    if not raw: raise ValueError("Selecciona una carpeta para cada apartado.")
+                    folder=Path(raw).expanduser().resolve()
+                    folder.mkdir(parents=True,exist_ok=True)
+                    updated[key]=str(folder)
+                self.folder_settings=updated
+                self._persist_state()
+                win.destroy()
+                self.status.configure(text="Ajustes de carpetas guardados.")
+            except Exception as exc:
+                messagebox.showerror("No se pudieron guardar las carpetas",str(exc),parent=win)
+        ttk.Button(buttons,text="Cancelar",command=win.destroy).pack(side="right",padx=(6,0))
+        ttk.Button(buttons,text="Guardar ajustes",command=accept).pack(side="right")
+        self._center_window(win,self); win.grab_set()
+
     def _choose_image_paths(self,title,multiple=False):
         use_models=False; models_dir=None
         if self._valid_cambiador_installation(self.cambiador_exe):
@@ -830,7 +998,11 @@ class App(tk.Tk):
                     messagebox.showwarning("Modelos no encontrados",f"No se encuentra la carpeta Modelos junto a Cambiador.exe:\n{models_dir}\n\nPodrás seleccionar una imagen libre.",parent=self)
                     use_models=False
         kwargs={"title":title,"filetypes":IMAGE_TYPES}
-        if use_models and models_dir: kwargs["initialdir"]=str(models_dir)
+        if use_models and models_dir:
+            kwargs["initialdir"]=str(models_dir)
+        elif not self._valid_cambiador_installation(self.cambiador_exe):
+            default_models=Path(self.folder_settings.get("models",str(self._get_app_dir()))).expanduser()
+            if default_models.is_dir(): kwargs["initialdir"]=str(default_models)
         if multiple: return filedialog.askopenfilenames(**kwargs)
         path=filedialog.askopenfilename(**kwargs)
         return (path,) if path else ()
@@ -843,9 +1015,9 @@ class App(tk.Tk):
             image=self._load_reference(path).convert("RGB")
             crop=HairCropDialog(self,image,f"Persona {index+1} · {kind}")
             if crop.result is None:return
-            refs_dir=self.compositions_dir/"Referencias"; refs_dir.mkdir(parents=True,exist_ok=True)
-            saved=refs_dir/f"persona_{index+1}_{kind}_{uuid.uuid4().hex[:8]}.png"
-            crop.result.save(saved,format="PNG",optimize=True)
+            self.references_dir.mkdir(parents=True,exist_ok=True)
+            saved=self.references_dir/f"persona_{index+1}_{kind}_{uuid.uuid4().hex[:8]}.webp"
+            crop.result.save(saved,format="WEBP",lossless=True,method=6)
             self.people[index][kind]=str(saved); self._refresh_person_thumbnails(index); self._refresh_pieces(); self._persist_state()
         except Exception as exc: messagebox.showerror("No se pudo cargar la fotografía",str(exc),parent=self)
 
@@ -886,10 +1058,9 @@ class App(tk.Tk):
                 image=self._load_reference(path).convert("RGB")
                 crop=HairCropDialog(self,image,f"Componente · {name}")
                 if crop.result is None: continue
-                refs_dir=self.compositions_dir/"Referencias"
-                refs_dir.mkdir(parents=True,exist_ok=True)
-                saved=refs_dir/f"componente_{uuid.uuid4().hex[:10]}.png"
-                crop.result.save(saved,format="PNG",optimize=True)
+                self.references_dir.mkdir(parents=True,exist_ok=True)
+                saved=self.references_dir/f"componente_{uuid.uuid4().hex[:10]}.webp"
+                crop.result.save(saved,format="WEBP",lossless=True,method=6)
                 path=str(saved)
             except Exception as exc:
                 messagebox.showerror("No se pudo recortar el componente",str(exc),parent=self)
@@ -981,15 +1152,15 @@ class App(tk.Tk):
             if not messagebox.askyesno("Composición sin guardar","Todavía no has guardado la distribución del lienzo. ¿Quieres generar igualmente usando las referencias y la cuadrícula completa?",parent=self):
                 return
         try:
-            refs=[("fondo_escena.png",self.background,"FONDO / AMBIENTACIÓN","")]
+            refs=[("fondo_escena.webp",self.background,"FONDO / AMBIENTACIÓN","")]
             for i,p in enumerate(self.people,1):
                 person_note=p.get("instruction","").strip()
-                if p.get("identity"): refs.append((f"persona_{i}_identidad.png",p["identity"],f"PERSONA {i} · IDENTIDAD",person_note))
-                if p.get("pose"): refs.append((f"persona_{i}_pose.png",p["pose"],f"PERSONA {i} · POSE",person_note))
+                if p.get("identity"): refs.append((f"persona_{i}_identidad.webp",p["identity"],f"PERSONA {i} · IDENTIDAD",person_note))
+                if p.get("pose"): refs.append((f"persona_{i}_pose.webp",p["pose"],f"PERSONA {i} · POSE",person_note))
             for i,path in enumerate(self.components,1):
                 piece_id=self.component_ids[i-1] if i-1<len(self.component_ids) else ""
                 component_name=self.component_names.get(piece_id,f"COMPONENTE {i}")
-                refs.append((f"componente_{i}.png",path,f"COMPONENTE {i} · {component_name}",self.component_instructions.get(path,"")))
+                refs.append((f"componente_{i}.webp",path,f"COMPONENTE {i} · {component_name}",self.component_instructions.get(path,"")))
             # Igual que Cambiador: primera parte = fondo (imagen base) + hasta 8 referencias.
             # Las siguientes partes llevan hasta 8 referencias nuevas; la base es el
             # resultado de la parte anterior dentro de la misma conversación.
@@ -1081,22 +1252,33 @@ class App(tk.Tk):
             base_image=self._load_reference(self.background)
             base_width,base_height=base_image.size
             base_image.close()
+            frame_modifier=(
+                "\\n\\nMODIFICADOR ACTIVO — RESPETAR ESCENA Y ENCUADRE ORIGINAL: conserva exactamente "
+                "los cuatro límites de la fotografía BASE. Está PROHIBIDO ampliar el lienzo, extender la imagen "
+                "hacia arriba, abajo, izquierda o derecha, hacer outpainting, inventar fondo fuera de la fotografía, "
+                "añadir márgenes o cambiar el tamaño del lienzo. No reveles zonas que no existen en la imagen original. "
+                "Mantén la misma relación de aspecto, posición de cámara y límites visibles. Si una persona o un objeto "
+                "queda parcialmente fuera del encuadre, conserva ese corte original; no alejes la cámara ni reconstruyas "
+                "el contenido exterior."
+                if self._respect_original_frame else ""
+            )
             quality_rules=(
-                f"\n\nRESOLUCIÓN Y ENCUADRE: conserva exactamente la orientación, proporción y encuadre "
+                f"\\n\\nRESOLUCIÓN Y ENCUADRE: conserva exactamente la orientación, proporción y encuadre "
                 f"de la fotografía BASE de fondo ({base_width} × {base_height} píxeles). "
                 f"La imagen final debe tener como mínimo {base_width} × {base_height} píxeles o una resolución "
-                "superior; nunca reduzcas la resolución ni entregues una versión de menor tamaño. "
+                "superior; nunca reduzcas la resolución ni entregues una miniatura o vista previa. "
                 "Utiliza la máxima resolución nativa y la máxima calidad que permita la herramienta. "
-                "No recortes ni cambies la relación de aspecto del lienzo. "
-                "\nFORMATO Y CALIDAD DE ENTREGA: devuelve la composición final como archivo PNG (.png) "
-                "sin pérdida de calidad, sin marcas de agua y sin compresión con pérdida. "
-                "Si la herramienta no permite elegir formato o dimensiones, entrega la imagen generada "
-                "en su máxima resolución nativa y con la mayor calidad disponible; no afirmes haber "
+                "Si existen opciones de alta resolución o HD, utiliza la más alta disponible. "
+                "No reduzcas el detalle al escalar ni sustituyas la imagen final por una previsualización comprimida. "
+                "\\nFORMATO Y CALIDAD DE ENTREGA: devuelve preferiblemente la composición final como WEBP (.webp) "
+                "de alta calidad. Si la herramienta no permite elegir formato o dimensiones, entrega la imagen "
+                "generada en su máxima resolución nativa y con la mayor calidad disponible; no afirmes haber "
                 "producido unas dimensiones o un formato que la herramienta no haya generado. "
-                "\nNITIDEZ Y DETALLE FOTOGRÁFICO: conserva los detalles finos y las texturas naturales "
-                "de rostros, cabello, piel, ropa, materiales y escenario. Evita desenfoque artificial, "
-                "reducción de detalle, suavizado excesivo, pixelación, artefactos de compresión, "
-                "sobreenfoque artificial y aspecto CGI."
+                "\\nNITIDEZ Y DETALLE FOTOGRÁFICO: conserva los detalles finos y las texturas naturales "
+                "de rostros, ojos, cabello, piel, ropa, uñas, materiales y escenario. Los detalles deben seguir "
+                "siendo definidos al ampliar la imagen; evita desenfoque, suavizado excesivo, pixelación, artefactos "
+                "de compresión, sobreenfoque artificial y aspecto CGI."
+                + frame_modifier
             )
             phases=[]
             for phase_index,group in enumerate(phase_groups,1):
@@ -1104,20 +1286,20 @@ class App(tk.Tk):
                 phase_files=[]
                 for filename,path,label,note in group:
                     image=self._load_reference(path)
-                    image.save(package/filename,format="PNG",optimize=True)
+                    image.save(package/filename,format="WEBP",lossless=True,method=6)
                     mapping.append((filename,label,note))
                     phase_files.append(filename)
                 if phase_index==1:
-                    intro=("PARTE 1 — COMPOSICIÓN INICIAL. La IMAGEN 1 (fondo_escena.png) es la única fotografía BASE "
+                    intro=("PARTE 1 — COMPOSICIÓN INICIAL. La IMAGEN 1 (fondo_escena.webp) es la única fotografía BASE "
                            "del escenario. Compón en ella las personas y componentes indicados por las referencias "
                            "adjuntas. Aplica las modificaciones del fondo que indique el usuario, pero conserva todo "
                            "lo que no haya pedido cambiar. Establece el encuadre, el escenario y la composición inicial. "
                            "Respeta con precisión la distribución del lienzo.")
-                    image_map=["IMAGEN 1 = fondo_escena.png — FONDO / AMBIENTACIÓN. Esta es la fotografía BASE del escenario."]
+                    image_map=["IMAGEN 1 = fondo_escena.webp — FONDO / AMBIENTACIÓN. Esta es la fotografía BASE del escenario."]
                 else:
                     intro=("PARTE DE CONTINUACIÓN — UTILIZA COMO IMAGEN 1 Y ÚNICA BASE la última imagen generada "
                            "en la parte anterior de esta misma conversación. No vuelvas a adjuntar ni a utilizar "
-                           "fondo_escena.png como base. No regeneres, sustituyas, reconstruyas ni reinterpretes el "
+                           "fondo_escena.webp como base. No regeneres, sustituyas, reconstruyas ni reinterpretes el "
                            "escenario. Conserva intactos el fondo, sus modificaciones, encuadre, perspectiva, "
                            "arquitectura, objetos y detalles. Añade únicamente las personas y componentes de las "
                            "referencias nuevas adjuntas, preservando todos los aciertos anteriores.")
@@ -1252,7 +1434,7 @@ class App(tk.Tk):
                     "para cada pieza. No desplaces las piezas para hacerlas caber: pueden sobresalir del lienzo y el "
                     "recorte final lo determina el borde de la imagen. La cuadrícula es una guía y no debe aparecer.")
                 action_line=("ACCIÓN: genera o edita directamente la imagen solicitada. En la parte 1, la IMAGEN 1 "
-                    "es fondo_escena.png y constituye la base. En cada parte posterior, la IMAGEN 1 es exclusivamente "
+                    "es fondo_escena.webp y constituye la base. En cada parte posterior, la IMAGEN 1 es exclusivamente "
                     "el resultado generado en la parte inmediatamente anterior; las imágenes adjuntas numeradas desde "
                     "la IMAGEN 2 son solo referencias nuevas. Respeta estrictamente esta numeración y no intercambies "
                     "archivos. No respondas con una descripción ni con otro prompt: devuelve la imagen. Mantén el "
@@ -1296,6 +1478,7 @@ class App(tk.Tk):
     def _show_generation_window(self,package,phases):
         """Interfaz de copia por partes adaptada de Cambiador."""
         win=tk.Toplevel(self)
+        self._generation_window=win
         height=min(680,230+len(phases)*42)
         win.title("Copiar generación — Compositor")
         win.geometry(f"500x{height}"); win.minsize(440,min(320,height))
@@ -1357,7 +1540,7 @@ class App(tk.Tk):
                     return (3,name,0)
                 selected_names=list(filenames or [])
                 files=[str(folder/name) for name in selected_names
-                       if (folder/name).is_file() and (folder/name).suffix.lower()==".png"]
+                       if (folder/name).is_file() and (folder/name).suffix.lower() in (".webp",".png")]
                 message_path=next((folder/name for name in selected_names
                                    if (folder/name).is_file() and name.lower().endswith(".txt")),None)
                 if message_path: files.append(str(message_path))
@@ -1934,8 +2117,8 @@ class CompositionWindow(tk.Frame):
             w,h=self.canvas.winfo_width(),self.canvas.winfo_height()
             if w>1 and h>1:
                 captured=ImageGrab.grab(bbox=(x,y,x+w,y+h)).convert("RGB")
-                capture_path=self.app.compositions_dir/"ultima_composicion_editor.png"
-                captured.save(capture_path,"PNG")
+                capture_path=self.app.resources_dir/"ultima_composicion_editor.webp"
+                captured.save(capture_path,"WEBP",quality=95,method=6)
                 self.app._last_composition_capture=str(capture_path)
         except Exception:
             self.app._last_composition_capture=None
