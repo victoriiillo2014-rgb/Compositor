@@ -357,13 +357,16 @@ class App(tk.Tk):
                     raise ValueError("Formato de proyecto no compatible.")
                 target=self.compositions_dir/"ProyectosImportados"/uuid.uuid4().hex
                 target.mkdir(parents=True,exist_ok=False)
+                restored_assets={}
                 def restore(internal):
                     if not internal:return None
                     if not isinstance(internal,str) or not internal.startswith("assets/") or Path(internal).name!=internal.split("/")[-1]:
                         raise ValueError("Ruta de recurso no válida.")
                     if internal not in names: raise FileNotFoundError(f"Falta un recurso: {internal}")
-                    output=target/(uuid.uuid4().hex+Path(internal).suffix.lower())
-                    output.write_bytes(archive.read(internal)); return str(output)
+                    if internal not in restored_assets:
+                        output=target/(uuid.uuid4().hex+Path(internal).suffix.lower())
+                        output.write_bytes(archive.read(internal)); restored_assets[internal]=str(output)
+                    return restored_assets[internal]
                 people=payload.get("people",[])
                 if not isinstance(people,list) or len(people)!=4: raise ValueError("El proyecto debe contener cuatro fichas de persona.")
                 self.background=restore(payload.get("background"))
@@ -387,6 +390,7 @@ class App(tk.Tk):
                 self._saved_nails_priority=payload.get("nails_priority","Personas insertadas")
                 if self._saved_nails_priority not in ("Personas de la escena original","Personas insertadas"): self._saved_nails_priority="Personas insertadas"
                 self.selected_component_index=None
+            for child in self.winfo_children(): child.destroy()
             self._build(); self._persist_state()
             self.status.configure(text=f"Fotomontaje recuperado: {Path(source).name}. Puedes seguir editándolo.")
         except Exception as exc:
