@@ -457,6 +457,8 @@ class App(tk.Tk):
                     "instruction":p.get("instruction","")} for p in payload.get("people",[])]
                 payload["components"]=[mapped(p) for p in payload.get("components",[])]
                 payload["component_instructions"]={mapped(k):v for k,v in payload.get("component_instructions",{}).items() if mapped(k)}
+                payload["composition_capture"]=mapped(payload.get("composition_capture"))
+                payload["composition_capture"]=mapped(payload.get("composition_capture"))
                 z.writestr("project.json",json.dumps(payload,ensure_ascii=False,indent=2))
                 metadata={"format":"compositor-generated-design","version":1,"created_at":stamp,
                     "style":self._saved_style,"clothing_priority":self._saved_clothing_priority,
@@ -566,8 +568,7 @@ class App(tk.Tk):
             self._saved_style=payload.get("style","Fotorealista")
             self._saved_clothing_priority=payload.get("clothing_priority","Personas de la escena original")
             self._saved_nails_priority=payload.get("nails_priority","Personas insertadas")
-            capture=restore(payload.get("composition_capture"))
-            if capture: self._last_composition_capture=capture
+            self._last_composition_capture=restore(payload.get("composition_capture"))
             self.selected_component_index=None
 
     def save_project_file(self):
