@@ -321,9 +321,10 @@ class App(tk.Tk):
         destination=filedialog.asksaveasfilename(parent=self,title="Guardar fotomontaje",
             defaultextension=".compositor",filetypes=[("Proyecto Compositor","*.compositor")])
         if not destination:return
+        temp_path=Path(destination).with_name(Path(destination).name+".tmp")
         try:
             asset_map={}
-            with zipfile.ZipFile(destination,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as archive:
+            with zipfile.ZipFile(temp_path,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as archive:
                 for index,path in enumerate(paths,1):
                     source=Path(path)
                     if not source.is_file(): raise FileNotFoundError(f"No se encuentra una fotografía: {source}")
@@ -336,10 +337,11 @@ class App(tk.Tk):
                 payload["components"]=[mapped(p) for p in payload.get("components",[])]
                 payload["component_instructions"]={mapped(k):v for k,v in payload.get("component_instructions",{}).items() if mapped(k)}
                 archive.writestr("project.json",json.dumps(payload,ensure_ascii=False,indent=2))
+            temp_path.replace(destination)
             self.status.configure(text=f"Fotomontaje guardado: {Path(destination).name}")
             messagebox.showinfo("Fotomontaje guardado","El archivo .compositor contiene todas las fotografías y la composición editable.",parent=self)
         except Exception as exc:
-            try: Path(destination).unlink(missing_ok=True)
+            try: temp_path.unlink(missing_ok=True)
             except Exception: pass
             messagebox.showerror("No se pudo guardar",str(exc),parent=self)
 
