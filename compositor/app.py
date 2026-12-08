@@ -512,13 +512,17 @@ class App(tk.Tk):
                 piece_id=self.component_ids[i-1] if i-1<len(self.component_ids) else ""
                 component_name=self.component_names.get(piece_id,f"COMPONENTE {i}")
                 refs.append((f"componente_{i}.png",path,f"COMPONENTE {i} · {component_name}",self.component_instructions.get(path,"")))
-            # Primera parte: hasta 9 referencias; las siguientes, hasta 8 referencias nuevas
-            # para continuar en la misma conversación desde el resultado anterior.
-            phase_groups=[refs[start:start+9] for start in range(0,len(refs),9)]
+            # Igual que Cambiador: primera parte = fondo (imagen base) + hasta 8 referencias.
+            # Las siguientes partes llevan hasta 8 referencias nuevas; la base es el
+            # resultado de la parte anterior dentro de la misma conversación.
+            phase_groups=[]
+            if refs:
+                phase_groups.append(refs[:9])
+                phase_groups.extend(refs[start:start+8] for start in range(9,len(refs),8))
             phase_count=len(phase_groups)
             if phase_count>1:
                 accepted=messagebox.askokcancel("Generación por partes",
-                    f"Hay {len(refs)} referencias. Se prepararán {phase_count} partes de hasta 9 imágenes. "
+                    f"Hay {len(refs)} referencias. Se prepararán {phase_count} partes: la primera incluirá el fondo y hasta 8 referencias adicionales; las siguientes, hasta 8 referencias nuevas cada una. "
                     "Copia cada parte en orden y continúa en la misma conversación de Gemini o ChatGPT. ¿Continuar?",parent=self)
                 if not accepted: return
             output=self.compositions_dir
@@ -625,20 +629,26 @@ class App(tk.Tk):
                     image.save(phase/filename,format="PNG",optimize=True)
                     mapping.append((filename,label,note))
                 if phase_index==1:
-                    intro=("PARTE 1 — COMPOSICIÓN INICIAL. Utiliza la fotografía FONDO / AMBIENTACIÓN como imagen base "
-                           "del escenario y compón en ella las personas y componentes solicitados. Aplica las modificaciones "
-                           "del fondo que indique el usuario, pero conserva todo lo que no haya pedido cambiar. Esta primera "
-                           "parte establece el encuadre, el escenario y la composición inicial. Respeta con especial precisión "
-                           "la ubicación asignada a cada elemento en la distribución del lienzo.")
+                    intro=("PARTE 1 — COMPOSICIÓN INICIAL. La IMAGEN 1 (fondo_escena.png) es la única fotografía BASE "
+                           "del escenario. Compón en ella las personas y componentes indicados por las referencias "
+                           "adjuntas. Aplica las modificaciones del fondo que indique el usuario, pero conserva todo "
+                           "lo que no haya pedido cambiar. Establece el encuadre, el escenario y la composición inicial. "
+                           "Respeta con precisión la distribución del lienzo.")
+                    image_map=["IMAGEN 1 = fondo_escena.png — FONDO / AMBIENTACIÓN. Esta es la fotografía BASE del escenario."]
                 else:
-                    intro=("FASE DE INTEGRACIÓN — CONTINUACIÓN OBLIGATORIA. Utiliza como BASE la última imagen resultante "
-                           "de esta misma conversación, que contiene el fondo ya preparado. NO vuelvas a generar, "
-                           "sustituir, reconstruir, rediseñar ni reinterpretar el fondo. Conserva intactos el escenario, "
-                           "sus modificaciones, encuadre, perspectiva, arquitectura, objetos y detalles. Añade únicamente "
-                           "las personas y componentes de las referencias adjuntas, sin eliminar ni alterar el fondo.")
-                reference_list="\n".join(
-                    f"{i}. {label} — archivo {name}"+(f"\n   INSTRUCCIÓN ESPECÍFICA: {note}" if note else "")
-                    for i,(name,label,note) in enumerate(mapping,1))
+                    intro=("PARTE DE CONTINUACIÓN — UTILIZA COMO IMAGEN 1 Y ÚNICA BASE la última imagen generada "
+                           "en la parte anterior de esta misma conversación. No vuelvas a adjuntar ni a utilizar "
+                           "fondo_escena.png como base. No regeneres, sustituyas, reconstruyas ni reinterpretes el "
+                           "escenario. Conserva intactos el fondo, sus modificaciones, encuadre, perspectiva, "
+                           "arquitectura, objetos y detalles. Añade únicamente las personas y componentes de las "
+                           "referencias nuevas adjuntas, preservando todos los aciertos anteriores.")
+                    image_map=["IMAGEN 1 = resultado completo generado en la parte anterior. Es la BASE obligatoria y no debe sustituirse."]
+                image_map.extend(
+                    f"IMAGEN {i + 2} = {name} — {label}."
+                    + (f" INSTRUCCIÓN ESPECÍFICA: {note}" if note else "")
+                    for i,(name,label,note) in enumerate(mapping)
+                )
+                reference_list="\\n".join(image_map)
                 clothing_priority=self.clothing_priority.get() if hasattr(self,"clothing_priority") else self._saved_clothing_priority
                 if clothing_priority=="Personas insertadas":
                     clothing_rule=("PRIORIDAD ABSOLUTA DEL VESTUARIO DE LAS PERSONAS INSERTADAS: cada persona debe llevar exclusivamente las prendas y el conjunto que aparecen en SU PROPIA fotografía de IDENTIDAD. "
@@ -699,10 +709,12 @@ class App(tk.Tk):
                     "Respeta exactamente el rectángulo de celdas, centro, anchura, altura, giro y posición indicados "
                     "para cada pieza. No desplaces las piezas para hacerlas caber: pueden sobresalir del lienzo y el "
                     "recorte final lo determina el borde de la imagen. La cuadrícula es una guía y no debe aparecer.")
-                action_line=("ACCIÓN: genera o edita directamente la imagen solicitada. En la primera parte, utiliza "
-                    "el fondo adjunto como escenario base; en las siguientes, continúa desde la última imagen generada "
-                    "en esta misma conversación. No respondas con una descripción ni con otro prompt: devuelve la imagen. "
-                    "Mantén el encuadre y las proporciones del lienzo.")
+                action_line=("ACCIÓN: genera o edita directamente la imagen solicitada. En la parte 1, la IMAGEN 1 "
+                    "es fondo_escena.png y constituye la base. En cada parte posterior, la IMAGEN 1 es exclusivamente "
+                    "el resultado generado en la parte inmediatamente anterior; las imágenes adjuntas numeradas desde "
+                    "la IMAGEN 2 son solo referencias nuevas. Respeta estrictamente esta numeración y no intercambies "
+                    "archivos. No respondas con una descripción ni con otro prompt: devuelve la imagen. Mantén el "
+                    "encuadre y las proporciones del lienzo.")
                 prompt=(action_line+"\n\n"+intro+"\n\nREFERENCIAS DE ESTA PARTE:\n"+reference_list+role_rules+grid_rules+
                         "\n\nESTILO VISUAL: "+("FOTOREALISTA: conserva apariencia fotográfica natural y realista, con materiales, piel, cabello, ropa e iluminación físicamente creíbles. Evita cualquier acabado de ilustración, animación, videojuego o plástico." if style=="Fotorealista" else style_instruction)+" "+
                         ("\nINSTRUCCIONES ADICIONALES DEL USUARIO: "+instructions if instructions else "")+
