@@ -1253,7 +1253,7 @@ class App(tk.Tk):
             base_width,base_height=base_image.size
             base_image.close()
             frame_modifier=(
-                "\\n\\nMODIFICADOR ACTIVO — RESPETAR ESCENA Y ENCUADRE ORIGINAL: conserva exactamente "
+                "\n\nMODIFICADOR ACTIVO — RESPETAR ESCENA Y ENCUADRE ORIGINAL: conserva exactamente "
                 "los cuatro límites de la fotografía BASE. Está PROHIBIDO ampliar el lienzo, extender la imagen "
                 "hacia arriba, abajo, izquierda o derecha, hacer outpainting, inventar fondo fuera de la fotografía, "
                 "añadir márgenes o cambiar el tamaño del lienzo. No reveles zonas que no existen en la imagen original. "
@@ -1263,18 +1263,18 @@ class App(tk.Tk):
                 if self._respect_original_frame else ""
             )
             quality_rules=(
-                f"\\n\\nRESOLUCIÓN Y ENCUADRE: conserva exactamente la orientación, proporción y encuadre "
+                f"\n\nRESOLUCIÓN Y ENCUADRE: conserva exactamente la orientación, proporción y encuadre "
                 f"de la fotografía BASE de fondo ({base_width} × {base_height} píxeles). "
                 f"La imagen final debe tener como mínimo {base_width} × {base_height} píxeles o una resolución "
                 "superior; nunca reduzcas la resolución ni entregues una miniatura o vista previa. "
                 "Utiliza la máxima resolución nativa y la máxima calidad que permita la herramienta. "
                 "Si existen opciones de alta resolución o HD, utiliza la más alta disponible. "
                 "No reduzcas el detalle al escalar ni sustituyas la imagen final por una previsualización comprimida. "
-                "\\nFORMATO Y CALIDAD DE ENTREGA: devuelve preferiblemente la composición final como WEBP (.webp) "
+                "\nFORMATO Y CALIDAD DE ENTREGA: devuelve preferiblemente la composición final como WEBP (.webp) "
                 "de alta calidad. Si la herramienta no permite elegir formato o dimensiones, entrega la imagen "
                 "generada en su máxima resolución nativa y con la mayor calidad disponible; no afirmes haber "
                 "producido unas dimensiones o un formato que la herramienta no haya generado. "
-                "\\nNITIDEZ Y DETALLE FOTOGRÁFICO: conserva los detalles finos y las texturas naturales "
+                "\nNITIDEZ Y DETALLE FOTOGRÁFICO: conserva los detalles finos y las texturas naturales "
                 "de rostros, ojos, cabello, piel, ropa, uñas, materiales y escenario. Los detalles deben seguir "
                 "siendo definidos al ampliar la imagen; evita desenfoque, suavizado excesivo, pixelación, artefactos "
                 "de compresión, sobreenfoque artificial y aspecto CGI."
