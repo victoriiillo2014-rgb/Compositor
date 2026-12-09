@@ -1471,7 +1471,7 @@ class App(tk.Tk):
                         "No inventes personas ni componentes no solicitados."+quality_rules+phase_review_rules)
                 header_name="00_INSTRUCCIONES_GENERALES.txt"
                 text1_name="01_TEXTO_1_INTEGRIDAD_VISUAL.txt"
-                message_name=f"02_INSTRUCCIONES_PARTE_{phase_index:02d}.txt"
+                message_name=("02_INSTRUCCIONES_PRINCIPALES_PARTE_01.txt" if phase_index==1 else f"{phase_index+1:02d}_INSTRUCCIONES_COMPLEMENTARIAS_PARTE_{phase_index:02d}.txt")
                 (phase_folder/header_name).write_text(GENERAL_IMAGE_INSTRUCTIONS,encoding="utf-8")
                 (phase_folder/text1_name).write_text(TEXT1_VISUAL_INTEGRITY,encoding="utf-8")
                 (phase_folder/message_name).write_text(prompt,encoding="utf-8")
