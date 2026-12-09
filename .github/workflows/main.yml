@@ -2,7 +2,7 @@ name: Compositor · compilación de prueba (0.8b)
 
 on:
   push:
-    branches: [main, compositor-08-ajustes-guardar-montaje, compositor-08b-webp-encuadre-carpetas]
+    branches: [main, compositor-08-ajustes-guardar-montaje, compositor-08b-webp-encuadre-carpetas, compositor-08b1-reglas-generales]
     paths:
       - "app.py"
       - "compositor/**"
@@ -63,10 +63,10 @@ jobs:
           Los archivos .compositor son portables e incluyen las fotografías utilizadas. La aplicación no envía imágenes automáticamente a la IA: prepara el paquete y el portapapeles.
           '@
           Set-Content -Path "dist/Compositor/LEEME.txt" -Value $readme -Encoding UTF8
-          Compress-Archive -Path "dist/Compositor/*" -DestinationPath "Compositor-0.8b-Vic.zip" -Force
+          Compress-Archive -Path "dist/Compositor/*" -DestinationPath "Compositor-0.8b1-Vic.zip" -Force
       - name: Guardar artefacto ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: Compositor-0.8b-Vic
+          name: Compositor-0.8b1-Vic
           path: Compositor-0.8b-Vic.zip
           if-no-files-found: error
