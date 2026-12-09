@@ -43,7 +43,7 @@ Identidades y rasgos estables. Miradas dirigidas al objetivo correspondiente y e
 Conserva forma, piezas, función y construcción. Peines, cepillos, tijeras, pinzas, alicates, limas, brochas, secadores y tornos deben tener mangos, cabezales, dientes, púas, hojas, puntas y uniones completos. Mecanismos con bisagras, articulaciones, tornillos, resortes, soportes, patas, rejillas, ventilaciones, cables y mandos conectados lógicamente. Objetos apoyados, sostenidos y orientados según su función.
 
 ## 5. Dispositivos móviles y tecnología
-Teléfonos y cámaras con pantalla, marco, esquinas, botones, lentes, módulos, flash, funda y puertos coherentes. Lentes separados y correctamente ubicados. Agarre acorde al tamaño y orientación. No deformes ni dupliques componentes.
+Teléfonos y cámaras con pantalla, marco, esquinas, botones, lentes, módulos, flash, funda y puertos coherentes. Lentes separados y correctamente ubicados. Agarre acorde al tamaño y orientación. Cuando el teléfono se haya proporcionado como referencia o aparezca en cualquiera de las fotografías de referencia, reproduce fielmente el modelo y todos los detalles que realmente se vean, especialmente la disposición del módulo de cámaras. No inventes componentes que no puedan distinguirse; conserva lo visible y mantén la coherencia del dispositivo. No deformes ni dupliques componentes.
 
 ## 6. Ropa, confección, costuras y cierres
 Respeta paneles, cuello, solapas, mangas, cintura, bajos, puños, bolsillos, cinturones, trabillas, forros y capas. Cremalleras, dientes, tiradores, botones, ojales, broches, hebillas, remaches, cordones, lazos, nudos, cintas, elásticos y costuras completos, alineados y conectados. No dividas una prenda única ni fusiones prendas independientes.
@@ -92,6 +92,18 @@ I. Selfie en espejo con chándal rojo brillante: agarre específico y anatómico
 
 ## 18. Tabla de efectos fotográficos legítimos y criterio de corrección
 Pueden ser legítimos: bokeh en plantas o fotografías del fondo, profundidad de campo limitada, ruido de baja iluminación, compresión, suavizado de cámara móvil, retoque de piel, reflejos intensos en vinilo, sombras suaves, joyería desenfocada, manos relajadas parcialmente recortadas, estampados mate, cordones o elásticos integrados en costuras internas y detalles fuera de la resolución. No inventes defectos. Corrige anomalías claras: anatomía imposible, piezas desconectadas, mecanismos incompletos, contactos imposibles, reflejos incompatibles, geometría rota y duplicaciones involuntarias.
+
+## 19. Coherencia de la pose final con toda la escena
+La pose final indicada por el usuario debe gobernar la composición completa. Si la persona debe estar de pie, asegúrate de que realmente esté de pie, con apoyos y distribución del peso creíbles. Adapta la posición de las manos, los objetos, el mobiliario y el entorno a esa pose final. No conserves restos de una composición anterior sentada o tumbada ni posiciones de objetos que contradigan la acción final. La escena debe parecer una única fotografía tomada en ese instante.
+
+La pose final no debe interpretarse de forma aislada: comprueba que las acciones, los puntos de apoyo, la orientación corporal, las manos, los objetos sostenidos y las relaciones con el mobiliario sean compatibles entre sí. Si la pose solicitada no modifica una parte de la escena, conserva esa parte cuando ya sea correcta.
+
+## 20. Integración final del realismo fotográfico
+Aplica el realismo como una propiedad continua de toda la fotografía, no como una mejora aislada de la cara o de las manos. La piel visible de brazos, hombros, cuello, torso, muslos y piernas debe conservar una textura fotográfica natural, con poros sutiles, variaciones tonales y reflejos adecuados a la luz, sin convertirla en una superficie plástica ni añadir imperfecciones exageradas. El cabello, las uñas, la ropa y los objetos deben mantener el mismo nivel de credibilidad que el resto de la escena.
+
+Cuando existan detalles como una chaqueta de cuero, denim, uñas pintadas, una mano sujetando un teléfono, una cama o una planta, reproduce sus materiales y relaciones físicas con precisión: cuero con textura y pliegues, denim con trama y costuras, uñas con acabado real, dedos que sostienen el teléfono con un agarre plausible, ropa de cama con pliegues naturales y plantas con hojas y volumen reconocibles. Estos ejemplos solo se aplican si esos elementos aparecen en la imagen o en las referencias; no los añadas por iniciativa propia.
+
+El detalle debe adaptarse a la pose final y a la composición completa. Si la persona termina de pie, revisa que los apoyos, las manos, el teléfono, la cama, los muebles y el resto del entorno sean compatibles con una escena de pie. Mantén los elementos correctos de la referencia y corrige únicamente incoherencias reales. La meta es una fotografía natural, con textura y pequeñas irregularidades legítimas, no una imagen artificialmente perfecta.
 
 ## Principio de actuación
 Conserva todo lo correcto y coherente. Corrige únicamente defectos o incumplimientos reales, sin estropear aciertos ni introducir nuevos errores. No rehagas innecesariamente la imagen, no inventes detalles y no sacrifiques fidelidad para conseguir perfección artificial."""
