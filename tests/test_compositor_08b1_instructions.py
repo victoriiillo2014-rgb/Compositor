@@ -22,7 +22,8 @@ class Compositor08b1InstructionTests(unittest.TestCase):
         self.assertIn("if len(phase_files)>10:", APP)
         self.assertIn("00_INSTRUCCIONES_GENERALES.txt", APP)
         self.assertIn("01_TEXTO_1_INTEGRIDAD_VISUAL.txt", APP)
-        self.assertIn("02_INSTRUCCIONES_PARTE_", APP)
+        self.assertIn("02_INSTRUCCIONES_PRINCIPALES_PARTE_01.txt", APP)
+        self.assertIn("INSTRUCCIONES_COMPLEMENTARIAS_PARTE_", APP)
 
     def test_every_generation_gets_final_review(self):
         self.assertIn("REVISIÓN FINAL OBLIGATORIA ANTES DE PRESENTAR LA IMAGEN", APP)
