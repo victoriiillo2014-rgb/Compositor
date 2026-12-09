@@ -80,15 +80,15 @@ Distingue errores de generación de rasgos normales: profundidad de campo, bokeh
 
 ## 17. Referencias positivas de calidad fotográfica
 Ejemplos de calidad, no elementos para copiar literalmente:
-A. Manos superpuestas cubriendo ojos: dedos, nudillos, uñas, pliegues, poros, vello fino, punto y anillos naturales.
-B. Puesto de manicura: torno con cable espiral continuo, soporte bajo toalla, cerdas, lámpara UV, fresas y lámpara articulada con resortes, tornillos y ventilación.
-C. Manicura con pinzas y lámparas: contacto preciso, presión natural, brazos ergonómicos, miradas concentradas, mecanismos y cables completos.
-D. Dos mujeres con teléfonos en sillones: agarres y pulgares naturales, miradas a pantalla, costuras y pliegues, pies en recipiente de agua.
-E. Cazadora biker naranja de polipiel: cinturón, hebilla, ojales alineados, broches simétricos, cremalleras definidas, manos naturales y vaqueros cosidos.
-F. Zapatillas de pelo blanco sobre mimbre: pulgar arriba y dedos debajo, fibras individuales, suela moldeada, peso del pie y entramado continuo.
-G. Mono vaquero: bolsillos simétricos, cuello y costuras, cremallera integrada en cintura elástica, manos naturales y grano diagonal del denim.
-H. Leggings tie-dye amarillo/naranja y top blanco: punto acanalado, tensión y pliegues, estampado adaptado, costuras y entorno coherentes.
-I. Selfie en espejo con chándal rojo brillante: agarre natural del móvil, mano libre relajada, perspectiva y reflejo coherentes, brillos siguiendo pliegues, puños elásticos y ruido de poca luz.
+A. Cuatro manos superpuestas cubriendo los ojos: cuatro manos diferenciadas, dedos individualizados, nudillos, uñas, pliegues, poros, vello fino y piel natural; fibras de punto y lana, anillos y relieve del fondo coherentes.
+B. Puesto de manicura: torno eléctrico con cable espiral continuo, patas del soporte metálico bajo la toalla, cerdas de cepillos, lámpara UV, soporte de fresas y lámpara dorada articulada con resortes, tornillos y ventilación; agarres y posturas naturales de técnica y clienta, con sombras realistas.
+C. Manicura con pinzas y dos lámparas articuladas: contacto preciso entre dedos, pinza y uña, presión natural, brazos y hombros ergonómicos, miradas concentradas, mecanismos completos, cables y cabezales definidos.
+D. Dos mujeres usando teléfonos en sillones de salón: agarres naturales, pulgares escribiendo, índice tocando pantalla, nudillos y pliegues, miradas dirigidas al móvil, costuras y pliegues de cojines, reposapiés y pies dentro de recipientes con agua; textiles y luz coherentes.
+E. Cazadora biker de polipiel naranja: cinturón inferior con hebilla metálica y ojales alineados, broches simétricos, cremalleras con dientes y tiradores definidos; mano sujetando el teléfono con agarre anatómico, mano libre relajada, vaqueros con costuras, botón, trabillas y pliegues, sombras del cabello sobre el material naranja.
+F. Zapatillas de pelo blanco sobre mimbre: mano que sujeta con pulgar por encima y cuatro dedos por debajo, fibras individuales del pelo sintético, suela moldeada con curvatura, grosor y reborde, peso natural del pie y posición de los dedos; tejido de mimbre geométricamente continuo y sombras de contacto.
+G. Mono vaquero: cuatro bolsillos simétricos, cuello y costuras de sastrería en hombros, cremallera central integrada en la cintura elástica, pulgares y manos naturales dentro de los bolsillos, cordones trenzados de las zapatillas, grano diagonal del denim y pliegues reales.
+H. Leggings tie-dye amarillo/naranja y top blanco: punto acanalado que sigue caderas y rodillas, tensión y arrugas naturales, estampado que se adapta al estiramiento, costuras verticales tipo corsé y fruncidos; textura de piel, luz interior, zócalo, marco de puerta, suelo de madera, sombras y ruido fotográfico coherentes.
+I. Selfie en espejo con chándal rojo brillante: agarre específico y anatómico del iPhone, mano libre relajada con nudillos y pliegues, perspectiva inclinada del espejo y reflejo del teléfono coherentes, brillos de vinilo/polipiel siguiendo los pliegues, cintura y puños elásticos, ruido de poca luz, sombras suaves, colcha texturizada, collage de fotos en pared y planta.
 
 ## 18. Tabla de efectos fotográficos legítimos y criterio de corrección
 Pueden ser legítimos: bokeh en plantas o fotografías del fondo, profundidad de campo limitada, ruido de baja iluminación, compresión, suavizado de cámara móvil, retoque de piel, reflejos intensos en vinilo, sombras suaves, joyería desenfocada, manos relajadas parcialmente recortadas, estampados mate, cordones o elásticos integrados en costuras internas y detalles fuera de la resolución. No inventes defectos. Corrige anomalías claras: anatomía imposible, piezas desconectadas, mecanismos incompletos, contactos imposibles, reflejos incompatibles, geometría rota y duplicaciones involuntarias.
