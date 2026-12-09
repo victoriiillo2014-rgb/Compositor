@@ -1,0 +1,97 @@
+"""Documentos de instrucciones generales incluidos en cada paquete de generación."""
+
+GENERAL_IMAGE_INSTRUCTIONS = """# INSTRUCCIONES GENERALES PARA LA GENERACIÓN DE IMÁGENES
+
+Para generar la imagen, ten en cuenta todos estos detalles:
+
+Este documento contiene las reglas generales que debes respetar durante todo el proceso de generación de la imagen.
+
+Además de este documento, recibirás uno o varios archivos de texto adicionales. Todos ellos forman parte de un mismo encargo y deben interpretarse como un conjunto único.
+
+## Organización
+- Texto 1 — Reglas generales: integridad visual, coherencia física, anatomía, materiales y realismo fotográfico. Siempre vigente.
+- Texto 2 — Instrucciones principales: trabajo específico, composición, modificaciones, referencias y resultado esperado.
+- Texto 3 y siguientes — Instrucciones complementarias: continuaciones y ampliaciones del mismo trabajo.
+
+## Reglas
+1. Lee y comprende todos los documentos antes de generar.
+2. Todos los textos forman un único encargo; no los interpretes como solicitudes independientes.
+3. Texto 1 permanece vigente durante todo el proceso y también para los textos posteriores.
+4. Respeta íntegramente las instrucciones específicas, sin omitir, simplificar, sustituir ni reinterpretar arbitrariamente.
+5. Si hay varias partes, respeta su orden y continuidad.
+6. Las instrucciones complementarias amplían el encargo y no eliminan automáticamente las anteriores.
+7. Antes de generar, comprueba que has comprendido todos los documentos y no has omitido requisitos, referencias ni relaciones.
+
+## Prioridad
+Consigue el resultado solicitado respetando todas las instrucciones específicas y aplicando permanentemente las reglas generales de integridad visual, coherencia física y realismo fotográfico.
+
+No sacrifiques fidelidad al encargo para conseguir una imagen artificialmente perfecta. Conserva lo correcto, corrige lo incoherente y no inventes detalles innecesarios."""
+
+TEXT1_VISUAL_INTEGRITY = """# TEXTO 1 — INTEGRIDAD VISUAL, COHERENCIA FÍSICA Y CALIDAD DE DETALLE
+Reglas obligatorias durante todo el encargo y todas sus partes. Se aplican al construir, revisar y corregir cada resultado.
+
+## 1. Anatomía humana y extremidades
+Anatomía completa y proporcionada, coherente con perspectiva, postura y encuadre. Mantén continuidad entre hombros, brazos, codos, muñecas y manos, y entre caderas, piernas, rodillas, tobillos y pies. Evita extremidades duplicadas, amputadas, fusionadas, desconectadas, imposibles o que atraviesen objetos. Respeta lateralidad, escala, articulaciones, volumen y apoyos. No inventes partes ocultas.
+
+## 2. Manos, dedos, agarres e interacciones
+Dedos diferenciados, pulgares, nudillos, articulaciones, uñas, pliegues y proporciones naturales. Número y disposición coherentes con la perspectiva. Los agarres deben ser físicamente posibles: dedos rodeando o apoyándose donde corresponde, pulgar natural, contacto y presión creíbles. Evita dedos flotantes, fusionados o atravesando objetos. Manos libres relajadas y funcionales. Comprueba pies y dedos visibles.
+
+## 3. Rostros, miradas, expresiones y posturas
+Identidades y rasgos estables. Miradas dirigidas al objetivo correspondiente y expresiones compatibles con la acción. Cuello, hombros, espalda y extremidades ergonómicos. Peso apoyado de forma creíble; evita equilibrio imposible, articulaciones forzadas y gestos contradictorios.
+
+## 4. Herramientas, mecanismos y objetos
+Conserva forma, piezas, función y construcción. Peines, cepillos, tijeras, pinzas, alicates, limas, brochas, secadores y tornos deben tener mangos, cabezales, dientes, púas, hojas, puntas y uniones completos. Mecanismos con bisagras, articulaciones, tornillos, resortes, soportes, patas, rejillas, ventilaciones, cables y mandos conectados lógicamente. Objetos apoyados, sostenidos y orientados según su función.
+
+## 5. Dispositivos móviles y tecnología
+Teléfonos y cámaras con pantalla, marco, esquinas, botones, lentes, módulos, flash, funda y puertos coherentes. Lentes separados y correctamente ubicados. Agarre acorde al tamaño y orientación. No deformes ni dupliques componentes.
+
+## 6. Ropa, confección, costuras y cierres
+Respeta paneles, cuello, solapas, mangas, cintura, bajos, puños, bolsillos, cinturones, trabillas, forros y capas. Cremalleras, dientes, tiradores, botones, ojales, broches, hebillas, remaches, cordones, lazos, nudos, cintas, elásticos y costuras completos, alineados y conectados. No dividas una prenda única ni fusiones prendas independientes.
+
+## 7. Tejidos, estampados y materiales
+Diferencia algodón, punto, lana, denim, cuero, polipiel, vinilo, satén, pelo sintético, metal, plástico y mimbre. Trama, grano, fibras, pliegues y tensión compatibles con cada material. Estampados, cuadros, rayas, rejillas y lentejuelas siguen la superficie y la perspectiva. Brillos siguiendo volúmenes y pliegues.
+
+## 8. Calzado y accesorios
+Calzado ajustado al pie y al suelo: suela, tacón, puntera, talón, costuras, cordones, ojales y lengüeta coherentes. Cordones con recorrido plausible. Anillos, pendientes, pulseras, collares, cadenas, perlas, gafas, bolsos, cinturones y tatuajes conservan forma, escala, continuidad y posición; no flotan ni atraviesan la piel.
+
+## 9. Pelo y piel
+Cabello con mechones, dirección, volumen, longitud, textura, separación y nacimiento coherentes. Evita masas fundidas y bordes derretidos. Piel con textura natural, poros, pliegues, pequeñas marcas, vello fino y sombras sutiles cuando la resolución lo permita. Evita suavizado plástico y nitidez artificial excesiva.
+
+## 10. Mobiliario, arquitectura y estructuras
+Sillas, sillones, camas, mesas, lavacabezas, reposapiés, estanterías, barandillas, puertas, ventanas y zócalos con geometría, perspectiva y continuidad. Patas, soportes, respaldos, brazos, cojines, uniones, molduras, tiradores y pomos conectados. Nada flota ni se atraviesa.
+
+## 11. Espejos, reflejos y superficies reflectantes
+Reflejos correspondientes a la escena real: personas, manos, teléfonos, objetos, ropa, posturas y posiciones. Respeta geometría, perspectiva, inversión lateral, encuadre y oclusiones. No muestres elementos ausentes ni conserves figuras eliminadas. Cristales y metal reflejan según su material.
+
+## 12. Iluminación, sombras y contacto
+Fuentes de luz coherentes en dirección, intensidad, temperatura y dureza. Sombras proyectadas y de contacto que anclen cuerpos y objetos. Reflejos y brillos según forma y material. Evita sombras contradictorias, halos sin causa y objetos sin sombra cuando deberían tenerla.
+
+## 13. Agua, superficies y efectos ópticos
+Agua, recipientes y superficies transparentes respetan nivel, refracción, transparencia, reflejos y distorsión. Objetos sumergidos con efectos coherentes. Profundidad de campo, desenfoque, bokeh y reflejos acordes con distancia y condiciones fotográficas.
+
+## 14. Coherencia general de la escena
+Comprueba escala, perspectiva, orientación, oclusiones, distancias, continuidad espacial y acciones entre personas, objetos y entorno. Cada persona interactúa con el objeto correcto y cada herramienta se dirige a su zona de uso. No intercambies elementos ni alteres ubicaciones o acciones sin indicación.
+
+## 15. Calidad de imagen y ampliación
+Conserva el máximo detalle real que permitan resolución y herramienta. Texturas, bordes, líneas finas y componentes deben resistir ampliación. Evita desenfoque añadido, pixelación, artefactos, bordes derretidos, doble contorno, sobreenfoque y suavizado excesivo. No sustituyas la imagen final por miniatura o vista previa.
+
+## 16. Respeto por características fotográficas reales
+Distingue errores de generación de rasgos normales: profundidad de campo, bokeh, movimiento, ruido de poca luz, compresión, suavizado de cámara móvil, retoque de piel, reflejos, sombras suaves, grano, enfoque imperfecto y detalles ocultos. Una mano relajada puede quedar recortada; una joya desenfocada; una impresión textil mate sin brillo; un cordón cosido internamente sin ojales. Consérvalos si son plausibles.
+
+## 17. Referencias positivas de calidad fotográfica
+Ejemplos de calidad, no elementos para copiar literalmente:
+A. Manos superpuestas cubriendo ojos: dedos, nudillos, uñas, pliegues, poros, vello fino, punto y anillos naturales.
+B. Puesto de manicura: torno con cable espiral continuo, soporte bajo toalla, cerdas, lámpara UV, fresas y lámpara articulada con resortes, tornillos y ventilación.
+C. Manicura con pinzas y lámparas: contacto preciso, presión natural, brazos ergonómicos, miradas concentradas, mecanismos y cables completos.
+D. Dos mujeres con teléfonos en sillones: agarres y pulgares naturales, miradas a pantalla, costuras y pliegues, pies en recipiente de agua.
+E. Cazadora biker naranja de polipiel: cinturón, hebilla, ojales alineados, broches simétricos, cremalleras definidas, manos naturales y vaqueros cosidos.
+F. Zapatillas de pelo blanco sobre mimbre: pulgar arriba y dedos debajo, fibras individuales, suela moldeada, peso del pie y entramado continuo.
+G. Mono vaquero: bolsillos simétricos, cuello y costuras, cremallera integrada en cintura elástica, manos naturales y grano diagonal del denim.
+H. Leggings tie-dye amarillo/naranja y top blanco: punto acanalado, tensión y pliegues, estampado adaptado, costuras y entorno coherentes.
+I. Selfie en espejo con chándal rojo brillante: agarre natural del móvil, mano libre relajada, perspectiva y reflejo coherentes, brillos siguiendo pliegues, puños elásticos y ruido de poca luz.
+
+## 18. Tabla de efectos fotográficos legítimos y criterio de corrección
+Pueden ser legítimos: bokeh en plantas o fotografías del fondo, profundidad de campo limitada, ruido de baja iluminación, compresión, suavizado de cámara móvil, retoque de piel, reflejos intensos en vinilo, sombras suaves, joyería desenfocada, manos relajadas parcialmente recortadas, estampados mate, cordones o elásticos integrados en costuras internas y detalles fuera de la resolución. No inventes defectos. Corrige anomalías claras: anatomía imposible, piezas desconectadas, mecanismos incompletos, contactos imposibles, reflejos incompatibles, geometría rota y duplicaciones involuntarias.
+
+## Principio de actuación
+Conserva todo lo correcto y coherente. Corrige únicamente defectos o incumplimientos reales, sin estropear aciertos ni introducir nuevos errores. No rehagas innecesariamente la imagen, no inventes detalles y no sacrifiques fidelidad para conseguir perfección artificial."""
