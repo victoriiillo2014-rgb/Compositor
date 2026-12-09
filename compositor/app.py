@@ -1448,14 +1448,14 @@ class App(tk.Tk):
                     "conserves rostros, siluetas ni figuras fantasma originales en ningún reflejo. El reflejo debe ser "
                     "ópticamente coherente con la escena editada.")
                 phase_review_rules=(
-                    "\\n\\nREVISIÓN FINAL OBLIGATORIA ANTES DE PRESENTAR LA IMAGEN: al terminar la generación, "
+                    "\n\nREVISIÓN FINAL OBLIGATORIA ANTES DE PRESENTAR LA IMAGEN: al terminar la generación, "
                     "comprueba el resultado completo frente a TODOS los criterios del Texto 1 adjunto. "
                     "Conserva todo lo correcto y coherente. Corrige únicamente defectos o incumplimientos reales, "
                     "sin estropear los aciertos, alterar las instrucciones específicas ni inventar detalles. "
                     "Corrige sobre esta misma imagen y solo después presenta el resultado de esta parte."
                 )
                 previous_image_review=(
-                    "\\n\\nREVISIÓN INICIAL OBLIGATORIA DE LA IMAGEN ANTERIOR: antes de aplicar las nuevas instrucciones, "
+                    "\n\nREVISIÓN INICIAL OBLIGATORIA DE LA IMAGEN ANTERIOR: antes de aplicar las nuevas instrucciones, "
                     "examina la imagen generada en la parte inmediatamente anterior y compárala con todos los criterios "
                     "del Texto 1 adjunto. Conserva todo lo correcto y coherente; corrige únicamente defectos reales, "
                     "sin estropear los aciertos ni rehacer innecesariamente la composición. Esta imagen revisada sigue "
