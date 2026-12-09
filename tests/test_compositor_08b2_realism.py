@@ -23,7 +23,7 @@ class Compositor08b2RealismTests(unittest.TestCase):
         self.assertIn("## 20. Integración final del realismo fotográfico", RULES)
         self.assertIn("no como una mejora aislada de la cara o de las manos", RULES)
         self.assertIn("no los añadas por iniciativa propia", RULES)
-        self.assertIn("No inventes detalles innecesarios", RULES)
+        self.assertIn("no inventes detalles", RULES)
         self.assertIn("pequeñas irregularidades legítimas", RULES)
 
     def test_version_is_08b2_everywhere(self):
