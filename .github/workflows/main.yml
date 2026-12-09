@@ -57,7 +57,7 @@ jobs:
           4. Pulsa Crear escena para distribuir las piezas sobre la cuadrícula.
           5. Usa Guardar montaje para crear un único archivo .compositor con todas las imágenes y la composición editable.
           6. Usa Precargar montaje para abrir ese archivo y continuar editándolo.
-          7. Pulsa Generar para preparar las imágenes y los mensajes; envía cada parte en orden en una misma conversación de Gemini o ChatGPT.
+          7. Pulsa Generar para preparar cada parte con la cabecera general, Texto 1 completo, instrucciones específicas y hasta 7 imágenes (máximo 10 archivos). Envía las partes en orden en una misma conversación. La generación única y la parte 1 se revisan al final; desde la parte 2 se revisa primero la imagen anterior y después el nuevo resultado.
 
           La configuración local se guarda en Configuracion y los recursos de proyectos recuperados en Diseños.
           Los archivos .compositor son portables e incluyen las fotografías utilizadas. La aplicación no envía imágenes automáticamente a la IA: prepara el paquete y el portapapeles.
