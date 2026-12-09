@@ -13,7 +13,7 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageOps, ImageTk
 
-APP_VERSION = "0.8b - Vic"
+APP_VERSION = "0.8b1 - Vic"
 IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff"), ("Todos los archivos", "*.*"))
 
 class HairCropDialog:
