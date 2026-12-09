@@ -1561,7 +1561,7 @@ class App(tk.Tk):
                     return (3,name,0)
                 selected_names=list(filenames or [])
                 # Adjuntar todos los archivos de la parte, incluidos los tres documentos de texto.
-                files=[str(folder/name) for name in selected_names if (folder/name).is_file()]
+                files=[str(folder/name) for name in selected_names if (folder/name).is_file() and ((folder/name).suffix.lower() in (".webp",".png") or (folder/name).suffix.lower()==".txt")]
                 if not files: raise OSError("No se encontraron archivos para copiar en esta parte.")
                 file_data=("\0".join(files)+"\0\0").encode("utf-16le")
                 class DROPFILES(ctypes.Structure):
