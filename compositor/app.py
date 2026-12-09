@@ -8,6 +8,7 @@ import math
 import re
 import zipfile
 import tkinter as tk
+from compositor.image_instructions import GENERAL_IMAGE_INSTRUCTIONS, TEXT1_VISUAL_INTEGRITY
 from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageOps, ImageTk
@@ -1161,17 +1162,15 @@ class App(tk.Tk):
                 piece_id=self.component_ids[i-1] if i-1<len(self.component_ids) else ""
                 component_name=self.component_names.get(piece_id,f"COMPONENTE {i}")
                 refs.append((f"componente_{i}.webp",path,f"COMPONENTE {i} · {component_name}",self.component_instructions.get(path,"")))
-            # Igual que Cambiador: primera parte = fondo (imagen base) + hasta 8 referencias.
-            # Las siguientes partes llevan hasta 8 referencias nuevas; la base es el
-            # resultado de la parte anterior dentro de la misma conversación.
+            # Tres documentos de texto + hasta siete imágenes = máximo diez archivos por parte.
             phase_groups=[]
             if refs:
-                phase_groups.append(refs[:9])
-                phase_groups.extend(refs[start:start+8] for start in range(9,len(refs),8))
+                phase_groups.append(refs[:7])
+                phase_groups.extend(refs[start:start+7] for start in range(7,len(refs),7))
             phase_count=len(phase_groups)
             if phase_count>1:
                 accepted=messagebox.askokcancel("Generación por partes",
-                    f"Hay {len(refs)} referencias. Se prepararán {phase_count} partes: la primera incluirá el fondo y hasta 8 referencias adicionales; las siguientes, hasta 8 referencias nuevas cada una. "
+                    f"Hay {len(refs)} referencias. Se prepararán {phase_count} partes, con un máximo de 7 imágenes y 3 documentos de texto (10 archivos en total) en cada una. "
                     "Copia cada parte en orden y continúa en la misma conversación de Gemini o ChatGPT. ¿Continuar?",parent=self)
                 if not accepted: return
             output=self.compositions_dir
@@ -1282,11 +1281,13 @@ class App(tk.Tk):
             )
             phases=[]
             for phase_index,group in enumerate(phase_groups,1):
+                phase_folder=package/f"parte_{phase_index:02d}"
+                phase_folder.mkdir(parents=True,exist_ok=True)
                 mapping=[]
                 phase_files=[]
                 for filename,path,label,note in group:
                     image=self._load_reference(path)
-                    image.save(package/filename,format="WEBP",lossless=True,method=6)
+                    image.save(phase_folder/filename,format="WEBP",lossless=True,method=6)
                     mapping.append((filename,label,note))
                     phase_files.append(filename)
                 if phase_index==1:
@@ -1446,16 +1447,38 @@ class App(tk.Tk):
                     "Actualiza también ventanas, cristales, metal pulido, agua y otras superficies reflectantes. No "
                     "conserves rostros, siluetas ni figuras fantasma originales en ningún reflejo. El reflejo debe ser "
                     "ópticamente coherente con la escena editada.")
-                prompt=(action_line+"\n\n"+intro+"\n\nREFERENCIAS DE ESTA PARTE:\n"+reference_list+role_rules+grid_rules+reflection_rules+
+                phase_review_rules=(
+                    "\\n\\nREVISIÓN FINAL OBLIGATORIA ANTES DE PRESENTAR LA IMAGEN: al terminar la generación, "
+                    "comprueba el resultado completo frente a TODOS los criterios del Texto 1 adjunto. "
+                    "Conserva todo lo correcto y coherente. Corrige únicamente defectos o incumplimientos reales, "
+                    "sin estropear los aciertos, alterar las instrucciones específicas ni inventar detalles. "
+                    "Corrige sobre esta misma imagen y solo después presenta el resultado de esta parte."
+                )
+                previous_image_review=(
+                    "\\n\\nREVISIÓN INICIAL OBLIGATORIA DE LA IMAGEN ANTERIOR: antes de aplicar las nuevas instrucciones, "
+                    "examina la imagen generada en la parte inmediatamente anterior y compárala con todos los criterios "
+                    "del Texto 1 adjunto. Conserva todo lo correcto y coherente; corrige únicamente defectos reales, "
+                    "sin estropear los aciertos ni rehacer innecesariamente la composición. Esta imagen revisada sigue "
+                    "siendo la base para los cambios de esta parte. Después aplica las nuevas instrucciones."
+                    if phase_index>1 else ""
+                )
+                prompt=(action_line+"\n\n"+previous_image_review+intro+"\n\nREFERENCIAS DE ESTA PARTE:\n"+reference_list+role_rules+grid_rules+reflection_rules+
                         "\n\nESTILO VISUAL: "+("FOTOREALISTA: conserva apariencia fotográfica natural y realista, con materiales, piel, cabello, ropa e iluminación físicamente creíbles. Evita cualquier acabado de ilustración, animación, videojuego o plástico." if style=="Fotorealista" else style_instruction)+" "+
                         ("\nINSTRUCCIONES ADICIONALES DEL USUARIO: "+instructions if instructions else "")+
                         "\n\nINTEGRACIÓN FOTOGRÁFICA: adapta escala aparente, perspectiva, dirección y temperatura "
                         "de luz, exposición, contraste, sombras de contacto y sombras proyectadas. Ajusta bordes y oclusiones "
                         "para evitar el aspecto de recorte pegado. No modifiques el fondo para facilitar la integración. "
-                        "No inventes personas ni componentes no solicitados."+quality_rules)
-                message_name=f"mensaje_parte_{phase_index:02d}.txt"
-                (package/message_name).write_text(prompt,encoding="utf-8")
-                phases.append((package,prompt,phase_files+[message_name]))
+                        "No inventes personas ni componentes no solicitados."+quality_rules+phase_review_rules)
+                header_name="00_INSTRUCCIONES_GENERALES.txt"
+                text1_name="01_TEXTO_1_INTEGRIDAD_VISUAL.txt"
+                message_name=f"02_INSTRUCCIONES_PARTE_{phase_index:02d}.txt"
+                (phase_folder/header_name).write_text(GENERAL_IMAGE_INSTRUCTIONS,encoding="utf-8")
+                (phase_folder/text1_name).write_text(TEXT1_VISUAL_INTEGRITY,encoding="utf-8")
+                (phase_folder/message_name).write_text(prompt,encoding="utf-8")
+                phase_files.extend([header_name,text1_name,message_name])
+                if len(phase_files)>10:
+                    raise RuntimeError(f"La parte {phase_index} supera el límite de 10 archivos ({len(phase_files)}).")
+                phases.append((phase_folder,prompt,phase_files))
             self.status.configure(text=f"{len(phases)} partes preparadas en: {package}")
             self._last_generation_package=str(package)
             self._last_generation_phases=[(str(folder),prompt,list(files)) for folder,prompt,files in phases]
@@ -1485,9 +1508,7 @@ class App(tk.Tk):
         win.resizable(True,True); win.transient(self)
         ttk.Label(win,text=f"Generación preparada en {len(phases)} parte(s)",
                   font=("Segoe UI",13,"bold")).pack(padx=18,pady=(16,5))
-        ttk.Label(win,text="Pulsa cada parte en orden. Pega y envía la parte 1; después continúa en la misma "
-            "conversación de la IA con la parte 2 y las siguientes. No vuelvas a adjuntar el fondo en las partes "
-            "posteriores: la IA debe continuar desde su último resultado generado.",
+        ttk.Label(win,text="Cada parte incluye la cabecera general, Texto 1 completo, instrucciones específicas y hasta 7 imágenes (máximo 10 archivos). Pulsa las partes en orden y continúa siempre en la misma conversación. Desde la parte 2, la IA debe revisar el resultado anterior y trabajar sobre él.",
             wraplength=455,justify="center").pack(padx=18,pady=(0,12))
         list_frame=ttk.Frame(win); list_frame.pack(fill="both",expand=True,padx=24,pady=4)
         list_frame.rowconfigure(0,weight=1); list_frame.columnconfigure(0,weight=1)
@@ -1539,11 +1560,8 @@ class App(tk.Tk):
                         return (2,number,0)
                     return (3,name,0)
                 selected_names=list(filenames or [])
-                files=[str(folder/name) for name in selected_names
-                       if (folder/name).is_file() and (folder/name).suffix.lower() in (".webp",".png")]
-                message_path=next((folder/name for name in selected_names
-                                   if (folder/name).is_file() and name.lower().endswith(".txt")),None)
-                if message_path: files.append(str(message_path))
+                # Adjuntar todos los archivos de la parte, incluidos los tres documentos de texto.
+                files=[str(folder/name) for name in selected_names if (folder/name).is_file()]
                 if not files: raise OSError("No se encontraron archivos para copiar en esta parte.")
                 file_data=("\0".join(files)+"\0\0").encode("utf-16le")
                 class DROPFILES(ctypes.Structure):
