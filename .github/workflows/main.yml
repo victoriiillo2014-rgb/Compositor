@@ -1,4 +1,4 @@
-name: Compositor · compilación de prueba (0.8b)
+name: Compositor · compilación de prueba (0.8b1)
 
 on:
   push:
@@ -49,7 +49,7 @@ jobs:
         shell: pwsh
         run: |
           $readme = @'
-          COMPOSITOR 0.8b - VIC
+          COMPOSITOR 0.8b1 - VIC
 
           1. Descomprime todo el contenido del ZIP en una carpeta.
           2. Ejecuta Compositor.exe.
