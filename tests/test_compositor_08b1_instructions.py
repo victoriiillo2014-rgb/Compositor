@@ -35,7 +35,8 @@ class Compositor08b1InstructionTests(unittest.TestCase):
         self.assertIn("previous_image_review+intro", APP)
 
     def test_clipboard_includes_all_documents(self):
-        self.assertIn("files=[str(folder/name) for name in selected_names if (folder/name).is_file()]", APP)
+        self.assertIn('suffix.lower()==".txt"', APP)
+        self.assertIn('suffix.lower() in (".webp",".png")', APP)
 
 
 if __name__ == "__main__":
