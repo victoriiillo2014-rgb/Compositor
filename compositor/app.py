@@ -1361,7 +1361,7 @@ class App(tk.Tk):
                     "Conserva su rostro, rasgos faciales, piel, gafas y características reconocibles. Correspondencia fija: "
                     "PERSONA 1 usa persona_1_identidad; PERSONA 2 usa persona_2_identidad; PERSONA 3 usa persona_3_identidad; "
                     "PERSONA 4 usa persona_4_identidad. Nunca mezcles ni transfieras rasgos entre personas.\n\n"
-                    "PROCEDENCIA INDIVIDUAL DE LOS CINCO RASGOS: casilla marcada = el rasgo lo aporta la persona nueva y NO debes "
+                    "PROCEDENCIA INDIVIDUAL DE LOS CINCO RASGOS: Casilla marcada = ese rasgo lo aporta la persona nueva y NO debes "
                     "memorizarlo ni copiarlo de la figura original. Casilla desmarcada = analiza y memoriza ese rasgo de la figura "
                     "original correspondiente para conservarlo en la sustitución. Aplica la decisión de cada ficha por separado.\n"
                     + individual_memory_text
