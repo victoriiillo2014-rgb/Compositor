@@ -11,10 +11,14 @@ import tkinter as tk
 from compositor.image_instructions import GENERAL_IMAGE_INSTRUCTIONS, TEXT1_VISUAL_INTEGRITY
 from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
-from PIL import Image, ImageOps, ImageTk
+from PIL import Image, ImageGrab, ImageOps, ImageTk
 
 APP_VERSION = "0.8b2 - Vic"
 IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff"), ("Todos los archivos", "*.*"))
+PERSON_TRAIT_LABELS = (("makeup", "Maquillaje"), ("clothing", "Ropa"), ("footwear", "Calzado"), ("nails", "Uñas"), ("accessories", "Accesorios"))
+
+def _default_person_traits():
+    return {key: True for key, _label in PERSON_TRAIT_LABELS}
 
 class HairCropDialog:
     """Recorte con zoom y selección rectangular, siguiendo el comportamiento de Cambiador."""
@@ -93,7 +97,7 @@ class App(tk.Tk):
             self.state("zoomed")
         except tk.TclError:
             self.geometry("1200x800")
-        self.people = [{"identity": None, "pose": None, "instruction": ""} for _ in range(4)]
+        self.people = [{"identity": None, "pose": None, "instruction": "", "traits": _default_person_traits()} for _ in range(4)]
         self.background = None
         self.components = []
         self.component_ids = []
@@ -102,6 +106,7 @@ class App(tk.Tk):
         self.selected_component_index = None
         self._component_thumbs = []
         self.person_instruction_vars = []
+        self.person_trait_vars = []
         self.saved_layout = None
         self._state_file = self._get_state_file()
         self.designs_dir = self._get_designs_dir()
@@ -143,6 +148,7 @@ class App(tk.Tk):
         # El editor sustituye temporalmente la pantalla; al volver, reconstruir
         # las listas de controles evita conservar referencias a widgets destruidos.
         self.person_instruction_vars=[]
+        self.person_trait_vars=[]
         self._component_thumbs=[]
         # La pantalla se reconstruye al entrar/salir del editor; evitar conservar
         # una referencia al selector de vestuario de la pantalla anterior.
@@ -205,6 +211,15 @@ class App(tk.Tk):
             instruction_entry=ttk.Entry(box,textvariable=instruction_var)
             instruction_entry.pack(fill="x",pady=(1,2))
             instruction_entry.bind("<FocusOut>",lambda _e:self._persist_state())
+            trait_box=ttk.LabelFrame(box,text="Rasgos que aporta la persona nueva",padding=(3,2))
+            trait_box.pack(fill="x",pady=(2,0))
+            trait_vars={}
+            for trait_index,(trait_key,trait_label) in enumerate(PERSON_TRAIT_LABELS):
+                trait_var=tk.BooleanVar(value=bool(self.people[i].get("traits",_default_person_traits()).get(trait_key,True)))
+                trait_vars[trait_key]=trait_var
+                ttk.Checkbutton(trait_box,text=trait_label,variable=trait_var,
+                    command=self._persist_state).grid(row=trait_index//3,column=trait_index%3,sticky="w",padx=2)
+            self.person_trait_vars.append(trait_vars)
         comp=ttk.LabelFrame(content_frame,text="Componentes adicionales (objetos, vehículos, animales, mobiliario…)",padding=5)
         comp.grid(row=1,column=0,sticky="ew",padx=2,pady=2); comp.columnconfigure(0,weight=1)
         self.component_gallery=ttk.Frame(comp); self.component_gallery.grid(row=0,column=0,sticky="ew")
@@ -223,16 +238,6 @@ class App(tk.Tk):
             variable=self.respect_original_frame_var,command=self._persist_state).pack(side="right")
         self.instructions=tk.Text(lower,height=2,wrap="word"); self.instructions.pack(fill="x")
         row=ttk.Frame(lower); row.pack(anchor="center",pady=3)
-        ttk.Label(row,text="¿Qué ropa debe prevalecer?").pack(side="left",padx=(14,4))
-        self.clothing_priority=ttk.Combobox(row,state="readonly",width=29,
-            values=["Personas de la escena original","Personas insertadas"])
-        self.clothing_priority.set(self._saved_clothing_priority); self.clothing_priority.pack(side="left",padx=4)
-        self.clothing_priority.bind("<<ComboboxSelected>>",lambda _e:self._persist_state())
-        ttk.Label(row,text="¿De quién tomar el color de uñas?").pack(side="left",padx=(14,4))
-        self.nails_priority=ttk.Combobox(row,state="readonly",width=25,
-            values=["Personas insertadas","Personas de la escena original"])
-        self.nails_priority.set(self._saved_nails_priority); self.nails_priority.pack(side="left",padx=4)
-        self.nails_priority.bind("<<ComboboxSelected>>",lambda _e:self._persist_state())
         self.delete_comp_button=ttk.Button(row,text="Borrar escena",command=self.delete_composition)
         self.compose_button=ttk.Button(row,text="Editar escena" if self.saved_layout else "Crear escena",command=self.open_composition)
         if self.saved_layout: self.delete_comp_button.pack(side="left",padx=(10,4))
@@ -364,7 +369,8 @@ class App(tk.Tk):
             if not isinstance(data,dict): return
             people=data.get("people")
             if isinstance(people,list) and len(people)==4:
-                self.people=[{"identity":p.get("identity"),"pose":p.get("pose"),"instruction":p.get("instruction","")} for p in people]
+                self.people=[{"identity":p.get("identity"),"pose":p.get("pose"),"instruction":p.get("instruction",""),
+                    "traits":{key:bool(p.get("traits",{}).get(key,True)) for key,_label in PERSON_TRAIT_LABELS}} for p in people]
             self.background=data.get("background")
             self.grid_resolution=data.get("grid_resolution","1920 × 1080")
             self.grid_divisor=int(data.get("grid_divisor",3))
@@ -422,6 +428,8 @@ class App(tk.Tk):
                 self._saved_nails_priority=self.nails_priority.get()
             for i,var in enumerate(getattr(self,"person_instruction_vars",[])):
                 self.people[i]["instruction"]=var.get().strip()
+            for i,trait_vars in enumerate(getattr(self,"person_trait_vars",[])):
+                self.people[i]["traits"]={key:bool(var.get()) for key,var in trait_vars.items()}
             frame_var=getattr(self,"respect_original_frame_var",None)
             if frame_var is not None: self._respect_original_frame=bool(frame_var.get())
             data={"people":self.people,"background":self.background,"components":self.components,
@@ -552,14 +560,36 @@ class App(tk.Tk):
                   wraplength=470,justify="center").pack(fill="x",pady=(0,12))
         ttk.Label(frame,text="Texto adicional para el nombre (opcional):").pack(anchor="w")
         name=tk.StringVar(); ttk.Entry(frame,textvariable=name).pack(fill="x",pady=(3,10))
-        selected={"path":None}
-        photo_label=ttk.Label(frame,text="No has seleccionado la fotografía final.")
+        selected={"path":None,"image":None}
+        photo_label=ttk.Label(win,text="No has seleccionado la fotografía final.")
         photo_label.pack(anchor="w",pady=(0,6))
         def choose():
             path=filedialog.askopenfilename(parent=win,title="Seleccionar fotografía final",
                 filetypes=[("Imágenes","*.png *.jpg *.jpeg *.webp *.bmp"),("Todos los archivos","*.*")])
-            if path: selected["path"]=path; photo_label.configure(text=Path(path).name)
-        ttk.Button(frame,text="Adjuntar fotografía final…",command=choose).pack(anchor="w",pady=(0,10))
+            if path:
+                selected["path"]=path; selected["image"]=None
+                photo_label.configure(text=Path(path).name)
+        def paste_final_photo():
+            try:
+                data=ImageGrab.grabclipboard()
+                if isinstance(data,Image.Image):
+                    selected["image"]=ImageOps.exif_transpose(data).convert("RGB").copy()
+                    selected["path"]=None
+                    photo_label.configure(text="Fotografía pegada desde el portapapeles")
+                elif isinstance(data,list) and data:
+                    candidate=next((item for item in data if isinstance(item,str) and Path(item).is_file()),None)
+                    if not candidate: raise ValueError("El portapapeles no contiene un archivo de imagen válido.")
+                    with Image.open(candidate) as source:
+                        selected["image"]=ImageOps.exif_transpose(source).convert("RGB").copy()
+                    selected["path"]=None
+                    photo_label.configure(text=f"Fotografía pegada: {Path(candidate).name}")
+                else:
+                    messagebox.showinfo("Portapapeles vacío","Copia primero una imagen y pulsa «Pegar desde portapapeles».",parent=win)
+            except Exception as exc:
+                messagebox.showerror("No se pudo pegar la fotografía",str(exc),parent=win)
+        photo_buttons=ttk.Frame(frame); photo_buttons.pack(fill="x",pady=(0,10))
+        ttk.Button(photo_buttons,text="Adjuntar fotografía final…",command=choose).pack(side="left")
+        ttk.Button(photo_buttons,text="Pegar desde portapapeles",command=paste_final_photo).pack(side="left",padx=(8,0))
         ttk.Label(frame,text="¿Tuviste que añadir algún comentario adicional para poder componer la foto final?").pack(anchor="w")
         additional_comments=tk.Text(frame,height=4,wrap="word")
         additional_comments.pack(fill="both",expand=True,pady=(3,10))
@@ -573,7 +603,8 @@ class App(tk.Tk):
             try:
                 comments=additional_comments.get("1.0","end-1c").strip()
                 self._saved_additional_comments=comments
-                path=self._write_generated_design(safe,selected["path"],comments)
+                final_photo=selected["image"] if selected["image"] is not None else selected["path"]
+                path=self._write_generated_design(safe,final_photo,comments)
                 win.destroy()
                 self.status.configure(text=f"Diseño guardado: {path.name}")
                 self._cleanup_generation_package()
@@ -635,10 +666,14 @@ class App(tk.Tk):
                 for i,phase_data in enumerate(getattr(self,"_last_generation_phases",[]),1):
                     z.writestr(f"prompts/parte_{i:02d}.txt",phase_data[1])
                 if final_photo:
-                    with Image.open(final_photo) as im:
-                        import io
-                        buf=io.BytesIO(); im.convert("RGB").save(buf,format="WEBP",quality=95,method=6)
-                        z.writestr("final_photo.webp",buf.getvalue())
+                    import io
+                    if isinstance(final_photo,Image.Image):
+                        final_image=ImageOps.exif_transpose(final_photo).convert("RGB")
+                    else:
+                        with Image.open(final_photo) as source:
+                            final_image=ImageOps.exif_transpose(source).convert("RGB").copy()
+                    buf=io.BytesIO(); final_image.save(buf,format="WEBP",quality=95,method=6)
+                    z.writestr("final_photo.webp",buf.getvalue())
             temp.replace(destination)
             return destination
         except Exception:
@@ -700,7 +735,8 @@ class App(tk.Tk):
                   font=("Segoe UI",13,"bold")).pack(pady=(0,10))
         images_row=ttk.Frame(outer); images_row.pack(fill="x",pady=(0,12))
         thumbs=[]
-        for key,label in (("background.png","Fondo original"),("composition.png","Composición enviada"),("final_photo.png","Resultado final")):
+        final_photo_key="final_photo.webp" if "final_photo.webp" in images else "final_photo.png"
+        for key,label in (("background.png","Fondo original"),("composition.png","Composición enviada"),(final_photo_key,"Resultado final")):
             tile=ttk.LabelFrame(images_row,text=label,padding=5); tile.pack(side="left",fill="both",expand=True,padx=4)
             if key in images:
                 with Image.open(__import__("io").BytesIO(images[key])) as im:
@@ -746,7 +782,8 @@ class App(tk.Tk):
             people=payload.get("people",[])
             if not isinstance(people,list) or len(people)!=4: raise ValueError("El proyecto debe contener cuatro fichas de persona.")
             self.background=restore(payload.get("background"))
-            self.people=[{"identity":restore(p.get("identity")),"pose":restore(p.get("pose")),"instruction":p.get("instruction","")} for p in people]
+            self.people=[{"identity":restore(p.get("identity")),"pose":restore(p.get("pose")),"instruction":p.get("instruction",""),
+                "traits":{key:bool(p.get("traits",{}).get(key,True)) for key,_label in PERSON_TRAIT_LABELS}} for p in people]
             self.components=[restore(p) for p in payload.get("components",[])]
             self.component_ids=payload.get("component_ids",[])
             if len(self.component_ids)!=len(self.components): self.component_ids=[f"component_{i+1}" for i in range(len(self.components))]
@@ -850,7 +887,7 @@ class App(tk.Tk):
             parent=self
         ):
             return
-        self.people=[{"identity":None,"pose":None,"instruction":""} for _ in range(4)]
+        self.people=[{"identity":None,"pose":None,"instruction":"","traits":_default_person_traits()} for _ in range(4)]
         self.background=None
         self.components=[]
         self.component_ids=[]
@@ -869,10 +906,10 @@ class App(tk.Tk):
         self.grid_divisor=3
         for var in self.person_instruction_vars:
             var.set("")
+        for trait_vars in self.person_trait_vars:
+            for var in trait_vars.values(): var.set(True)
         self.instructions.delete("1.0","end")
         self.style.set("Fotorealista")
-        self.clothing_priority.set(self._saved_clothing_priority)
-        self.nails_priority.set(self._saved_nails_priority)
         self.grid_resolution_var.set(self.grid_resolution)
         self.grid_divisor_var.set(str(self.grid_divisor))
         self.grid_result_label.configure(text=self._grid_description())
