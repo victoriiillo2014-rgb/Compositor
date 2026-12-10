@@ -83,9 +83,9 @@ class Compositor08cTests(unittest.TestCase):
         self.assertIn("reflejos", review)
         self.assertIn("geometría", review)
 
-    def test_version_is_08c(self):
-        self.assertIn('"version": "0.8c - Vic"', VERSION)
-        self.assertIn("0.8c - Vic", VERSION_INFO)
+    def test_version_is_08d(self):
+        self.assertIn('"version": "0.8d - Independiente"', VERSION)
+        self.assertIn("0.8d - Independiente", VERSION_INFO)
 
 
 
