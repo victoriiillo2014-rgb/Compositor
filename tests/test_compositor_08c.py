@@ -84,6 +84,7 @@ class Compositor08cTests(unittest.TestCase):
         self.assertIn("geometría", review)
 
     def test_version_is_08e2(self):
+        self.assertIn('APP_VERSION = "0.8e2 - Independiente"', APP)
         self.assertIn('"version": "0.8e2 - Independiente"', VERSION)
         self.assertIn("0.8e2 - Independiente", VERSION_INFO)
 
@@ -149,6 +150,9 @@ class Compositor08cTests(unittest.TestCase):
         self.assertIn('header_name="00_INSTRUCCIONES_GENERALES.txt"', APP)
         self.assertIn('text1_name="01_TEXTO_1_INTEGRIDAD_VISUAL.txt"', APP)
         self.assertIn("comprueba el resultado completo frente a TODOS los criterios del Texto 1 adjunto", APP)
+        self.assertIn("REVISIÓN INICIAL OBLIGATORIA DE LA IMAGEN ANTERIOR", APP)
+        self.assertIn("Esta imagen revisada sigue siendo la base para los cambios de esta parte", APP)
+        self.assertIn("ópticamente coherente con la escena editada", APP)
         self.assertIn("## Método obligatorio de autocomprobación", RULES)
         self.assertIn("## 28. Búsqueda activa y minuciosa de fallos en cada comprobación", RULES)
 
