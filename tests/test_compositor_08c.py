@@ -59,6 +59,30 @@ class Compositor08cTests(unittest.TestCase):
         ):
             self.assertIn(heading, RULES)
 
+    def test_visual_integrity_rules_check_real_failure_modes(self):
+        required_phrases = (
+            "qué brazo, mano, pierna o dedo pertenece a cada persona",
+            "Mantén límites visuales claros",
+            "origen, recorrido, unión y terminación",
+            "perspectiva y continuidad espacial",
+            "anatomía reconocible y completa",
+            "realiza una revisión global por zonas",
+            "línea de nacimiento",
+            "longitud, forma, acabado y estilo deben ser consistentes",
+            "sin uñas deformes, artificiales o excesivamente perfectas",
+        )
+        for phrase in required_phrases:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, RULES)
+
+    def test_global_review_preserves_legitimate_photographic_characteristics(self):
+        review = RULES.split("## 26. Revisión física y visual de toda la fotografía", 1)[1]
+        review = review.split("## 27.", 1)[0]
+        self.assertIn("Corrige solo anomalías claras", review)
+        self.assertIn("características fotográficas legítimas", review)
+        self.assertIn("reflejos", review)
+        self.assertIn("geometría", review)
+
     def test_version_is_08c(self):
         self.assertIn('"version": "0.8c - Vic"', VERSION)
         self.assertIn("0.8c - Vic", VERSION_INFO)
