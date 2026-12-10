@@ -1,3 +1,4 @@
+# Compilación reproducible de la rama de espejos 0.8c3.
 name: Crear Compositor 0.8c3 independiente
 
 on:
