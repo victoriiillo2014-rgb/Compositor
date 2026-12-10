@@ -72,7 +72,7 @@ class Compositor08cTests(unittest.TestCase):
             "longitud, forma, acabado y estilo deben ser consistentes",
             "sin uñas deformes, artificiales o excesivamente perfectas",
             "No repitas mecánicamente una misma pose de mano",
-            "Respeta la postura de las piernas que corresponde a la fotografía",
+            "Conserva la postura de las piernas que corresponde a la fotografía",
             "La ropa debe adaptarse de forma creíble a la pose",
             "evita que compartan poses clonadas",
         )
