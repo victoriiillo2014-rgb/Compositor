@@ -13,7 +13,7 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageGrab, ImageOps, ImageTk
 
-APP_VERSION = "0.8e2 - Independiente"
+APP_VERSION = "0.8c3 - Independiente"
 IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff"), ("Todos los archivos", "*.*"))
 PERSON_TRAIT_LABELS = (("makeup", "Maquillaje"), ("clothing", "Ropa"), ("footwear", "Calzado"), ("nails", "Uñas"), ("accessories", "Accesorios"))
 BACKGROUND_TRAIT_LABELS = (
@@ -89,6 +89,99 @@ class HairCropDialog:
         self.result=self.image.crop((left,top,right,bottom)); self.win.destroy()
 
 
+class MirrorSelectionDialog:
+    """Permite marcar varias zonas de espejo sobre la fotografía completa."""
+    def __init__(self,parent,image,initial_zones=None):
+        self.image=image.convert("RGB").copy()
+        self.zones=[dict(zone) for zone in (initial_zones or [])]
+        self.result=None
+        self.scale=min(900/self.image.width,570/self.image.height,1.0)
+        self.start=None; self.rect=None; self.photo=None
+        self.win=tk.Toplevel(parent); self.win.title("Marcar zonas de espejo")
+        self.win.geometry("1080x790"); self.win.minsize(650,480); self.win.transient(parent)
+        try: self.win.state("zoomed")
+        except tk.TclError: pass
+        ttk.Label(self.win,text="Marca con el ratón cada espejo o superficie de espejo. Puedes señalar varias zonas en la misma fotografía.",
+            wraplength=900,justify="center").pack(pady=(10,5))
+        tools=ttk.Frame(self.win); tools.pack(fill="x",padx=10)
+        ttk.Button(tools,text="−",width=4,command=lambda:self.zoom(0.8)).pack(side="left")
+        ttk.Button(tools,text="+",width=4,command=lambda:self.zoom(1.25)).pack(side="left",padx=4)
+        ttk.Button(tools,text="Ajustar",command=self.fit).pack(side="left",padx=4)
+        ttk.Button(tools,text="Deshacer última",command=self.undo).pack(side="left",padx=(12,3))
+        ttk.Button(tools,text="Borrar todas",command=self.clear).pack(side="left",padx=3)
+        ttk.Button(tools,text="ACEPTAR ZONAS",command=self.accept).pack(side="right",padx=6)
+        self.counter=tk.StringVar(value=self._count_text())
+        ttk.Label(tools,textvariable=self.counter).pack(side="right",padx=10)
+        buttons=ttk.Frame(self.win); buttons.pack(side="bottom",fill="x",pady=(4,12))
+        ttk.Button(buttons,text="Cancelar",command=self.win.destroy).pack(side="left",padx=5)
+        ttk.Button(buttons,text="Guardar zonas marcadas",command=self.accept).pack(side="right",padx=5)
+        area=ttk.Frame(self.win); area.pack(fill="both",expand=True,padx=10,pady=8)
+        self.canvas=tk.Canvas(area,bg="#202020",highlightthickness=0)
+        self.canvas.grid(row=0,column=0,sticky="nsew")
+        xs=ttk.Scrollbar(area,orient="horizontal",command=self.canvas.xview)
+        ys=ttk.Scrollbar(area,orient="vertical",command=self.canvas.yview)
+        xs.grid(row=1,column=0,sticky="ew"); ys.grid(row=0,column=1,sticky="ns")
+        self.canvas.configure(xscrollcommand=xs.set,yscrollcommand=ys.set)
+        area.rowconfigure(0,weight=1); area.columnconfigure(0,weight=1)
+        self.canvas.bind("<ButtonPress-1>",self.begin)
+        self.canvas.bind("<B1-Motion>",self.drag)
+        self.canvas.bind("<ButtonRelease-1>",self.finish)
+        self.draw()
+        self.win.bind("<Escape>",lambda _e:self.win.destroy())
+        parent.wait_window(self.win)
+    def _count_text(self):
+        return f"{len(self.zones)} zona(s) marcada(s)"
+    def draw(self):
+        w=max(1,int(self.image.width*self.scale)); h=max(1,int(self.image.height*self.scale))
+        self.photo=ImageTk.PhotoImage(self.image.resize((w,h),Image.Resampling.LANCZOS))
+        self.canvas.delete("all")
+        self.canvas.create_image(0,0,anchor="nw",image=self.photo,tags="photo")
+        for index,zone in enumerate(self.zones,1):
+            x1=zone["x"]*w; y1=zone["y"]*h
+            x2=(zone["x"]+zone["w"])*w; y2=(zone["y"]+zone["h"])*h
+            self.canvas.create_rectangle(x1,y1,x2,y2,outline="#00ff66",width=3)
+            self.canvas.create_text(x1+5,y1+5,anchor="nw",text=f"Espejo {index}",fill="#00ff66",
+                font=("Segoe UI",10,"bold"))
+        self.canvas.configure(scrollregion=(0,0,w,h))
+        self.rect=None
+        self.counter.set(self._count_text())
+    def fit(self):
+        self.scale=min(900/self.image.width,570/self.image.height,1.0); self.draw()
+    def zoom(self,factor):
+        self.scale=max(.1,min(5.0,self.scale*factor)); self.draw()
+    def begin(self,event):
+        x,y=self.canvas.canvasx(event.x),self.canvas.canvasy(event.y)
+        self.start=(x,y)
+        if self.rect: self.canvas.delete(self.rect)
+        self.rect=self.canvas.create_rectangle(x,y,x,y,outline="#ffff00",width=3,dash=(5,3))
+    def drag(self,event):
+        if self.start and self.rect:
+            x,y=self.canvas.canvasx(event.x),self.canvas.canvasy(event.y)
+            self.canvas.coords(self.rect,self.start[0],self.start[1],x,y)
+    def finish(self,_event):
+        if not self.start or not self.rect:return
+        x1,y1,x2,y2=self.canvas.coords(self.rect)
+        left,right=sorted((x1,x2)); top,bottom=sorted((y1,y2))
+        width=max(1,int(self.image.width*self.scale)); height=max(1,int(self.image.height*self.scale))
+        left=max(0,min(width,left)); right=max(0,min(width,right))
+        top=max(0,min(height,top)); bottom=max(0,min(height,bottom))
+        if right-left>=10 and bottom-top>=10:
+            self.zones.append({"x":left/width,"y":top/height,"w":(right-left)/width,"h":(bottom-top)/height})
+        self.start=None
+        self.draw()
+    def undo(self):
+        if self.zones:self.zones.pop()
+        self.draw()
+    def clear(self):
+        self.zones=[]; self.draw()
+    def accept(self):
+        if not self.zones:
+            messagebox.showinfo("No hay zonas marcadas","Marca al menos una zona de espejo antes de aceptar.",parent=self.win)
+            return
+        self.result=[dict(zone) for zone in self.zones]
+        self.win.destroy()
+
+
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -114,6 +207,8 @@ class App(tk.Tk):
         self.people = [{"identity": None, "pose": None, "instruction": "", "traits": _default_person_traits()} for _ in range(4)]
         self.background = None
         self.background_traits = {key:"" for key,_label in BACKGROUND_TRAIT_LABELS}
+        self.contains_mirrors = False
+        self.mirror_zones = []
         self._loaded_project_instructions = ""
         self._loaded_project_path = None
         self.components = []
@@ -197,6 +292,15 @@ class App(tk.Tk):
         for c in range(5): refs.columnconfigure(c,weight=1)
         bgbox=ttk.LabelFrame(refs,text="Fondo / ambientación",padding=5); bgbox.grid(row=0,column=0,sticky="nsew",padx=4)
         ttk.Button(bgbox,text="Seleccionar fotografía",command=self.choose_background).pack(fill="x",pady=(0,4))
+        self.contains_mirrors_var=tk.BooleanVar(value=self.contains_mirrors)
+        ttk.Checkbutton(bgbox,text="¿Contiene espejos?",variable=self.contains_mirrors_var,
+            command=self.toggle_mirrors).pack(anchor="w",pady=(0,2))
+        mirror_controls=ttk.Frame(bgbox); mirror_controls.pack(fill="x",pady=(0,4))
+        self.mirror_zones_button=ttk.Button(mirror_controls,text="Marcar zonas de espejo",
+            command=self.select_mirror_zones,state="normal" if self.contains_mirrors and self.background else "disabled")
+        self.mirror_zones_button.pack(side="left",fill="x",expand=True)
+        self.mirror_zones_status_var=tk.StringVar(value=(f"{len(self.mirror_zones)} zona(s) marcada(s)" if self.mirror_zones else "Sin zonas marcadas"))
+        ttk.Label(mirror_controls,textvariable=self.mirror_zones_status_var).pack(side="left",padx=(5,0))
         ttk.Button(bgbox,text="Rasgos a respetar",command=self.edit_background_traits).pack(fill="x",pady=(0,4))
         self.background_thumb=ttk.Label(bgbox,text="Sin fondo seleccionado",anchor="center")
         self.background_thumb.pack(fill="both",expand=True,pady=3)
@@ -388,6 +492,11 @@ class App(tk.Tk):
                 self.people=[{"identity":p.get("identity"),"pose":p.get("pose"),"instruction":p.get("instruction",""),
                     "traits":{key:bool(p.get("traits",{}).get(key,True)) for key,_label in PERSON_TRAIT_LABELS}} for p in people]
             self.background=data.get("background")
+            self.contains_mirrors=bool(data.get("contains_mirrors",False))
+            raw_mirror_zones=data.get("mirror_zones",[])
+            self.mirror_zones=[{key:float(zone[key]) for key in ("x","y","w","h")}
+                for zone in raw_mirror_zones if isinstance(zone,dict)
+                and all(key in zone for key in ("x","y","w","h"))] if isinstance(raw_mirror_zones,list) else []
             raw_background_traits=data.get("background_traits",{})
             if isinstance(raw_background_traits,dict):
                 self.background_traits={key:str(raw_background_traits.get(key,"")) for key,_label in BACKGROUND_TRAIT_LABELS}
@@ -448,6 +557,7 @@ class App(tk.Tk):
             frame_var=getattr(self,"respect_original_frame_var",None)
             if frame_var is not None: self._respect_original_frame=bool(frame_var.get())
             data={"people":self.people,"background":self.background,"background_traits":self.background_traits,
+                  "contains_mirrors":self.contains_mirrors,"mirror_zones":self.mirror_zones,
                   "loaded_project_instructions":self._loaded_project_instructions,
                   "loaded_project_path":self._loaded_project_path,"components":self.components,
                   "component_ids":self.component_ids,"component_instructions":self.component_instructions,
@@ -470,6 +580,7 @@ class App(tk.Tk):
         self._persist_state()
         payload={"format":"compositor-project","format_version":1,
             "people":self.people,"background":self.background,"background_traits":self.background_traits,
+            "contains_mirrors":self.contains_mirrors,"mirror_zones":self.mirror_zones,
             "components":self.components,
             "component_ids":self.component_ids,"component_instructions":self.component_instructions,
             "component_names":self.component_names,"saved_layout":self.saved_layout,
@@ -799,6 +910,11 @@ class App(tk.Tk):
             people=payload.get("people",[])
             if not isinstance(people,list) or len(people)!=4: raise ValueError("El proyecto debe contener cuatro fichas de persona.")
             self.background=restore(payload.get("background"))
+            self.contains_mirrors=bool(payload.get("contains_mirrors",False))
+            raw_mirror_zones=payload.get("mirror_zones",[])
+            self.mirror_zones=[{key:float(zone[key]) for key in ("x","y","w","h")}
+                for zone in raw_mirror_zones if isinstance(zone,dict)
+                and all(key in zone for key in ("x","y","w","h"))] if isinstance(raw_mirror_zones,list) else []
             raw_background_traits=payload.get("background_traits",{})
             self.background_traits={key:str(raw_background_traits.get(key,"")) for key,_label in BACKGROUND_TRAIT_LABELS}
             self.people=[{"identity":restore(p.get("identity")),"pose":restore(p.get("pose")),"instruction":p.get("instruction",""),
@@ -925,6 +1041,11 @@ class App(tk.Tk):
         self.people=[{"identity":None,"pose":None,"instruction":"","traits":_default_person_traits()} for _ in range(4)]
         self.background=None
         self.background_traits={key:"" for key,_label in BACKGROUND_TRAIT_LABELS}
+        self.contains_mirrors=False
+        self.mirror_zones=[]
+        if hasattr(self,"contains_mirrors_var"): self.contains_mirrors_var.set(False)
+        if hasattr(self,"mirror_zones_button"): self.mirror_zones_button.configure(state="disabled")
+        if hasattr(self,"mirror_zones_status_var"): self.mirror_zones_status_var.set("Sin zonas marcadas")
         self._loaded_project_instructions=""
         self._loaded_project_path=None
         self.components=[]
@@ -1095,6 +1216,46 @@ class App(tk.Tk):
             self.people[index][kind]=str(saved); self._refresh_person_thumbnails(index); self._refresh_pieces(); self._persist_state()
         except Exception as exc: messagebox.showerror("No se pudo cargar la fotografía",str(exc),parent=self)
 
+    def toggle_mirrors(self):
+        enabled=bool(self.contains_mirrors_var.get())
+        if enabled and not self.background:
+            messagebox.showinfo("Selecciona primero el fondo","Primero selecciona la fotografía de fondo y después marca las zonas de espejo.",parent=self)
+            self.contains_mirrors_var.set(False)
+            return
+        if enabled:
+            self.contains_mirrors=True
+            self.mirror_zones_button.configure(state="normal")
+            if not self.mirror_zones:
+                self.select_mirror_zones()
+            else:
+                self.mirror_zones_status_var.set(f"{len(self.mirror_zones)} zona(s) marcada(s)")
+        else:
+            self.contains_mirrors=False
+            self.mirror_zones_button.configure(state="disabled")
+        self._persist_state()
+
+    def select_mirror_zones(self):
+        if not self.background:
+            messagebox.showinfo("Falta el fondo","Selecciona primero la fotografía de fondo.",parent=self)
+            return
+        try:
+            image=self._load_reference(self.background).convert("RGB")
+            dialog=MirrorSelectionDialog(self,image,self.mirror_zones)
+            if dialog.result is None:
+                if not self.mirror_zones:
+                    self.contains_mirrors=False
+                    self.contains_mirrors_var.set(False)
+                    self.mirror_zones_button.configure(state="disabled")
+                return
+            self.mirror_zones=dialog.result
+            self.contains_mirrors=True
+            self.contains_mirrors_var.set(True)
+            self.mirror_zones_button.configure(state="normal")
+            self.mirror_zones_status_var.set(f"{len(self.mirror_zones)} zona(s) marcada(s)")
+            self._persist_state()
+        except Exception as exc:
+            messagebox.showerror("No se pudieron marcar los espejos",str(exc),parent=self)
+
     def choose_background(self):
         selected=self._choose_image_paths("Seleccionar fondo de referencia")
         path=selected[0] if selected else None
@@ -1108,6 +1269,11 @@ class App(tk.Tk):
             crop.result.save(saved,format="WEBP",lossless=True,method=6)
             self.background=str(saved)
             self.background_traits={key:"" for key,_label in BACKGROUND_TRAIT_LABELS}
+            self.contains_mirrors=False
+            self.mirror_zones=[]
+            if hasattr(self,"contains_mirrors_var"): self.contains_mirrors_var.set(False)
+            if hasattr(self,"mirror_zones_button"): self.mirror_zones_button.configure(state="disabled")
+            if hasattr(self,"mirror_zones_status_var"): self.mirror_zones_status_var.set("Sin zonas marcadas")
             self._refresh_background_thumbnail()
             self.status.configure(text=f"Fondo preparado: {Path(path).name}")
             self._persist_state()
