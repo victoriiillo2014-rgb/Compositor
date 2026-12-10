@@ -54,6 +54,7 @@ class Compositor08cTests(unittest.TestCase):
             "## 24. Geometría, patrones y líneas del entorno",
             "## 25. Animales, vegetación y elementos secundarios",
             "## 26. Revisión física y visual de toda la fotografía",
+            "## 27. Fidelidad del cabello y coherencia natural de las uñas",
         ):
             self.assertIn(heading, RULES)
 
