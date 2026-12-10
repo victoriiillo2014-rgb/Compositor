@@ -2,7 +2,7 @@ name: Compositor · compilación de prueba (0.8c)
 
 on:
   push:
-    branches: [main, compositor-08-ajustes-guardar-montaje, compositor-08b-webp-encuadre-carpetas, compositor-08b1-reglas-generales, compositor-08b2-realismo-cambiador-110c3, compositor-08c]
+    branches: [main, compositor-08-ajustes-guardar-montaje, compositor-08b-webp-encuadre-carpetas, compositor-08b1-reglas-generales, compositor-08b2-realismo-cambiador-110c3, compositor-08c, compositor-08d-completo]
     paths:
       - "app.py"
       - "compositor/**"
