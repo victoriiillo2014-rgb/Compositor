@@ -83,6 +83,7 @@ class Compositor08cTests(unittest.TestCase):
 
     def test_design_summary_does_not_display_prompt_instructions(self):
         self.assertNotIn('"INSTRUCCIONES ADICIONALES\\n" + instructions', APP)
+        self.assertNotIn('"instructions":self._saved_instructions,', APP)
 
 if __name__ == "__main__":
     unittest.main()
