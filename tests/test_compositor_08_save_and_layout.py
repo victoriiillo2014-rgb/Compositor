@@ -47,7 +47,7 @@ class Compositor08SaveAndLayoutTests(unittest.TestCase):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "compositor" / "app.py").read_text(encoding="utf-8")
         self.assertIn('text="Precargar montaje"', source)
-        self.assertIn('text="Guardar montaje"', source)
+        self.assertIn('text="Guardar como"', source)
         self.assertIn('text="Borrar proyecto"', source)
         self.assertIn('text="Elegir estilo"', source)
         self.assertIn('row.pack(anchor="center"', source)
