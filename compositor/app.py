@@ -1732,7 +1732,7 @@ class App(tk.Tk):
                             "perspectiva, iluminación, sombras y oclusiones. Revisa las casillas individuales de cada persona y determina "
                             "qué rasgos aporta su fotografía de identidad y cuáles deben conservarse de la figura original. "
                             + individual_memory_text + "\n"
-                            "PASO 3 — COMPROBAR LOS REFLEJOS ORIGINALES: con la fotografía completa ya memorizada, coteja cada reflejo "
+                            + "PASO 3 — COMPROBAR LOS REFLEJOS ORIGINALES: con la fotografía completa ya memorizada, coteja cada reflejo "
                             "con la persona real correspondiente. Comprueba que el reflejo está situado en la zona correcta del espejo "
                             "y que su anatomía, orientación, lateralidad, postura, proporciones y partes visibles corresponden con la "
                             "persona real y con la perspectiva del espejo. Resuelve mentalmente cualquier discrepancia antes de editar.\n"
