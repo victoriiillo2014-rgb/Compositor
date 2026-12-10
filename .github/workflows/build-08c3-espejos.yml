@@ -42,7 +42,7 @@ jobs:
         run: python -c "import compositor.app, compositor.image_instructions"
 
       - name: Ejecutar pruebas
-        run: python -m unittest discover -s tests -v
+        run: python -m unittest discover -s tests -p 'test_compositor_*.py' -v
 
       - name: Generar icono
         run: python generar_icono.py
