@@ -127,8 +127,6 @@ class App(tk.Tk):
         self._saved_instructions = ""
         self._saved_additional_comments = ""
         self._saved_style = "Fotorealista"
-        self._saved_clothing_priority = "Personas de la escena original"
-        self._saved_nails_priority = "Personas insertadas"
         self.cambiador_exe = None
         self._load_state()
         self._apply_legacy_path_migrations()
@@ -398,10 +396,6 @@ class App(tk.Tk):
             raw_style=data.get("style","Fotorealista")
             # Los estilos anteriores que ya no existen se migran a Fotorealista.
             self._saved_style=raw_style if isinstance(raw_style,str) and raw_style in ("Fotorealista","Anime","Pixar","Pixel Art","LEGO","GTA") else "Fotorealista"
-            raw_priority=data.get("clothing_priority","Personas de la escena original")
-            self._saved_clothing_priority=raw_priority if raw_priority in ("Personas de la escena original","Personas insertadas") else "Personas de la escena original"
-            raw_nails=data.get("nails_priority","Personas insertadas")
-            self._saved_nails_priority=raw_nails if raw_nails in ("Personas de la escena original","Personas insertadas") else "Personas insertadas"
             raw_cambiador=data.get("cambiador_exe")
             self.cambiador_exe=raw_cambiador if isinstance(raw_cambiador,str) and raw_cambiador else None
             raw_folders=data.get("folder_settings",{})
@@ -423,9 +417,7 @@ class App(tk.Tk):
             if getattr(self,"style",None) is not None:
                 self._saved_style=self.style.get()
             if getattr(self,"clothing_priority",None) is not None and self.clothing_priority.winfo_exists():
-                self._saved_clothing_priority=self.clothing_priority.get()
             if getattr(self,"nails_priority",None) is not None and self.nails_priority.winfo_exists():
-                self._saved_nails_priority=self.nails_priority.get()
             for i,var in enumerate(getattr(self,"person_instruction_vars",[])):
                 self.people[i]["instruction"]=var.get().strip()
             for i,trait_vars in enumerate(getattr(self,"person_trait_vars",[])):
@@ -437,7 +429,6 @@ class App(tk.Tk):
                   "component_names":self.component_names,"saved_layout":self.saved_layout,"grid_resolution":self.grid_resolution,"grid_divisor":self.grid_divisor,
                   "instructions":self._saved_instructions,"additional_comments":self._saved_additional_comments,
                   "style":self._saved_style,
-                  "clothing_priority":self._saved_clothing_priority,"nails_priority":self._saved_nails_priority,
                   "cambiador_exe":self.cambiador_exe,
                   "folder_settings":self.folder_settings,
                   "respect_original_frame":self._respect_original_frame,
@@ -459,7 +450,6 @@ class App(tk.Tk):
             "grid_resolution":self.grid_resolution,"grid_divisor":self.grid_divisor,
             "instructions":self._saved_instructions,"additional_comments":self._saved_additional_comments,
             "style":self._saved_style,
-            "clothing_priority":self._saved_clothing_priority,"nails_priority":self._saved_nails_priority,
             "respect_original_frame":self._respect_original_frame,
             "composition_capture":getattr(self,"_last_composition_capture",None)}
         paths=[]
@@ -653,8 +643,7 @@ class App(tk.Tk):
                 payload["composition_capture"]=mapped(payload.get("composition_capture"))
                 z.writestr("project.json",json.dumps(payload,ensure_ascii=False,indent=2))
                 metadata={"format":"compositor-generated-design","version":1,"created_at":stamp,
-                    "style":self._saved_style,"clothing_priority":self._saved_clothing_priority,
-                    "nails_priority":self._saved_nails_priority,"instructions":self._saved_instructions,
+                    "style":self._saved_style,"instructions":self._saved_instructions,
                     "additional_comments":additional_comments,
                     "components":[self.component_names.get(pid,pid) for pid in self.component_ids],
                     "phase_count":len(getattr(self,"_last_generation_phases",[]))}
@@ -712,8 +701,6 @@ class App(tk.Tk):
             "RESUMEN DEL DISEÑO\n"
             f"Fecha: {metadata.get('created_at','No indicada')}\n"
             f"Estilo visual: {metadata.get('style','Fotorealista')}\n"
-            f"Prioridad de vestuario: {metadata.get('clothing_priority','No indicada')}\n"
-            f"Prioridad de uñas: {metadata.get('nails_priority','No indicada')}\n"
             f"Resolución de referencia: {payload.get('grid_resolution','No indicada')}\n"
             f"Divisor de cuadrícula: {payload.get('grid_divisor','No indicado')}\n"
             f"Partes de generación: {metadata.get('phase_count','No indicado')}",
@@ -795,8 +782,6 @@ class App(tk.Tk):
             self._saved_instructions=payload.get("instructions","")
             self._saved_additional_comments=payload.get("additional_comments","")
             self._saved_style=payload.get("style","Fotorealista")
-            self._saved_clothing_priority=payload.get("clothing_priority","Personas de la escena original")
-            self._saved_nails_priority=payload.get("nails_priority","Personas insertadas")
             self._respect_original_frame=payload.get("respect_original_frame",True)
             self._last_composition_capture=restore(payload.get("composition_capture"))
             self.selected_component_index=None
@@ -898,8 +883,6 @@ class App(tk.Tk):
         self._saved_instructions=""
         self._saved_additional_comments=""
         self._saved_style="Fotorealista"
-        self._saved_clothing_priority="Personas de la escena original"
-        self._saved_nails_priority="Personas insertadas"
         self._respect_original_frame=True
         if hasattr(self,"respect_original_frame_var"): self.respect_original_frame_var.set(True)
         self.grid_resolution="1920 × 1080"
@@ -1348,125 +1331,95 @@ class App(tk.Tk):
                     for i,(name,label,note) in enumerate(mapping)
                 )
                 reference_list="\n".join(image_map)
-                clothing_priority=self.clothing_priority.get() if hasattr(self,"clothing_priority") else self._saved_clothing_priority
-                if clothing_priority=="Personas insertadas":
-                    clothing_rule=("PRIORIDAD ABSOLUTA DEL VESTUARIO DE LAS PERSONAS INSERTADAS: cada persona debe llevar exclusivamente las prendas y el conjunto que aparecen en SU PROPIA fotografía de IDENTIDAD. "
-                        "La ropa de la figura original del fondo queda descartada para esa persona: elimina y no conserves del escenario prendas como delantales, pantalones, batas, uniformes u otras piezas que no estén en su foto de identidad. "
-                        "No añadas prendas para cubrir piernas, brazos o torso si no aparecen en la referencia de identidad. "
-                        "Respeta fielmente el tipo de prenda, su longitud real, corte, ajuste, escote, mangas, cintura, bajo y silueta; si la referencia muestra un maillot, vestido, falda, pantalón corto o conjunto ajustado y corto, conserva exactamente ese diseño y deja visibles las partes del cuerpo que naturalmente quedan descubiertas. "
-                        "No alargues, sustituyas ni combines prendas, no inventes capas y no transfieras ropa entre personas. "
-                        "La fotografía de IDENTIDAD es la única autoridad sobre el vestuario de cada persona; la fotografía de POSE solo aporta postura y nunca vestuario.")
-                else:
-                    clothing_rule=("PRIORIDAD DE VESTUARIO: prevalece el vestuario que lleva la figura correspondiente en la escena original de fondo. "
-                        "Cuando haya discrepancias entre la ropa de esa figura y la de la referencia de identidad o pose de la persona insertada que ocupa su lugar, conserva la ropa original del fondo. "
-                        "Mantén prendas, colores, diseños, estampados, tejidos y accesorios. No transfieras prendas entre personas.")
-                makeup_rule=(
-                    "REGLA DE MAQUILLAJE Y TRATAMIENTOS FACIALES — PRIORIDAD PERSONAS INSERTADAS: "
-                    "en cada persona, conserva con máxima fidelidad todo maquillaje, cosmético o tratamiento facial "
-                    "visible en SU PROPIA fotografía de IDENTIDAD: maquillaje, delineado, sombras, pintalabios, pintura "
-                    "facial, cremas, mascarillas, geles, lociones, parches y cualquier producto aplicado sobre la piel. "
-                    "Reproduce su presencia, ubicación, forma, color, textura, acabado y cobertura tal como aparecen. "
-                    "No limpies, retires, suavices, difumines, reduzcas ni sustituyas esos productos; no interpretes una "
-                    "mascarilla, crema, pintura o tratamiento como suciedad, defecto o imperfección que haya que corregir. "
-                    "No copies ni transfieras maquillaje, pintura facial, cremas o mascarillas de la figura original del "
-                    "escenario ni de ninguna otra persona. Si un detalle cosmético no aparece claramente en su identidad, "
-                    "no lo inventes. Esta regla solo se aplica cuando la prioridad seleccionada es «Personas insertadas»."
-                    if clothing_priority=="Personas insertadas" else ""
+                trait_names={
+                    "makeup":"maquillaje y tratamientos cosméticos faciales",
+                    "clothing":"ropa completa, parte superior e inferior",
+                    "footwear":"calzado",
+                    "nails":"uñas de ambas manos y ambos pies",
+                    "accessories":"accesorios y tatuajes: pulseras, relojes, collares, pendientes, anillos, piercings y otros elementos personales"
+                }
+                active_people=[]
+                individual_memory=[]
+                for person_index,person in enumerate(self.people,1):
+                    if not (person.get("identity") or person.get("pose")): continue
+                    traits=person.get("traits",_default_person_traits())
+                    supplied=[trait_names[key] for key,_label in PERSON_TRAIT_LABELS if traits.get(key,True)]
+                    preserved=[trait_names[key] for key,_label in PERSON_TRAIT_LABELS if not traits.get(key,True)]
+                    active_people.append(person_index)
+                    individual_memory.append(
+                        f"PERSONA NUEVA {person_index} — FIGURA ORIGINAL {person_index}: "
+                        f"la persona nueva aporta: {', '.join(supplied) if supplied else 'ninguno de los cinco rasgos configurables'}. "
+                        f"Debes memorizar de la figura original y conservar: {', '.join(preserved) if preserved else 'ninguno de los cinco rasgos configurables'}. "
+                        "Esta decisión solo corresponde a esta persona y no se comparte con las demás."
+                    )
+                individual_memory_text="\n".join(individual_memory) if individual_memory else "No hay personas nuevas seleccionadas."
+                role_rules=(
+                    "\n\nIDENTIDAD INDIVIDUAL: cada fotografía de IDENTIDAD determina exclusivamente quién es esa persona. "
+                    "Conserva su rostro, rasgos faciales, piel, gafas y características reconocibles. Correspondencia fija: "
+                    "PERSONA 1 usa persona_1_identidad; PERSONA 2 usa persona_2_identidad; PERSONA 3 usa persona_3_identidad; "
+                    "PERSONA 4 usa persona_4_identidad. Nunca mezcles ni transfieras rasgos entre personas.\n\n"
+                    "PROCEDENCIA INDIVIDUAL DE LOS CINCO RASGOS: casilla marcada = el rasgo lo aporta la persona nueva y NO debes "
+                    "memorizarlo ni copiarlo de la figura original. Casilla desmarcada = analiza y memoriza ese rasgo de la figura "
+                    "original correspondiente para conservarlo en la sustitución. Aplica la decisión de cada ficha por separado.\n"
+                    + individual_memory_text
+                    + "\n\nCABELLO Y PEINADO: para cada persona, la única referencia válida para determinar su cabello es su propia "
+                    "fotografía de IDENTIDAD. No transfieras cabello ni accesorios capilares de las figuras originales.\n\n"
+                    "POSE, UBICACIÓN Y EXTREMIDADES: conserva para cada sustitución la ubicación, escala, orientación, postura y pose "
+                    "de la figura original correspondiente. Reproduce cabeza, torso, brazos, manos, dedos, piernas, rodillas y pies, "
+                    "sus gestos, acciones y apoyos. La fotografía de POSE solo aporta información compatible; nunca debe contradecir "
+                    "la pose original ni desplazar a la persona.\n\n"
+                    "MAQUILLAJE, ROPA, CALZADO, UÑAS Y ACCESORIOS: obedece la casilla de cada persona. Si está marcada, reproduce "
+                    "el rasgo visible en SU fotografía de IDENTIDAD y no lo copies de la figura original ni de otra persona. Si está "
+                    "desmarcada, reproduce el rasgo memorizado de SU figura original. ROPA incluye parte superior e inferior, capas, "
+                    "corte, longitud, ajuste, colores, tejidos, estampados, costuras y cierres. CALZADO incluye zapatos, botas, "
+                    "zapatillas y sandalias. UÑAS incluye ambas manos y ambos pies, respetando longitud, forma, diseño y acabado. "
+                    "ACCESORIOS incluye joyería, relojes, gafas, bolsos, piercings, tatuajes y otros elementos personales. "
+                    "MAQUILLAJE incluye cosméticos, pintura facial, cremas, mascarillas, geles, lociones y tratamientos visibles. "
+                    "No inventes detalles que no se distingan con claridad.\n\n"
+                    "INTEGRACIÓN FÍSICA: mantén apoyos y contactos naturales: manos sobre superficies, pies en suelo o reposapiés, "
+                    "espalda contra respaldos y peso distribuido de forma creíble. Evita atravesar muebles u objetos; respeta oclusiones, "
+                    "perspectiva, escala, iluminación y sombras de contacto. Ajusta solo lo imprescindible.\n\n"
+                    "FIDELIDAD A LA ACCIÓN: identifica qué objeto o herramienta utiliza cada persona, para qué sirve y con qué persona, "
+                    "objeto o zona del cuerpo interactúa. Mantén su orientación, punto de contacto y relación funcional. No cambies "
+                    "el propósito de la acción ni transfieras objetos entre personas.\n\n"
+                    "EDICIÓN INCREMENTAL: si se trabaja sobre una imagen anterior, conserva intactos todos los elementos correctos "
+                    "y aplica solo los cambios solicitados. No rehagas innecesariamente la composición ni reviertas correcciones.\n\n"
+                    "Cada persona y cada componente son independientes. Nunca mezcles identidades, rasgos ni referencias."
                 )
-                nails_priority=self.nails_priority.get() if hasattr(self,"nails_priority") else self._saved_nails_priority
-                if nails_priority=="Personas insertadas":
-                    nails_rule=("PRIORIDAD DE COLOR DE UÑAS: utiliza como referencia el color, acabado y diseño de uñas de cada persona insertada, tomando exclusivamente su fotografía de identidad. No copies el color de uñas de la figura original del fondo ni de otra persona.")
-                else:
-                    nails_rule=("PRIORIDAD DE COLOR DE UÑAS: utiliza como referencia el color, acabado y diseño de uñas de cada figura correspondiente de la escena original del fondo. No transfieras el color de uñas entre personas.")
-                role_rules=("\n\n"+nails_rule+("\n\n"+makeup_rule if makeup_rule else "")+"\n\nREGLA DE IDENTIDAD FACIAL: cada fotografía de IDENTIDAD determina exclusivamente quién es esa persona. Conserva con máxima fidelidad su rostro, rasgos faciales, piel y gafas, así como sus características reconocibles. "
-                    "La correspondencia es individual y fija: PERSONA 1 usa únicamente persona_1_identidad; PERSONA 2, persona_2_identidad; PERSONA 3, persona_3_identidad; PERSONA 4, persona_4_identidad. "
-                    "Nunca mezcles, intercambies ni combines caras o rasgos entre personas. Una fotografía de POSE o una figura del fondo nunca sustituye ni modifica la identidad facial.\n\n"
-                    "REGLA DE POSE Y EXTREMIDADES: para cada persona insertada que sustituya u ocupe el puesto de una figura del fondo, la postura de esa figura en FONDO / AMBIENTACIÓN es la referencia principal y obligatoria. "
-                    "Reproduce su pose y orientación corporal, así como la posición concreta de cabeza, hombros, torso, brazos, codos, manos, dedos, piernas, rodillas y pies. "
-                    "Mantén los gestos visibles: por ejemplo, un brazo levantado, una mano apoyada o una pierna cruzada debe conservar ese mismo gesto y colocación. "
-                    "No inventes una pose nueva, no bajes ni levantes extremidades por conveniencia y no uses la fotografía de POSE para contradecir la postura de la figura correspondiente del fondo. "
-                    "La referencia de POSE es secundaria y solo puede aportar detalles compatibles; nunca debe cambiar la pose objetivo del fondo. "
-                    "Si no existe una figura correspondiente en el fondo, utiliza la referencia de POSE si está disponible; si no, crea una postura natural acorde con las instrucciones del usuario y la ubicación asignada. "
-                    "No cambies a la persona de ubicación para facilitar la integración.\n\n"+clothing_rule+
-                    "\n\nINTEGRACIÓN FÍSICA CON EL ESCENARIO: conserva la pose objetivo mientras ajustas únicamente lo necesario para que el cuerpo encaje físicamente con el mobiliario y los objetos. "
-                    "Respeta los puntos de apoyo y contacto: manos sobre superficies, pies en el suelo o reposapiés, espalda contra respaldos y peso distribuido de forma creíble. "
-                    "No atravieses mesas, sillas, brazos de sofá ni otros objetos; respeta oclusiones, perspectiva, escala, iluminación y sombras de contacto. "
-                    "La integración natural nunca justifica cambiar los gestos o la posición solicitada de las extremidades. "
-                    "FIDELIDAD A LA ACCIÓN Y NATURALIDAD DE LA INTERACCIÓN: interpreta la actividad que representa cada figura en la escena original y conserva su intención. "
-                    "Identifica qué objeto o herramienta sostiene o utiliza cada persona, para qué sirve y con qué persona, objeto o zona del cuerpo está interactuando. "
-                    "Mantén el uso correcto y lógico de cada herramienta: por ejemplo, una brocha de maquillaje se aplica sobre el rostro, unas tijeras de peluquería trabajan sobre el cabello y un secador se orienta hacia el pelo. "
-                    "No dirijas una herramienta a una zona equivocada ni cambies el propósito de la acción. No basta con conservar la posición de la mano: conserva también la orientación de la herramienta, su punto de contacto y la relación funcional entre quien realiza la acción y quien la recibe. "
-                    "Si una persona está atendiendo, maquillando, peinando, cortando, sujetando o manipulando algo, reproduce esa interacción de forma coherente con la escena y con el objeto utilizado. "
-                    "Ajusta solo lo imprescindible para que el contacto sea anatómica y físicamente creíble, sin alterar la acción, los gestos ni la pose objetivo. "
-                    "REGLA ESTRICTA DE CABELLO Y PEINADO: para cada persona, la única referencia válida para determinar su cabello es su propia fotografía de IDENTIDAD. "
-                    "Reproduce con fidelidad todos los rasgos capilares que sean claramente apreciables en ella, respetando su configuración, forma, disposición, longitud, textura, volumen, color, acabado y cualquier elemento o accesorio capilar visible, sin simplificarlos, sustituirlos ni reinterpretarlos. "
-                    "No añadas, elimines ni transformes características del cabello por conveniencia estética ni por inferencias basadas en la escena. Si algún detalle no es visible o no puede determinarse con suficiente claridad, no lo inventes ni lo completes con elementos tomados de otras referencias. "
-                    "Ignora los elementos capilares pertenecientes a las personas de la escena original y los objetos o materiales asociados a sus actividades; no los transfieras a las personas insertadas, salvo que estén claramente presentes en la fotografía de identidad correspondiente o el usuario los solicite expresamente. "
-                    "No mezcles características capilares entre personas. La referencia de POSE, el fondo y los demás elementos de la escena nunca sustituyen la referencia de identidad para determinar el cabello.\\n\\n"
-                    "REGLA DE VESTUARIO, PIERNAS Y CONTINUIDAD ANATÓMICA: determina el vestuario de cada persona utilizando la referencia que corresponda según la prioridad seleccionada por el usuario. "
-                    "Cuando la prioridad sean las personas insertadas, utiliza exclusivamente la fotografía de IDENTIDAD de esa persona; cuando la prioridad sea la escena original, utiliza la figura correspondiente de la imagen original. Nunca mezcles prendas ni detalles de vestuario entre personas o referencias. "
-                    "Reproduce fielmente las características que puedan apreciarse en la referencia prioritaria: prendas, diseño, tipo, longitud, corte, forma, ajuste, capas, colores, materiales, estampados, costuras, cierres y demás detalles visibles. "
-                    "Respeta también la construcción y la integridad de cada prenda y del conjunto: conserva si una pieza es una sola prenda o varias, cómo se unen, superponen o separan y cómo se ajustan al cuerpo. No dividas una prenda única en varias, no fusiones prendas independientes y no alteres la estructura original del atuendo. "
-                    "No sustituyas, alargues, acortes, cubras, elimines ni añadas prendas o partes de prendas por conveniencia estética o por inferencias basadas en otras imágenes. Si algún detalle de la ropa no es visible o no puede determinarse con suficiente claridad, no lo inventes ni lo deduzcas de la escena. "
-                    "Respeta la relación real entre el vestuario, la pose y el cuerpo: no fuerces que las piernas queden visibles ni que queden cubiertas; deben aparecer únicamente en la medida en que corresponda según la ropa, la postura y el encuadre de referencia. "
-                    "Mantén la anatomía, las proporciones y la continuidad corporal coherentes con la pose. No inventes partes del cuerpo o de las prendas que no puedan determinarse, ni amputes, dupliques o deformes extremidades.\\n\\n"
-                    "REGLA DE EDICIÓN INCREMENTAL Y CONSERVACIÓN DE ACIERTOS: si la instrucción actual pide corregir o editar una imagen ya generada en esta conversación, utiliza esa última imagen como base y aplica únicamente los cambios expresamente solicitados. "
-                    "Conserva intactos todos los demás elementos que ya estén correctos: identidad y rostros, peinados, vestuario, poses, expresiones, acciones, manos, herramientas, distribución, fondo, iluminación, encuadre, perspectiva y estilo visual. "
-                    "No regeneres ni reinterpretes toda la composición, no reviertas correcciones anteriores y no cambies detalles que el usuario no haya pedido modificar. "
-                    "Si una corrección puntual exige un ajuste local, limita los cambios a esa zona y a las modificaciones estrictamente necesarias para integrarla de forma natural.\n\n"
-                    "Cada componente es independiente y debe conservar la identidad visual de su propia referencia.")
                 if phase_index==1:
                     sequence_rules=(
-                        "\n\nSECUENCIA OBLIGATORIA DE GENERACIÓN — RESPETA ESTE ORDEN EN UNA ÚNICA COMPOSICIÓN FINAL. "
-                        "Realiza las etapas en el orden indicado; son operaciones sucesivas de construcción de la misma imagen, "
-                        "no cuatro imágenes independientes ni un collage.\n"
-                        "PASO 1 — MEMORIZAR LA PUESTA EN ESCENA ORIGINAL: antes de modificar el fondo, analiza y conserva como "
-                        "referencia interna la ubicación exacta de cada persona original, su posición, escala, orientación, "
-                        "postura, expresión, mirada, gestos, brazos, manos, dedos, piernas, pies, acciones, interacciones, "
-                        "distancias y puntos de contacto con personas, muebles, herramientas y objetos. Asocia cada figura "
-                        "original con la persona insertada que ocupará ese mismo lugar. "
-                        + (("Registra también el vestuario de cada figura original, porque esa es la prioridad elegida y "
-                            "deberá recuperarse en la persona insertada correspondiente.") if clothing_priority=="Personas de la escena original" else
-                           "El vestuario final se tomará de las fotografías de identidad de las personas insertadas.")
-                        + " "
-                        + (("Registra también el color, acabado y diseño de uñas de cada figura original para aplicarlo "
-                            "después a la persona insertada correspondiente.") if nails_priority=="Personas de la escena original" else
-                           "El color y diseño final de uñas se tomará de la fotografía de identidad de cada persona insertada.")
-                        + "\\n"
-                        "PASO 2 — LIMPIAR EL ESCENARIO: elimina únicamente a las personas originales de la fotografía "
-                        "base. Reconstruye de forma natural lo que quedaba oculto tras ellas, sin borrar, mover, sustituir "
-                        "ni alterar muebles, herramientas, objetos, decoración, arquitectura, iluminación, sombras, "
-                        "distribución, perspectiva, encuadre ni ningún otro elemento del entorno. El resultado de esta "
-                        "operación es el mismo escenario, limpio de las personas originales.\n"
-                        "PASO 3 — INSERTAR LAS PERSONAS POR IDENTIDAD: incorpora a cada persona desde su propia fotografía "
-                        "de identidad y colócala en el mismo sitio que ocupaba la figura original que le corresponde. "
-                        "La identidad, rostro, cabello, peinado, vestuario y rasgos personales proceden exclusivamente "
-                        "de su referencia individual, sin mezclas ni transferencias entre personas. "
-                        + (("Aplica aquí el vestuario visible en cada fotografía de identidad.") if clothing_priority=="Personas insertadas" else
-                           "Aplica aquí a cada persona el vestuario original que registraste en el paso 1.")
-                        + " "
-                        + (("Aplica aquí el color, acabado y diseño de uñas de su propia fotografía de identidad.") if nails_priority=="Personas insertadas" else
-                           "Aplica aquí a cada persona el color, acabado y diseño de uñas registrado para ella en el paso 1.")
-                        + " No inventes detalles que no puedan reconocerse en la referencia prioritaria."
-                        + "\\n"
-                        "PASO 4 — TRANSFERIR LAS POSES Y ACCIONES: ajusta cada persona insertada para que reproduzca "
-                        "la pose exacta de la figura original que ocupaba ese mismo lugar: orientación de cabeza y tronco, "
-                        "posición de brazos, manos, dedos, piernas y pies, expresión, mirada, gestos, acción e interacción "
-                        "con muebles, herramientas, objetos y otras personas. Mantén los puntos de apoyo y contacto "
-                        "físicamente creíbles, sin cambiar la acción ni la ubicación. La identidad y apariencia siguen "
-                        "procediendo de la fotografía de identidad; la pose y la acción proceden de la escena original.\n"
-                        "APLICACIÓN DEL ESTILO: una vez construida la composición, aplica el estilo visual seleccionado "
-                        "de forma coherente a toda la imagen —escenario, personas y componentes— sin alterar identidades, "
-                        "poses, acciones, distribución ni las prioridades de vestuario y uñas. "
-                        "No muestres ni entregues las etapas intermedias: devuelve únicamente la composición final."
+                        "\n\nSECUENCIA OBLIGATORIA — UNA ÚNICA COMPOSICIÓN FINAL, NO UN COLLAGE.\n"
+                        "PASO 1 — REVISAR CASILLAS ANTES DEL FONDO: revisa por separado las cinco casillas de las cuatro personas. "
+                        "Determina primero qué aporta cada persona nueva y qué rasgos deben conservarse de su figura original.\n"
+                        "PASO 2 — ANALIZAR Y MEMORIZAR EL FONDO COMPLETO: identifica las figuras originales y establece la "
+                        "correspondencia Persona 1 → original 1, Persona 2 → original 2, Persona 3 → original 3 y Persona 4 → original 4, "
+                        "sin intercambiar personas. Para CADA figura memoriza siempre ubicación exacta, escala, orientación, postura, "
+                        "pose, posición de cabeza, torso, brazos, manos, piernas y pies, acciones, apoyos y relación espacial con "
+                        "muebles, objetos, herramientas y otras personas. Memoriza además ÚNICAMENTE las categorías desmarcadas de "
+                        "la ficha de la persona que la sustituirá. No memorices las categorías marcadas: las aporta la persona nueva. "
+                        "Mantén cada análisis separado, sin transferir rasgos entre figuras.\n"
+                        "DECISIONES INDIVIDUALES:\n"+individual_memory_text+"\n"
+                        "No continúes hasta terminar el análisis y la memorización de todas las personas activas.\n"
+                        "PASO 3 — LIMPIAR EL ESCENARIO: elimina únicamente las figuras que van a sustituirse. Reconstruye lo que "
+                        "quedaba oculto sin borrar, mover ni alterar mobiliario, herramientas, objetos, decoración, arquitectura, "
+                        "iluminación, sombras, distribución, perspectiva o encuadre.\n"
+                        "PASO 4 — INSERTAR LAS PERSONAS NUEVAS: solo después de completar toda la memorización, incorpora cada "
+                        "persona desde su identidad en el mismo lugar, escala y orientación de su figura original. Aplica cada rasgo "
+                        "según su casilla: marcada = identidad nueva; desmarcada = rasgo memorizado de la figura original. Conserva "
+                        "siempre la pose, ubicación, postura y relación con el entorno. No mezcles identidades ni rasgos.\n"
+                        "PASO 5 — REVISAR LA COMPOSICIÓN: comprueba que las personas editadas encajan con el Fondo original, "
+                        "respetando la distribución de personas, mobiliario, objetos, apoyos, sombras, iluminación y oclusiones. "
+                        "No reinventes la escena ni cambies poses o ubicaciones.\n"
+                        "Aplica el estilo elegido a toda la imagen sin alterar identidades, decisiones individuales, ubicación, pose, "
+                        "acciones ni distribución. Devuelve únicamente la composición final."
                     )
                     role_rules=sequence_rules+role_rules
                 else:
-                    role_rules=("\n\nCONTINUACIÓN DE LA COMPOSICIÓN: no repitas la limpieza del escenario ni elimines "
-                        "personas o elementos ya incorporados. La IMAGEN 1 contiene el resultado acumulado correcto de "
-                        "las partes anteriores. Conserva intactos el fondo y todos los aciertos existentes; incorpora "
-                        "únicamente las referencias nuevas de esta parte, respetando la ubicación y las instrucciones "
-                        "ya establecidas. Aplica las mismas prioridades de vestuario y uñas y el mismo estilo visual.")
+                    role_rules=(
+                        "\n\nCONTINUACIÓN: utiliza la última imagen generada como base acumulada. No repitas la limpieza ni elimines "
+                        "personas o elementos ya incorporados. Conserva el Fondo y todos los aciertos anteriores. Incorpora únicamente "
+                        "las referencias nuevas, aplicando las mismas decisiones individuales y correspondencias."
+                    )+role_rules
                 grid_rules=("\n\n"+grid_text+"\nEl origen de coordenadas está en la esquina superior izquierda. "
                     "Respeta exactamente el rectángulo de celdas, centro, anchura, altura, giro y posición indicados "
                     "para cada pieza. No desplaces las piezas para hacerlas caber: pueden sobresalir del lienzo y el "
