@@ -115,6 +115,7 @@ class App(tk.Tk):
         self.background = None
         self.background_traits = {key:"" for key,_label in BACKGROUND_TRAIT_LABELS}
         self._loaded_project_instructions = ""
+        self._loaded_project_path = None
         self.components = []
         self.component_ids = []
         self.component_instructions = {}
@@ -392,6 +393,8 @@ class App(tk.Tk):
                 self.background_traits={key:str(raw_background_traits.get(key,"")) for key,_label in BACKGROUND_TRAIT_LABELS}
             raw_loaded_instructions=data.get("loaded_project_instructions","")
             self._loaded_project_instructions=raw_loaded_instructions if isinstance(raw_loaded_instructions,str) else ""
+            raw_loaded_path=data.get("loaded_project_path")
+            self._loaded_project_path=raw_loaded_path if isinstance(raw_loaded_path,str) and raw_loaded_path else None
             self.grid_resolution=data.get("grid_resolution","1920 × 1080")
             self.grid_divisor=int(data.get("grid_divisor",3))
             if self.grid_resolution not in ("640 × 360","1280 × 720","1920 × 1080"): self.grid_resolution="1920 × 1080"
@@ -445,7 +448,8 @@ class App(tk.Tk):
             frame_var=getattr(self,"respect_original_frame_var",None)
             if frame_var is not None: self._respect_original_frame=bool(frame_var.get())
             data={"people":self.people,"background":self.background,"background_traits":self.background_traits,
-                  "loaded_project_instructions":self._loaded_project_instructions,"components":self.components,
+                  "loaded_project_instructions":self._loaded_project_instructions,
+                  "loaded_project_path":self._loaded_project_path,"components":self.components,
                   "component_ids":self.component_ids,"component_instructions":self.component_instructions,
                   "component_names":self.component_names,"saved_layout":self.saved_layout,"grid_resolution":self.grid_resolution,"grid_divisor":self.grid_divisor,
                   "instructions":self._saved_instructions,"additional_comments":self._saved_additional_comments,
@@ -809,6 +813,7 @@ class App(tk.Tk):
             self.grid_divisor=int(payload.get("grid_divisor",3))
             self._saved_instructions=payload.get("instructions","")
             self._loaded_project_instructions=self._saved_instructions
+            self._loaded_project_path=str(Path(source).resolve())
             raw_background_traits=payload.get("background_traits",{})
             self.background_traits={key:str(raw_background_traits.get(key,"")) for key,_label in BACKGROUND_TRAIT_LABELS}
             self._saved_additional_comments=payload.get("additional_comments","")
@@ -830,6 +835,13 @@ class App(tk.Tk):
             initialdir=self.folder_settings.get("save",str(self.designs_dir)),
             defaultextension=".compositor",filetypes=[("Proyecto Compositor","*.compositor")])
         if not destination:return
+        if self._loaded_project_path:
+            try:
+                if Path(destination).resolve()==Path(self._loaded_project_path).resolve():
+                    messagebox.showwarning("Guardar como","El archivo original no se puede sobrescribir desde «Guardar como». Elige otro nombre para mantenerlo intacto.",parent=self)
+                    return
+            except OSError:
+                pass
         additional_comments=self._ask_additional_comments()
         if additional_comments is None: return
         self._saved_additional_comments=additional_comments
@@ -914,6 +926,7 @@ class App(tk.Tk):
         self.background=None
         self.background_traits={key:"" for key,_label in BACKGROUND_TRAIT_LABELS}
         self._loaded_project_instructions=""
+        self._loaded_project_path=None
         self.components=[]
         self.component_ids=[]
         self.component_instructions={}
