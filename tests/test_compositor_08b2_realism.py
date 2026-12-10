@@ -14,10 +14,10 @@ class Compositor08b2RealismTests(unittest.TestCase):
         self.assertIn("especialmente la disposición del módulo de cámaras", RULES)
         self.assertIn("No inventes componentes que no puedan distinguirse", RULES)
 
-    def test_final_pose_controls_the_whole_scene(self):
-        self.assertIn("## 19. Coherencia de la pose final con toda la escena", RULES)
-        self.assertIn("No conserves restos de una composición anterior sentada o tumbada", RULES)
-        self.assertIn("apoyos y distribución del peso creíbles", RULES)
+    def test_composition_coherence_respects_original_people_and_scene(self):
+        self.assertIn("## 19. Coherencia de la composición tras editar a las personas", RULES)
+        self.assertIn("sin reinventar el Fondo ni cambiar la distribución", RULES)
+        self.assertIn("sombras, la iluminación, los contactos y las oclusiones", RULES)
 
     def test_photographic_realism_is_integrated_across_all_visible_elements(self):
         self.assertIn("## 20. Integración final del realismo fotográfico", RULES)
@@ -27,7 +27,7 @@ class Compositor08b2RealismTests(unittest.TestCase):
         self.assertIn("pequeñas irregularidades legítimas", RULES)
 
     def test_version_is_08b2_everywhere(self):
-        self.assertIn('APP_VERSION = "0.8b2 - Vic"', APP)
+        self.assertIn('APP_VERSION = "0.8c - Vic"', APP)
         self.assertIn('"version": "0.8b2 - Vic"', VERSION)
         self.assertIn("0.8b2 - Vic", VERSION_INFO)
 
