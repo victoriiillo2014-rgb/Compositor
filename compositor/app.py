@@ -397,14 +397,41 @@ class App(tk.Tk):
                   wraplength=470,justify="center").pack(fill="x",pady=(0,12))
         ttk.Label(frame,text="Texto adicional para el nombre (opcional):").pack(anchor="w")
         name=tk.StringVar(); ttk.Entry(frame,textvariable=name).pack(fill="x",pady=(3,10))
-        selected={"path":None}
+        selected={"path":None,"image":None}
         photo_label=ttk.Label(frame,text="No has seleccionado la fotografía final.")
         photo_label.pack(anchor="w",pady=(0,6))
         def choose():
             path=filedialog.askopenfilename(parent=win,title="Seleccionar fotografía final",
                 filetypes=[("Imágenes","*.png *.jpg *.jpeg *.webp *.bmp"),("Todos los archivos","*.*")])
-            if path: selected["path"]=path; photo_label.configure(text=Path(path).name)
-        ttk.Button(frame,text="Adjuntar fotografía final…",command=choose).pack(anchor="w",pady=(0,14))
+            if path:
+                selected["path"]=path; selected["image"]=None
+                photo_label.configure(text=Path(path).name)
+        def paste():
+            try:
+                from PIL import ImageGrab
+                data=ImageGrab.grabclipboard()
+                if isinstance(data,Image.Image):
+                    selected["image"]=data.copy()
+                    selected["path"]=None
+                    photo_label.configure(text="Fotografía pegada desde el portapapeles")
+                elif isinstance(data,list) and data:
+                    candidate=Path(data[0])
+                    if not candidate.is_file():
+                        raise ValueError("El elemento copiado no es un archivo de imagen disponible.")
+                    with Image.open(candidate) as image:
+                        image.verify()
+                    selected["path"]=str(candidate)
+                    selected["image"]=None
+                    photo_label.configure(text=candidate.name)
+                else:
+                    messagebox.showinfo("Portapapeles vacío",
+                        "Copia primero una imagen o un archivo de imagen y vuelve a pulsar «Pegar».",parent=win)
+            except Exception as exc:
+                messagebox.showerror("No se pudo pegar la fotografía",
+                    f"Detalle: {exc}",parent=win)
+        attach_row=ttk.Frame(frame); attach_row.pack(anchor="w",pady=(0,14))
+        ttk.Button(attach_row,text="Adjuntar fotografía final…",command=choose).pack(side="left",padx=(0,6))
+        ttk.Button(attach_row,text="Pegar fotografía final",command=paste).pack(side="left")
         buttons=ttk.Frame(frame); buttons.pack(fill="x")
         def save():
             extra=name.get().strip()
@@ -412,7 +439,7 @@ class App(tk.Tk):
             if extra and not safe:
                 messagebox.showwarning("Nombre no válido","Escribe un nombre válido.",parent=win); return
             try:
-                path=self._write_generated_design(safe,selected["path"])
+                path=self._write_generated_design(safe,selected["path"],selected["image"])
                 win.destroy()
                 self.status.configure(text=f"Diseño guardado: {path.name}")
                 self._cleanup_generation_package()
@@ -428,7 +455,7 @@ class App(tk.Tk):
         ttk.Button(buttons,text="Guardar",command=save).pack(side="right")
         self._center_window(win,self); win.grab_set()
 
-    def _write_generated_design(self,extra_name="",final_photo=None):
+    def _write_generated_design(self,extra_name="",final_photo=None,final_image=None):
         from datetime import datetime
         payload,paths=self._project_payload()
         stamp=datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -465,11 +492,16 @@ class App(tk.Tk):
                 if capture and Path(capture).is_file(): z.write(capture,"composition.png")
                 for i,phase_data in enumerate(getattr(self,"_last_generation_phases",[]),1):
                     z.writestr(f"prompts/parte_{i:02d}.txt",phase_data[1])
-                if final_photo:
-                    with Image.open(final_photo) as im:
-                        import io
-                        buf=io.BytesIO(); im.convert("RGB").save(buf,format="PNG",optimize=True)
-                        z.writestr("final_photo.png",buf.getvalue())
+                if final_photo or final_image is not None:
+                    import io
+                    if final_image is not None:
+                        image=final_image
+                        if image.mode not in ("RGB","RGBA"): image=image.convert("RGBA")
+                        buf=io.BytesIO(); image.save(buf,format="PNG",optimize=True)
+                    else:
+                        with Image.open(final_photo) as im:
+                            buf=io.BytesIO(); im.convert("RGB").save(buf,format="PNG",optimize=True)
+                    z.writestr("final_photo.png",buf.getvalue())
             temp.replace(destination)
             return destination
         except Exception:
