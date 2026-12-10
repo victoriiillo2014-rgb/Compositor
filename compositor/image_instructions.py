@@ -52,7 +52,7 @@ Respeta paneles, cuello, solapas, mangas, cintura, bajos, puños, bolsillos, cin
 Diferencia algodón, punto, lana, denim, cuero, polipiel, vinilo, satén, pelo sintético, metal, plástico y mimbre. Trama, grano, fibras, pliegues y tensión compatibles con cada material. Estampados, cuadros, rayas, rejillas y lentejuelas siguen la superficie y la perspectiva. Brillos siguiendo volúmenes y pliegues.
 
 ## 8. Calzado y accesorios
-Calzado ajustado al pie y al suelo: suela, tacón, puntera, talón, costuras, cordones, ojales y lengüeta coherentes. Cordones con recorrido plausible. Anillos, pendientes, pulseras, collares, cadenas, perlas, gafas, bolsos, cinturones y tatuajes conservan forma, escala, continuidad y posición; no flotan ni atraviesan la piel.
+Calzado ajustado al pie y al suelo: suela, tacón, puntera, talón, costuras, cordones, ojales y lengüeta coherentes. Cordones con recorrido plausible. Los accesorios personales incluyen joyas, pendientes, collares, pulseras, relojes, anillos, piercings, cadenas, perlas, gafas, bolsos, cinturones, tatuajes y otros complementos. Conserva su forma, escala, continuidad y posición; no flotan ni atraviesan la piel. En composiciones con varias personas, cada accesorio y tatuaje pertenece únicamente a la persona que lo lleva: no lo transfieras, mezcles, dupliques ni intercambies entre figuras.
 
 ## 9. Pelo y piel
 Cabello con mechones, dirección, volumen, longitud, textura, separación y nacimiento coherentes. Evita masas fundidas y bordes derretidos. Piel con textura natural, poros, pliegues, pequeñas marcas, vello fino y sombras sutiles cuando la resolución lo permita. Evita suavizado plástico y nitidez artificial excesiva.
