@@ -83,9 +83,15 @@ class Compositor08cTests(unittest.TestCase):
         self.assertIn("reflejos", review)
         self.assertIn("geometría", review)
 
-    def test_version_is_08d(self):
-        self.assertIn('"version": "0.8d - Independiente"', VERSION)
-        self.assertIn("0.8d - Independiente", VERSION_INFO)
+    def test_version_is_08e(self):
+        self.assertIn('"version": "0.8e - Independiente"', VERSION)
+        self.assertIn("0.8e - Independiente", VERSION_INFO)
+
+    def test_accessories_prompt_is_individual_and_includes_tattoos(self):
+        for item in ("joyas", "pendientes", "collares", "pulseras", "relojes", "anillos", "piercings", "tatuajes"):
+            self.assertIn(item, APP)
+        self.assertIn("no los transfieras, mezcles, dupliques ni intercambies entre personas", APP)
+        self.assertIn("cada accesorio y tatuaje pertenece únicamente a la persona que lo lleva", RULES)
 
 
 
