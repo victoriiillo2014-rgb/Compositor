@@ -55,11 +55,11 @@ jobs:
           2. Ejecuta Compositor.exe.
           3. Selecciona el fondo, las fotos de identidad y pose, y los componentes. En cada ficha de persona, marca los rasgos que debe aportar la persona nueva (maquillaje, ropa, calzado, uñas y accesorios); deja desmarcados los que deben conservarse de la figura original.
           4. Pulsa Crear escena para distribuir las piezas sobre la cuadrícula.
-          5. Usa Guardar montaje para crear un único archivo .compositor con todas las imágenes y la composición editable.
+          5. Recorta el fondo si lo necesitas y configura «Rasgos a respetar» con una sola palabra por rasgo. Usa Guardar como para crear un archivo .compositor independiente con todas las imágenes y la composición editable.
           6. Usa Precargar montaje para abrir ese archivo y continuar editándolo.
           7. Pulsa Generar para preparar cada parte con la cabecera general, Texto 1 completo, instrucciones específicas y hasta 7 imágenes (máximo 10 archivos). Envía las partes en orden en una misma conversación. La generación única y la parte 1 se revisan al final; desde la parte 2 se revisa primero la imagen anterior y después el nuevo resultado.
 
-          Al guardar el diseño generado puedes adjuntar la fotografía final desde un archivo o pegarla directamente desde el portapapeles. La configuración local se guarda en Configuracion y los recursos de proyectos recuperados en Diseños.
+          Al guardar el diseño generado puedes adjuntar la fotografía final desde un archivo o pegarla directamente desde el portapapeles. La vista previa de recuperación solo muestra las imágenes que realmente contiene el diseño; el prompt se conserva dentro del proyecto, pero no se muestra en el resumen. La configuración local se guarda en Configuracion y los recursos de proyectos recuperados en Diseños.
           Los archivos .compositor son portables e incluyen las fotografías utilizadas. La aplicación no envía imágenes automáticamente a la IA: prepara el paquete y el portapapeles.
           '@
           Set-Content -Path "dist/Compositor/LEEME.txt" -Value $readme -Encoding UTF8
