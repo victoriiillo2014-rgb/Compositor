@@ -215,6 +215,8 @@ class App(tk.Tk):
                 trait_vars[trait_key]=trait_var
                 ttk.Checkbutton(trait_box,text=trait_label,variable=trait_var,
                     command=self._persist_state).grid(row=trait_index//3,column=trait_index%3,sticky="w",padx=2)
+            ttk.Label(trait_box,text="Marcada: nueva · Desmarcada: original",font=("Segoe UI",7)).grid(
+                row=2,column=0,columnspan=3,sticky="w",padx=2)
             self.person_trait_vars.append(trait_vars)
         comp=ttk.LabelFrame(content_frame,text="Componentes adicionales (objetos, vehículos, animales, mobiliario…)",padding=5)
         comp.grid(row=1,column=0,sticky="ew",padx=2,pady=2); comp.columnconfigure(0,weight=1)
