@@ -750,15 +750,14 @@ class App(tk.Tk):
         images_row=ttk.Frame(outer); images_row.pack(fill="x",pady=(0,12))
         thumbs=[]
         final_photo_key="final_photo.webp" if "final_photo.webp" in images else "final_photo.png"
-        for key,label in (("background.png","Fondo original"),("composition.png","Composición enviada"),(final_photo_key,"Resultado final")):
+        preview_items=(("background.png","Fondo original"),("composition.png","Composición enviada"),(final_photo_key,"Resultado final"))
+        for key,label in preview_items:
+            if key not in images: continue
             tile=ttk.LabelFrame(images_row,text=label,padding=5); tile.pack(side="left",fill="both",expand=True,padx=4)
-            if key in images:
-                with Image.open(__import__("io").BytesIO(images[key])) as im:
-                    preview=im.convert("RGB"); preview.thumbnail((330,205),Image.Resampling.LANCZOS)
-                    photo=ImageTk.PhotoImage(preview.copy())
-                thumbs.append(photo); ttk.Label(tile,image=photo).pack(fill="both",expand=True)
-            else:
-                ttk.Label(tile,text="Fotografía no adjuntada",anchor="center").pack(fill="both",expand=True,pady=70)
+            with Image.open(__import__("io").BytesIO(images[key])) as im:
+                preview=im.convert("RGB"); preview.thumbnail((330,205),Image.Resampling.LANCZOS)
+                photo=ImageTk.PhotoImage(preview.copy())
+            thumbs.append(photo); ttk.Label(tile,image=photo).pack(fill="both",expand=True)
         # Mantener referencias Python vivas: si no, Tkinter libera las PhotoImage
         # al salir de esta función y las tres vistas previas desaparecen.
         win._preview_images=thumbs
@@ -1095,6 +1094,7 @@ class App(tk.Tk):
             saved=self.resources_dir/f"fondo_{uuid.uuid4().hex[:10]}.webp"
             crop.result.save(saved,format="WEBP",lossless=True,method=6)
             self.background=str(saved)
+            self.background_traits={key:"" for key,_label in BACKGROUND_TRAIT_LABELS}
             self._refresh_background_thumbnail()
             self.status.configure(text=f"Fondo preparado: {Path(path).name}")
             self._persist_state()
