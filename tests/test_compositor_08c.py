@@ -87,6 +87,19 @@ class Compositor08cTests(unittest.TestCase):
         self.assertIn('"version": "0.8e - Independiente"', VERSION)
         self.assertIn("0.8e - Independiente", VERSION_INFO)
 
+    def test_08e2_requires_deliberate_item_by_item_fault_hunting_in_every_check(self):
+        self.assertIn("## Método obligatorio de autocomprobación", RULES)
+        self.assertIn("En todos y cada uno de los puntos de comprobación", RULES)
+        self.assertIn("## 28. Búsqueda activa y minuciosa de fallos en cada comprobación", RULES)
+        self.assertIn("de forma individual, minuciosa y uno por uno", RULES)
+        reflection = RULES.split("## 11. Espejos, reflejos y superficies reflectantes", 1)[1].split("## 12.", 1)[0]
+        self.assertIn("guantes", reflection)
+        self.assertIn("accesorio", reflection)
+        self.assertIn("no reserves esta comprobación para el final", reflection)
+        review = RULES.split("## 26. Revisión física y visual de toda la fotografía", 1)[1].split("## 27.", 1)[0]
+        self.assertIn("busca deliberadamente fallos", review)
+        self.assertIn("elemento por elemento", review)
+
     def test_accessories_prompt_is_individual_and_includes_tattoos(self):
         for item in ("joyas", "pendientes", "collares", "pulseras", "relojes", "anillos", "piercings", "tatuajes"):
             self.assertIn(item, APP)
