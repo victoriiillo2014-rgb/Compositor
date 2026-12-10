@@ -126,6 +126,10 @@ class App(tk.Tk):
         self._saved_nails_priority = "Personas insertadas"
         self.cambiador_exe = None
         self._load_state()
+        # Cada arranque inicia una sesión nueva. La persistencia local conserva
+        # preferencias (carpetas y ruta de Cambiador), pero no restaura el montaje
+        # ni el tipo/configuración de proyecto de la sesión anterior.
+        self._reset_session_state()
         self._apply_legacy_path_migrations()
         self._build()
         if self._legacy_path_map: self._persist_state()
@@ -353,6 +357,26 @@ class App(tk.Tk):
         self.components=[remap(path) for path in self.components]
         self.component_instructions={remap(path):note for path,note in self.component_instructions.items()}
         self._last_composition_capture=remap(self._last_composition_capture)
+
+    def _reset_session_state(self):
+        """Deja el espacio de trabajo vacío al iniciar una nueva sesión."""
+        self.people=[{"identity":None,"pose":None,"instruction":""} for _ in range(4)]
+        self.background=None
+        self.components=[]
+        self.component_ids=[]
+        self.component_instructions={}
+        self.component_names={}
+        self.selected_component_index=None
+        self.saved_layout=None
+        self._saved_instructions=""
+        self._saved_additional_comments=""
+        self._saved_style="Fotorealista"
+        self._saved_clothing_priority="Personas de la escena original"
+        self._saved_nails_priority="Personas insertadas"
+        self._respect_original_frame=True
+        self.grid_resolution="1920 × 1080"
+        self.grid_divisor=3
+        self._last_composition_capture=None
 
     def _on_close(self):
         self._persist_state()
