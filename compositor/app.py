@@ -540,7 +540,7 @@ class App(tk.Tk):
 
     def _personalize_generated_design(self):
         win=tk.Toplevel(self); win.title("Guardar diseño")
-        win.geometry("540x430"); win.minsize(500,400); win.resizable(True,True); win.transient(self)
+        win.geometry("540x455"); win.minsize(500,420); win.resizable(True,True); win.transient(self)
         frame=ttk.Frame(win,padding=16); frame.pack(fill="both",expand=True)
         ttk.Label(frame,text="Añade un nombre y, si ya la tienes, adjunta la fotografía final generada.",
                   wraplength=470,justify="center").pack(fill="x",pady=(0,12))
@@ -673,6 +673,11 @@ class App(tk.Tk):
                     f"Persona {index}: identidad {'sí' if person.get('identity') else 'no'}; "
                     f"pose {'sí' if person.get('pose') else 'no'}"
                 )
+                traits=person.get("traits",_default_person_traits())
+                supplied=[label for key,label in PERSON_TRAIT_LABELS if traits.get(key,True)]
+                preserved=[label for key,label in PERSON_TRAIT_LABELS if not traits.get(key,True)]
+                people_lines.append("  Aporta persona nueva: "+(", ".join(supplied) if supplied else "ninguno de los cinco rasgos"))
+                people_lines.append("  Conservar de persona original: "+(", ".join(preserved) if preserved else "ninguno de los cinco rasgos"))
                 if person.get("instruction"):
                     people_lines.append(f"  Instrucción: {person['instruction']}")
         names=payload.get("component_names",{})
