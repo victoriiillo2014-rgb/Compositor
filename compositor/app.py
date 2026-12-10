@@ -13,7 +13,7 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageGrab, ImageOps, ImageTk
 
-APP_VERSION = "0.8e - Independiente"
+APP_VERSION = "0.8e2 - Independiente"
 IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff"), ("Todos los archivos", "*.*"))
 PERSON_TRAIT_LABELS = (("makeup", "Maquillaje"), ("clothing", "Ropa"), ("footwear", "Calzado"), ("nails", "Uñas"), ("accessories", "Accesorios"))
 BACKGROUND_TRAIT_LABELS = (

@@ -56,6 +56,7 @@ class Compositor08cTests(unittest.TestCase):
             "## 25. Animales, vegetación y elementos secundarios",
             "## 26. Revisión física y visual de toda la fotografía",
             "## 27. Fidelidad del cabello y coherencia natural de las uñas",
+            "## 29. Naturalidad de la pose, fidelidad de las piernas, prendas y variedad anatómica de las manos",
         ):
             self.assertIn(heading, RULES)
 
@@ -70,6 +71,10 @@ class Compositor08cTests(unittest.TestCase):
             "línea de nacimiento",
             "longitud, forma, acabado y estilo deben ser consistentes",
             "sin uñas deformes, artificiales o excesivamente perfectas",
+            "No repitas mecánicamente una misma pose de mano",
+            "Conserva la postura de las piernas que corresponde a la fotografía",
+            "La ropa debe adaptarse de forma creíble a la pose",
+            "evita que compartan poses clonadas",
         )
         for phrase in required_phrases:
             with self.subTest(phrase=phrase):
@@ -83,9 +88,23 @@ class Compositor08cTests(unittest.TestCase):
         self.assertIn("reflejos", review)
         self.assertIn("geometría", review)
 
-    def test_version_is_08e(self):
-        self.assertIn('"version": "0.8e - Independiente"', VERSION)
-        self.assertIn("0.8e - Independiente", VERSION_INFO)
+    def test_version_is_08e2(self):
+        self.assertIn('APP_VERSION = "0.8e2 - Independiente"', APP)
+        self.assertIn('"version": "0.8e2 - Independiente"', VERSION)
+        self.assertIn("0.8e2 - Independiente", VERSION_INFO)
+
+    def test_08e2_requires_deliberate_item_by_item_fault_hunting_in_every_check(self):
+        self.assertIn("## Método obligatorio de autocomprobación", RULES)
+        self.assertIn("En todos y cada uno de los puntos de comprobación", RULES)
+        self.assertIn("## 28. Búsqueda activa y minuciosa de fallos en cada comprobación", RULES)
+        self.assertIn("de forma individual, minuciosa y uno por uno", RULES)
+        reflection = RULES.split("## 11. Espejos, reflejos y superficies reflectantes", 1)[1].split("## 12.", 1)[0]
+        self.assertIn("guantes", reflection)
+        self.assertIn("accesorio", reflection)
+        self.assertIn("ni reserves esta comprobación para el final", reflection)
+        review = RULES.split("## 26. Revisión física y visual de toda la fotografía", 1)[1].split("## 27.", 1)[0]
+        self.assertIn("busca deliberadamente fallos", review)
+        self.assertIn("elemento por elemento", review)
 
     def test_accessories_prompt_is_individual_and_includes_tattoos(self):
         for item in ("joyas", "pendientes", "collares", "pulseras", "relojes", "anillos", "piercings", "tatuajes"):
@@ -127,6 +146,21 @@ class Compositor08cTests(unittest.TestCase):
 
     def test_changing_background_clears_previous_background_traits(self):
         self.assertIn('self.background_traits={key:"" for key,_label in BACKGROUND_TRAIT_LABELS}', APP)
+
+
+    def test_08e2_instruction_documents_are_really_packaged_for_the_ai(self):
+        self.assertIn("from compositor.image_instructions import GENERAL_IMAGE_INSTRUCTIONS, TEXT1_VISUAL_INTEGRITY", APP)
+        self.assertIn('(phase_folder/header_name).write_text(GENERAL_IMAGE_INSTRUCTIONS,encoding="utf-8")', APP)
+        self.assertIn('(phase_folder/text1_name).write_text(TEXT1_VISUAL_INTEGRITY,encoding="utf-8")', APP)
+        self.assertIn('header_name="00_INSTRUCCIONES_GENERALES.txt"', APP)
+        self.assertIn('text1_name="01_TEXTO_1_INTEGRIDAD_VISUAL.txt"', APP)
+        self.assertIn("comprueba el resultado completo frente a TODOS los criterios del Texto 1 adjunto", APP)
+        self.assertIn("REVISIÓN INICIAL OBLIGATORIA DE LA IMAGEN ANTERIOR", APP)
+        self.assertIn("Esta imagen revisada sigue ", APP)
+        self.assertIn("siendo la base para los cambios de esta parte", APP)
+        self.assertIn("ópticamente coherente con la escena editada", APP)
+        self.assertIn("## Método obligatorio de autocomprobación", RULES)
+        self.assertIn("## 28. Búsqueda activa y minuciosa de fallos en cada comprobación", RULES)
 
 if __name__ == "__main__":
     unittest.main()

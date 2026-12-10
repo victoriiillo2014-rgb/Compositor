@@ -1,0 +1,30 @@
+name: Validar Compositor 0.8e2
+
+on:
+  push:
+    branches:
+      - compositor-08e2-autocomprobacion
+    paths:
+      - "compositor/app.py"
+      - "compositor/image_instructions.py"
+      - "tests/test_compositor_08c.py"
+      - "version.json"
+      - "version_info.txt"
+      - ".github/workflows/test-compositor-08e2.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Comprobar sintaxis
+        run: python -m compileall -q compositor tests
+      - name: Validar autocomprobación minuciosa de 0.8e2
+        run: python -m unittest tests.test_compositor_08c -v
