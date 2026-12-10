@@ -107,5 +107,24 @@ Cuando existan detalles como una chaqueta de cuero, denim, uñas pintadas, una m
 
 El detalle debe adaptarse a la composición completa y a las características de la escena original. Mantén los elementos correctos de la referencia y corrige únicamente incoherencias reales. La meta es una fotografía natural, con textura y pequeñas irregularidades legítimas, no una imagen artificialmente perfecta.
 
+
+## 21. Interacciones entre varias personas y propiedad anatómica
+Cuando aparezcan dos o más personas, identifica por separado el cuerpo y las extremidades de cada una. En abrazos, manos sobre hombros o cuello, personas sentadas juntas y cualquier contacto cercano, conserva qué brazo, mano, pierna o dedo pertenece a cada persona. Las manos parcialmente ocultas deben seguir siendo anatómicamente plausibles; no mezcles dedos, pulgares ni extremidades entre cuerpos. Respeta superposiciones y puntos de contacto sin fusionar anatomías.
+
+## 22. Límites, oclusiones y separación entre elementos
+Mantén límites visuales claros donde dos elementos se tocan o se superponen: dedos y cabello, mano y teléfono, mano y asa, piel y joyería, ropa y accesorios, calzado y suelo. Cada elemento debe conservar su contorno y volumen reconocibles. No permitas que una parte se funda con otra, atraviese su superficie, desaparezca sin causa o se convierta en una prolongación de un objeto cercano. Resuelve las oclusiones según la posición real de cada elemento.
+
+## 23. Continuidad y recorrido de piezas pequeñas
+Comprueba el origen, recorrido, unión y terminación de cables, auriculares, cordones, lazos, correas, asas, pendientes, hebillas, cierres y otros componentes pequeños. Cada pieza debe estar conectada donde corresponda y mantener un recorrido físicamente posible. Los extremos no deben aparecer cortados en el aire, salir de lugares imposibles ni quedar unidos a elementos incorrectos. Conserva los detalles visibles sin inventar partes ocultas.
+
+## 24. Geometría, patrones y líneas del entorno
+Revisa también el fondo: paredes, ladrillos, marcos, puertas, rieles, barandillas, pavimentos, pasos señalizados, juntas, tablas, alfombras, dibujos y patrones repetitivos. Mantén líneas, anchuras, paralelismos, simetría, perspectiva y continuidad espacial. Las estructuras deben terminar y conectarse de forma lógica; evita líneas que se curvan sin motivo, superficies que se interrumpen, piezas que quedan suspendidas y patrones que se deforman localmente.
+
+## 25. Animales, vegetación y elementos secundarios
+Si aparecen animales, conserva una anatomía reconocible y completa según lo visible: cabeza, cuerpo, extremidades y rasgos propios, sin reducirlos a masas amorfas o figuras de peluche involuntarias. La vegetación debe mantener hojas, tallos, volumen y un soporte u origen coherente cuando corresponda. Cuadros, fotografías, lámparas, libros, adornos y otros elementos secundarios deben conservar una forma y un nivel de detalle compatibles con la distancia, resolución y profundidad de campo; no los sustituyas por manchas o símbolos inventados.
+
+## 26. Revisión física y visual de toda la fotografía
+Antes de dar por terminado el resultado, realiza una revisión global por zonas: personas y anatomía; postura y apoyos; contactos entre personas y objetos; ropa, accesorios y mecanismos; dispositivos y reflejos; mobiliario, arquitectura y fondo. Comprueba tanto los elementos principales como los secundarios y sus relaciones entre sí. Refuerza la comprobación de manos, dedos, pies, agarres, límites de contacto, reflejos, piezas pequeñas y geometría cuando estén presentes, porque son áreas especialmente propensas a errores. Corrige solo anomalías claras y conserva los desenfoques, recortes y demás características fotográficas legítimas descritas anteriormente.
+
 ## Principio de actuación
 Conserva todo lo correcto y coherente. Corrige únicamente defectos o incumplimientos reales, sin estropear aciertos ni introducir nuevos errores. No rehagas innecesariamente la imagen, no inventes detalles y no sacrifiques fidelidad para conseguir perfección artificial."""
