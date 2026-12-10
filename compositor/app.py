@@ -1428,6 +1428,9 @@ class App(tk.Tk):
         if not self.background:
             messagebox.showwarning("Falta el fondo","Selecciona primero una fotografía de fondo o ambientación.",parent=self)
             return
+        if self.contains_mirrors and not self.mirror_zones:
+            messagebox.showwarning("Faltan las zonas de espejo","Has indicado que la fotografía contiene espejos, pero todavía no has marcado sus zonas. Marca los espejos antes de generar.",parent=self)
+            return
         if not self.saved_layout:
             if not messagebox.askyesno("Composición sin guardar","Todavía no has guardado la distribución del lienzo. ¿Quieres generar igualmente usando las referencias y la cuadrícula completa?",parent=self):
                 return
@@ -1683,6 +1686,50 @@ class App(tk.Tk):
                         "Aplica el estilo elegido a toda la imagen sin alterar identidades, decisiones individuales, ubicación, pose, "
                         "acciones ni distribución. Devuelve únicamente la composición final."
                     )
+                    if self.contains_mirrors:
+                        zone_lines=[
+                            f"- ESPEJO {index}: X {zone['x']*100:.2f}–{(zone['x']+zone['w'])*100:.2f}% del ancho; "
+                            f"Y {zone['y']*100:.2f}–{(zone['y']+zone['h'])*100:.2f}% del alto de la fotografía BASE."
+                            for index,zone in enumerate(self.mirror_zones,1)
+                        ]
+                        sequence_rules=(
+                            "\n\nSECUENCIA OBLIGATORIA PARA LOS ESPEJOS — RESPETA ESTRICTAMENTE ESTE ORDEN:\n"
+                            "PASO 1 — MEMORIZAR LOS REFLEJOS ORIGINALES: examina únicamente las zonas de espejo marcadas manualmente. "
+                            "Memoriza qué personas y partes de sus cuerpos aparecen reflejadas en cada espejo, así como su ubicación "
+                            "dentro del espejo, orientación, postura, lateralidad, perspectiva y partes visibles. No generes ni modifiques "
+                            "todavía ningún reflejo ni ninguna persona.\n"
+                            "PASO 2 — MEMORIZAR EL RESTO DE LA FOTOGRAFÍA COMPLETA: una vez memorizados los reflejos, analiza y memoriza "
+                            "toda la fotografía original y todos sus elementos, incluidas las personas reales que corresponden a esos "
+                            "reflejos, su identidad, ubicación, escala, orientación, pose, anatomía, ropa, accesorios, acciones y relación "
+                            "con el entorno. Memoriza también el resto del escenario, mobiliario, objetos, arquitectura, encuadre, cámara, "
+                            "perspectiva, iluminación, sombras y oclusiones. Revisa las casillas individuales de cada persona y determina "
+                            "qué rasgos aporta su fotografía de identidad y cuáles deben conservarse de la figura original. "
+                            + individual_memory_text + "\n"
+                            "PASO 3 — COMPROBAR LOS REFLEJOS ORIGINALES: con la fotografía completa ya memorizada, coteja cada reflejo "
+                            "con la persona real correspondiente. Comprueba que el reflejo está situado en la zona correcta del espejo "
+                            "y que su anatomía, orientación, lateralidad, postura, proporciones y partes visibles corresponden con la "
+                            "persona real y con la perspectiva del espejo. Resuelve mentalmente cualquier discrepancia antes de editar.\n"
+                            "PASO 4 — PREPARAR LA SUSTITUCIÓN: elimina únicamente las figuras originales que van a sustituirse y sus "
+                            "reflejos antiguos. Conserva intactos el resto de la fotografía, los espejos, sus límites y marcos, el escenario "
+                            "y todos los elementos que no se hayan pedido cambiar.\n"
+                            "PASO 5 — INSERTAR PRIMERO LAS PERSONAS REFLEJADAS: antes de insertar a las personas reales, crea en cada "
+                            "espejo marcado los reflejos correspondientes a las nuevas personas que van a incorporarse. Adapta cada reflejo "
+                            "a la nueva escena y a la geometría, perspectiva, orientación y punto de vista de su espejo. Utiliza la identidad "
+                            "y los rasgos de la persona nueva que corresponda; no conserves siluetas, rostros ni partes de los reflejos "
+                            "originales.\n"
+                            "PASO 6 — INSERTAR DESPUÉS LAS PERSONAS REALES: una vez colocados los nuevos reflejos, incorpora las personas "
+                            "reales en la escena, respetando la ubicación, escala, orientación, postura, pose y correspondencia individual "
+                            "de sus figuras originales. Aplica las decisiones de las casillas y las referencias de identidad y pose de la "
+                            "forma habitual de Compositor.\n"
+                            "PASO 7 — COMPROBAR DE NUEVO LOS REFLEJOS: coteja cada reflejo nuevo con la persona real recién insertada. "
+                            "Comprueba que ambos corresponden en identidad, anatomía, postura, orientación, lateralidad, ropa, accesorios, "
+                            "partes visibles y ubicación; verifica además que el reflejo encaja dentro de su espejo y respeta su perspectiva, "
+                            "iluminación y oclusiones en la nueva escena. Corrige cualquier discordancia sin alterar los elementos que ya "
+                            "estén bien.\n"
+                            "PASO 8 — CONTINUAR CON LA GENERACIÓN HABITUAL DE COMPOSITOR: después de completar y verificar los reflejos "
+                            "y las personas reales, continúa con el resto de las instrucciones habituales: distribución de la cuadrícula, "
+                            "estilo elegido, integración física y fotográfica, conservación del fondo y comprobaciones finales."
+                        )
                     role_rules=sequence_rules+role_rules
                 else:
                     role_rules=(
@@ -1700,13 +1747,30 @@ class App(tk.Tk):
                     "la IMAGEN 2 son solo referencias nuevas. Respeta estrictamente esta numeración y no intercambies "
                     "archivos. No respondas con una descripción ni con otro prompt: devuelve la imagen. Mantén el "
                     "encuadre y las proporciones del lienzo.")
-                reflection_rules=("\n\nESPEJOS, CRISTALES Y REFLEJOS: toda superficie reflectante debe mostrar "
-                    "la escena reconstruida y editada del resultado final, nunca el reflejo heredado de las personas "
-                    "originales de la fotografía base. Refleja a las identidades insertadas realmente presentes, con "
-                    "correspondencia de posición, orientación, postura, ropa, proporciones, perspectiva y oclusiones. "
-                    "Actualiza también ventanas, cristales, metal pulido, agua y otras superficies reflectantes. No "
-                    "conserves rostros, siluetas ni figuras fantasma originales en ningún reflejo. El reflejo debe ser "
-                    "ópticamente coherente con la escena editada.")
+                if self.contains_mirrors:
+                    zone_lines=[
+                        f"- ESPEJO {index}: X {zone['x']*100:.2f}–{(zone['x']+zone['w'])*100:.2f}% del ancho; "
+                        f"Y {zone['y']*100:.2f}–{(zone['y']+zone['h'])*100:.2f}% del alto de la fotografía BASE."
+                        for index,zone in enumerate(self.mirror_zones,1)
+                    ]
+                    reflection_rules=(
+                        "\n\nZONAS DE ESPEJO MARCADAS MANUALMENTE:\n"+ "\n".join(zone_lines)+
+                        "\nEstas coordenadas señalan las únicas zonas que deben tratarse como espejos en este procedimiento. "
+                        "No extiendas esta tarea a ventanas, cristales, metal, agua ni a otras superficies. "
+                        "En las partes de continuación, si se incorporan personas nuevas, actualiza primero sus reflejos en "
+                        "los espejos marcados y después incorpora las personas reales; vuelve a cotejarlos al terminar. "
+                        "Conserva los espejos, marcos y el resto de la fotografía."
+                    )
+                else:
+                    reflection_rules=(
+                        "\n\nESPEJOS, CRISTALES Y REFLEJOS: toda superficie reflectante debe mostrar "
+                        "la escena reconstruida y editada del resultado final, nunca el reflejo heredado de las personas "
+                        "originales de la fotografía base. Refleja a las identidades insertadas realmente presentes, con "
+                        "correspondencia de posición, orientación, postura, ropa, proporciones, perspectiva y oclusiones. "
+                        "Actualiza también ventanas, cristales, metal pulido, agua y otras superficies reflectantes. No "
+                        "conserves rostros, siluetas ni figuras fantasma originales en ningún reflejo. El reflejo debe ser "
+                        "ópticamente coherente con la escena editada."
+                    )
                 phase_review_rules=(
                     "\n\nREVISIÓN FINAL OBLIGATORIA ANTES DE PRESENTAR LA IMAGEN: al terminar la generación, "
                     "comprueba el resultado completo frente a TODOS los criterios del Texto 1 adjunto. "
