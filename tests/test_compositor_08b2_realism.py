@@ -26,10 +26,10 @@ class Compositor08b2RealismTests(unittest.TestCase):
         self.assertIn("no inventes detalles", RULES)
         self.assertIn("pequeñas irregularidades legítimas", RULES)
 
-    def test_version_is_08b2_everywhere(self):
+    def test_version_is_08c_everywhere(self):
         self.assertIn('APP_VERSION = "0.8c - Vic"', APP)
-        self.assertIn('"version": "0.8b2 - Vic"', VERSION)
-        self.assertIn("0.8b2 - Vic", VERSION_INFO)
+        self.assertIn('"version": "0.8c - Vic"', VERSION)
+        self.assertIn("0.8c - Vic", VERSION_INFO)
 
 
 if __name__ == "__main__":
