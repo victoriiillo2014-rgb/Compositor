@@ -26,4 +26,4 @@ jobs:
       - name: Comprobar sintaxis
         run: python -m compileall -q compositor tests
       - name: Validar autocomprobación minuciosa de 0.8e2
-        run: python -m unittest tests.test_compositor_08c.Compositor08cTests.test_08e2_requires_deliberate_item_by_item_fault_hunting_in_every_check -v
+        run: python -m unittest tests.test_compositor_08c -v
