@@ -667,7 +667,7 @@ class App(tk.Tk):
                 payload["composition_capture"]=mapped(payload.get("composition_capture"))
                 z.writestr("project.json",json.dumps(payload,ensure_ascii=False,indent=2))
                 metadata={"format":"compositor-generated-design","version":1,"created_at":stamp,
-                    "style":self._saved_style,"instructions":self._saved_instructions,
+                    "style":self._saved_style,
                     "additional_comments":additional_comments,
                     "components":[self.component_names.get(pid,pid) for pid in self.component_ids],
                     "phase_count":len(getattr(self,"_last_generation_phases",[]))}
@@ -725,7 +725,6 @@ class App(tk.Tk):
                 f"ancho={item.get('w',1)}, alto={item.get('h',1)}, giro={item.get('rotation',0)}°"
             )
         comments=metadata.get("additional_comments",payload.get("additional_comments","")) or "No se añadieron comentarios adicionales."
-        instructions=metadata.get("instructions",payload.get("instructions","")) or "Ninguna."
         sections=[
             "RESUMEN DEL DISEÑO\n"
             f"Fecha: {metadata.get('created_at','No indicada')}\n"
