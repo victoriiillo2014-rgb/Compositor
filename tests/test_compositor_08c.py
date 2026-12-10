@@ -16,7 +16,7 @@ class Compositor08cTests(unittest.TestCase):
         self.assertIn('self.people[i]["traits"]={key:bool(var.get()) for key,var in trait_vars.items()}', APP)
 
     def test_checked_and_unchecked_traits_have_opposite_sources(self):
-        self.assertIn("Casilla marcada = el rasgo lo aporta la persona nueva", APP)
+        self.assertIn("Casilla marcada = ese rasgo lo aporta la persona nueva", APP)
         self.assertIn("Casilla desmarcada = analiza y memoriza ese rasgo", APP)
         self.assertIn("No memorices las categorías marcadas", APP)
 
