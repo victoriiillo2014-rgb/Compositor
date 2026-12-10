@@ -180,6 +180,17 @@ class Independent106aTests(unittest.TestCase):
             self.assertIn("Omite", text)
 
 
+
+    def test_generated_design_supports_file_attachment_and_clipboard_paste(self):
+        source = (ROOT / "compositor" / "app.py").read_text(encoding="utf-8")
+        self.assertIn('text="Adjuntar fotografía final…"', source)
+        self.assertIn('text="Pegar fotografía final"', source)
+        self.assertIn("ImageGrab.grabclipboard()", source)
+        self.assertIn('isinstance(data,Image.Image)', source)
+        self.assertIn('isinstance(data,list) and data', source)
+        self.assertIn('def _write_generated_design(self,extra_name="",final_photo=None,final_image=None):', source)
+        self.assertIn('z.writestr("final_photo.png",buf.getvalue())', source)
+
 if __name__ == "__main__":
     unittest.main()
 
