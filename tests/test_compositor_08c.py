@@ -35,6 +35,7 @@ class Compositor08cTests(unittest.TestCase):
     def test_final_photo_paste_is_embedded(self):
         self.assertIn("ImageGrab.grabclipboard()", APP)
         self.assertIn("Pegar desde portapapeles", APP)
+        self.assertIn('photo_label=ttk.Label(frame,text="No has seleccionado la fotografía final.")', APP)
         self.assertIn('z.writestr("final_photo.webp",buf.getvalue())', APP)
         self.assertIn("isinstance(final_photo,Image.Image)", APP)
 
