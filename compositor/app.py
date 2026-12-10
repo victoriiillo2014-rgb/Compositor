@@ -2224,8 +2224,10 @@ class CompositionWindow(tk.Frame):
         try:
             from PIL import ImageGrab
             self.update_idletasks()
-            x,y=self.canvas.winfo_rootx(),self.canvas.winfo_rooty()
-            w,h=self.canvas.winfo_width(),self.canvas.winfo_height()
+            # Capturar el modo Componer completo: lienzo con cuadrícula,
+            # panel de miniaturas/recortes y controles visibles.
+            x,y=self.winfo_rootx(),self.winfo_rooty()
+            w,h=self.winfo_width(),self.winfo_height()
             if w>1 and h>1:
                 captured=ImageGrab.grab(bbox=(x,y,x+w,y+h)).convert("RGB")
                 capture_path=self.app.resources_dir/"ultima_composicion_editor.webp"
