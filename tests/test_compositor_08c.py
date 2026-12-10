@@ -56,6 +56,7 @@ class Compositor08cTests(unittest.TestCase):
             "## 25. Animales, vegetación y elementos secundarios",
             "## 26. Revisión física y visual de toda la fotografía",
             "## 27. Fidelidad del cabello y coherencia natural de las uñas",
+            "## 29. Naturalidad de la pose, fidelidad de las piernas, prendas y variedad anatómica de las manos",
         ):
             self.assertIn(heading, RULES)
 
@@ -70,6 +71,10 @@ class Compositor08cTests(unittest.TestCase):
             "línea de nacimiento",
             "longitud, forma, acabado y estilo deben ser consistentes",
             "sin uñas deformes, artificiales o excesivamente perfectas",
+            "No repitas mecánicamente una misma pose de mano",
+            "Respeta la postura de las piernas que corresponde a la fotografía",
+            "La ropa debe adaptarse de forma creíble a la pose",
+            "evita que compartan poses clonadas",
         )
         for phrase in required_phrases:
             with self.subTest(phrase=phrase):
