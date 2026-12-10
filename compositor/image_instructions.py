@@ -149,4 +149,12 @@ La pose de cada persona debe resultar natural, espontánea y físicamente posibl
 **Comprobación final:** revisa la pose completa y después cada pierna, cada prenda y cada mano por separado. Vuelve a comprobar sus contactos, apoyos, perspectiva, anatomía y continuidad con el resto del cuerpo. Si la imagen incluye varias personas, evita que compartan poses clonadas: cada una debe conservar una postura coherente con su ubicación y acción. Corrige defectos reales sin modificar rasgos correctos de la fotografía ni perseguir una perfección artificial.
 
 ## Principio de actuación
-Conserva todo lo correcto y coherente. Corrige únicamente defectos o incumplimientos reales, sin estropear aciertos ni introducir nuevos errores. No rehagas innecesariamente la imagen, no inventes detalles y no sacrifiques fidelidad para conseguir perfección artificial."""
+Conserva todo lo correcto y coherente. Corrige únicamente defectos o incumplimientos reales, sin estropear aciertos ni introducir nuevos errores. No rehagas innecesariamente la imagen, no inventes detalles y no sacrifiques fidelidad para conseguir perfección artificial.
+
+## Tratamiento de espejos señalados manualmente
+
+Estas reglas específicas solo se activan cuando las instrucciones principales indican expresamente que la casilla «¿Contiene espejos?» está activada y proporcionan una o varias zonas de espejo marcadas por el usuario. Las coordenadas delimitan las únicas superficies en las que está autorizado modificar reflejos.
+
+Respeta este orden: primero examina y memoriza los reflejos originales dentro de las zonas marcadas; después memoriza la fotografía completa, sus personas, objetos, posiciones, perspectiva e iluminación; a continuación comprueba que los reflejos originales corresponden correctamente a las personas reales. En la escena final, crea o actualiza primero los reflejos de las personas sustitutas dentro de los espejos marcados y solo después incorpora a las personas reales en sus posiciones y posturas correctas. Finalmente, comprueba de nuevo la correspondencia anatómica, espacial y visual entre cada reflejo marcado y su persona real.
+
+Limita toda modificación, sustitución o reconstrucción de reflejos a los espejos señalados expresamente. Las ventanas, cristales, metales, agua y cualquier otra superficie reflectante no marcada deben permanecer intactos. Revisar visualmente una superficie no concede permiso para modificarla; si un reflejo no marcado no afecta al trabajo solicitado, no intervengas en él. Si la casilla está desactivada, no apliques este procedimiento especial."""

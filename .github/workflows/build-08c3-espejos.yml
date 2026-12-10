@@ -1,0 +1,97 @@
+# Compilación reproducible de la rama de espejos 0.8c3.
+name: Crear Compositor 0.8c3 independiente
+
+on:
+  push:
+    branches: [compositor-08c3-espejos]
+    paths:
+      - "app.py"
+      - "compositor/**"
+      - "requirements.txt"
+      - "tests/**"
+      - "generar_icono.py"
+      - "icono.ico"
+      - "version.json"
+      - "version_info.txt"
+      - ".github/workflows/build-08c3-espejos.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Descargar código de Compositor 0.8c3
+        uses: actions/checkout@v4
+        with:
+          ref: compositor-08c3-espejos
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements.txt
+
+      - name: Comprobar sintaxis
+        run: python -m compileall -q app.py compositor
+
+      - name: Verificar importaciones
+        run: python -c "import compositor.app, compositor.image_instructions"
+
+      - name: Ejecutar pruebas
+        run: python -m unittest discover -s tests -p 'test_compositor_*.py' -v
+
+      - name: Generar icono
+        run: python generar_icono.py
+
+      - name: Crear ejecutable independiente
+        run: >-
+          python -m PyInstaller --noconfirm --clean --windowed --onedir
+          --name Compositor --icon=icono.ico --version-file version_info.txt
+          --add-data "icono.ico;." --add-data "version.json;."
+          --collect-all google.genai --collect-all tkinterdnd2 app.py
+
+      - name: Preparar ZIP de instalación
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Test-Path "dist/Compositor/Compositor.exe")) {
+            throw "No se ha generado Compositor.exe."
+          }
+          New-Item -ItemType Directory -Force -Path "paquete-compositor" | Out-Null
+          Copy-Item "dist/Compositor/*" "paquete-compositor/" -Recurse -Force
+          @"
+          COMPOSITOR 0.8c3 — INDEPENDIENTE
+
+          Descomprime el ZIP completo en una carpeta y ejecuta Compositor.exe.
+          No necesitas instalar Python.
+          Esta versión incluye la selección manual de espejos en el fondo y prepara instrucciones para una IA externa; no genera imágenes por sí misma.
+          Conserva todos los archivos y carpetas incluidos junto a Compositor.exe.
+          "@ | Set-Content -Path "paquete-compositor/LEEME.txt" -Encoding utf8
+          Compress-Archive -Path "paquete-compositor/*" -DestinationPath "Compositor-0.8c3-Independiente.zip" -Force
+
+      - name: Publicar ZIP como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: Compositor-0.8c3-Independiente
+          path: Compositor-0.8c3-Independiente.zip
+          if-no-files-found: error
+
+      - name: Publicar versión de prueba en borrador
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: 0.8c3-espejos
+          name: Compositor 0.8c3 — espejos
+          draft: true
+          prerelease: true
+          overwrite_files: true
+          body: |
+            Compositor 0.8c3 independiente — versión de pruebas.
+
+            Incluye selección manual de espejos en la fotografía de fondo y el procedimiento compartido de instrucciones.
+            La aplicación prepara instrucciones para una IA externa; no genera imágenes por sí misma.
+            ZIP generado en Windows mediante GitHub Actions.
+          files: Compositor-0.8c3-Independiente.zip
