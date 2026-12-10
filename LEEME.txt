@@ -1,4 +1,4 @@
-COMPOSITOR 0.8d - INDEPENDIENTE - como conseguir el .exe sin instalar nada
+COMPOSITOR 0.8e - INDEPENDIENTE - como conseguir el .exe sin instalar nada
 
 1. Crea una cuenta gratis en github.com (si no tienes).
 2. Pulsa "+" arriba a la derecha > New repository. Ponle un nombre (ej. transformador-chroma), dejalo en Private y pulsa Create repository.
