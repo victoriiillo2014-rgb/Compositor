@@ -5,6 +5,7 @@ on:
     branches:
       - compositor-08e2-autocomprobacion
     paths:
+      - "compositor/app.py"
       - "compositor/image_instructions.py"
       - "tests/test_compositor_08c.py"
       - "version.json"
