@@ -810,9 +810,9 @@ class App(tk.Tk):
             self.grid_resolution=payload.get("grid_resolution","1920 × 1080")
             self.grid_divisor=int(payload.get("grid_divisor",3))
             self._saved_instructions=payload.get("instructions","")
-        self._loaded_project_instructions=self._saved_instructions
-        raw_background_traits=payload.get("background_traits",{})
-        self.background_traits={key:str(raw_background_traits.get(key,"")) for key,_label in BACKGROUND_TRAIT_LABELS}
+            self._loaded_project_instructions=self._saved_instructions
+            raw_background_traits=payload.get("background_traits",{})
+            self.background_traits={key:str(raw_background_traits.get(key,"")) for key,_label in BACKGROUND_TRAIT_LABELS}
             self._saved_additional_comments=payload.get("additional_comments","")
             self._saved_style=payload.get("style","Fotorealista")
             self._respect_original_frame=payload.get("respect_original_frame",True)
@@ -848,7 +848,9 @@ class App(tk.Tk):
                 mapped=lambda value: asset_map.get(value) if value else None
                 payload["background"]=mapped(payload.get("background"))
                 payload["people"]=[{"identity":mapped(p.get("identity")),"pose":mapped(p.get("pose")),
-                    "instruction":p.get("instruction","")} for p in payload.get("people",[])]
+                    "instruction":p.get("instruction",""),
+                    "traits":{key:bool(p.get("traits",{}).get(key,True)) for key,_label in PERSON_TRAIT_LABELS}}
+                    for p in payload.get("people",[])]
                 payload["components"]=[mapped(p) for p in payload.get("components",[])]
                 payload["component_instructions"]={mapped(k):v for k,v in payload.get("component_instructions",{}).items() if mapped(k)}
                 payload["composition_capture"]=mapped(payload.get("composition_capture"))
