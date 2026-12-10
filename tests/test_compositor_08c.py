@@ -63,5 +63,26 @@ class Compositor08cTests(unittest.TestCase):
         self.assertIn("0.8c - Vic", VERSION_INFO)
 
 
+
+    def test_background_can_be_cropped_and_has_one_word_preservation_traits(self):
+        self.assertIn('allow_full_image=True', APP)
+        self.assertIn('self.resources_dir/f"fondo_', APP)
+        self.assertIn('format="WEBP",lossless=True,method=6', APP)
+        self.assertIn('BACKGROUND_TRAIT_LABELS', APP)
+        self.assertIn('len(value.split())!=1', APP)
+        self.assertIn('RASGOS DEL FONDO QUE DEBES RESPETAR', APP)
+        self.assertIn('"background_traits":self.background_traits', APP)
+
+    def test_save_as_does_not_inherit_unchanged_project_instructions(self):
+        self.assertIn('baseline_instructions=self._loaded_project_instructions.strip()', APP)
+        self.assertIn('payload["instructions"]=current_instructions if current_instructions!=baseline_instructions else ""', APP)
+        self.assertIn('self._loaded_project_instructions=self._saved_instructions', APP)
+
+    def test_saved_project_keeps_person_trait_choices(self):
+        self.assertIn('"traits":{key:bool(p.get("traits",{}).get(key,True)) for key,_label in PERSON_TRAIT_LABELS}', APP)
+
+    def test_design_summary_does_not_display_prompt_instructions(self):
+        self.assertNotIn('"INSTRUCCIONES ADICIONALES\\n" + instructions', APP)
+
 if __name__ == "__main__":
     unittest.main()
