@@ -1,4 +1,4 @@
-name: Compositor · compilación de prueba (0.8c)
+name: Compositor · compilación independiente (0.8d)
 
 on:
   push:
@@ -49,7 +49,7 @@ jobs:
         shell: pwsh
         run: |
           $readme = @'
-          COMPOSITOR 0.8c - VIC
+          COMPOSITOR 0.8d - INDEPENDIENTE
 
           1. Descomprime todo el contenido del ZIP en una carpeta.
           2. Ejecuta Compositor.exe.
@@ -63,10 +63,10 @@ jobs:
           Los archivos .compositor son portables e incluyen las fotografías utilizadas. La aplicación no envía imágenes automáticamente a la IA: prepara el paquete y el portapapeles.
           '@
           Set-Content -Path "dist/Compositor/LEEME.txt" -Value $readme -Encoding UTF8
-          Compress-Archive -Path "dist/Compositor/*" -DestinationPath "Compositor-0.8c-Vic.zip" -Force
+          Compress-Archive -Path "dist/Compositor/*" -DestinationPath "Compositor-0.8d-independiente.zip" -Force
       - name: Guardar artefacto ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: Compositor-0.8c-Vic
-          path: Compositor-0.8c-Vic.zip
+          name: Compositor-0.8d-independiente
+          path: Compositor-0.8d-independiente.zip
           if-no-files-found: error
