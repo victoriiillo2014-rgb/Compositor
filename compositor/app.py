@@ -28,6 +28,30 @@ BACKGROUND_TRAIT_LABELS = (
 def _default_person_traits():
     return {key: True for key, _label in PERSON_TRAIT_LABELS}
 
+
+def _normalize_mirror_zones(raw_zones):
+    """Valida y limita las zonas guardadas al área real de la fotografía."""
+    if not isinstance(raw_zones, list):
+        return []
+    zones = []
+    for zone in raw_zones:
+        if not isinstance(zone, dict):
+            continue
+        try:
+            x, y, w, h = (float(zone[key]) for key in ("x", "y", "w", "h"))
+        except (KeyError, TypeError, ValueError, OverflowError):
+            continue
+        if not all(math.isfinite(value) for value in (x, y, w, h)) or w <= 0 or h <= 0:
+            continue
+        left = min(1.0, max(0.0, x))
+        top = min(1.0, max(0.0, y))
+        right = min(1.0, max(0.0, x + w))
+        bottom = min(1.0, max(0.0, y + h))
+        if right <= left or bottom <= top:
+            continue
+        zones.append({"x": left, "y": top, "w": right - left, "h": bottom - top})
+    return zones
+
 class HairCropDialog:
     """Recorte con zoom y selección rectangular, siguiendo el comportamiento de Cambiador."""
     def __init__(self,parent,image,slot_label="referencia",allow_full_image=False):
@@ -493,10 +517,10 @@ class App(tk.Tk):
                     "traits":{key:bool(p.get("traits",{}).get(key,True)) for key,_label in PERSON_TRAIT_LABELS}} for p in people]
             self.background=data.get("background")
             self.contains_mirrors=bool(data.get("contains_mirrors",False))
-            raw_mirror_zones=data.get("mirror_zones",[])
-            self.mirror_zones=[{key:float(zone[key]) for key in ("x","y","w","h")}
-                for zone in raw_mirror_zones if isinstance(zone,dict)
-                and all(key in zone for key in ("x","y","w","h"))] if isinstance(raw_mirror_zones,list) else []
+            self.mirror_zones=_normalize_mirror_zones(data.get("mirror_zones",[]))
+            if not self.background:
+                self.contains_mirrors=False
+                self.mirror_zones=[]
             raw_background_traits=data.get("background_traits",{})
             if isinstance(raw_background_traits,dict):
                 self.background_traits={key:str(raw_background_traits.get(key,"")) for key,_label in BACKGROUND_TRAIT_LABELS}
@@ -911,10 +935,10 @@ class App(tk.Tk):
             if not isinstance(people,list) or len(people)!=4: raise ValueError("El proyecto debe contener cuatro fichas de persona.")
             self.background=restore(payload.get("background"))
             self.contains_mirrors=bool(payload.get("contains_mirrors",False))
-            raw_mirror_zones=payload.get("mirror_zones",[])
-            self.mirror_zones=[{key:float(zone[key]) for key in ("x","y","w","h")}
-                for zone in raw_mirror_zones if isinstance(zone,dict)
-                and all(key in zone for key in ("x","y","w","h"))] if isinstance(raw_mirror_zones,list) else []
+            self.mirror_zones=_normalize_mirror_zones(payload.get("mirror_zones",[]))
+            if not self.background:
+                self.contains_mirrors=False
+                self.mirror_zones=[]
             raw_background_traits=payload.get("background_traits",{})
             self.background_traits={key:str(raw_background_traits.get(key,"")) for key,_label in BACKGROUND_TRAIT_LABELS}
             self.people=[{"identity":restore(p.get("identity")),"pose":restore(p.get("pose")),"instruction":p.get("instruction",""),
@@ -1220,7 +1244,10 @@ class App(tk.Tk):
         enabled=bool(self.contains_mirrors_var.get())
         if enabled and not self.background:
             messagebox.showinfo("Selecciona primero el fondo","Primero selecciona la fotografía de fondo y después marca las zonas de espejo.",parent=self)
+            self.contains_mirrors=False
             self.contains_mirrors_var.set(False)
+            self.mirror_zones_button.configure(state="disabled")
+            self._persist_state()
             return
         if enabled:
             self.contains_mirrors=True
