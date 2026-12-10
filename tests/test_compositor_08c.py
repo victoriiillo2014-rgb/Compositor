@@ -141,5 +141,16 @@ class Compositor08cTests(unittest.TestCase):
     def test_changing_background_clears_previous_background_traits(self):
         self.assertIn('self.background_traits={key:"" for key,_label in BACKGROUND_TRAIT_LABELS}', APP)
 
+
+    def test_08e2_instruction_documents_are_really_packaged_for_the_ai(self):
+        self.assertIn("from compositor.image_instructions import GENERAL_IMAGE_INSTRUCTIONS, TEXT1_VISUAL_INTEGRITY", APP)
+        self.assertIn('(phase_folder/header_name).write_text(GENERAL_IMAGE_INSTRUCTIONS,encoding="utf-8")', APP)
+        self.assertIn('(phase_folder/text1_name).write_text(TEXT1_VISUAL_INTEGRITY,encoding="utf-8")', APP)
+        self.assertIn('header_name="00_INSTRUCCIONES_GENERALES.txt"', APP)
+        self.assertIn('text1_name="01_TEXTO_1_INTEGRIDAD_VISUAL.txt"', APP)
+        self.assertIn("comprueba el resultado completo frente a TODOS los criterios del Texto 1 adjunto", APP)
+        self.assertIn("## Método obligatorio de autocomprobación", RULES)
+        self.assertIn("## 28. Búsqueda activa y minuciosa de fallos en cada comprobación", RULES)
+
 if __name__ == "__main__":
     unittest.main()
