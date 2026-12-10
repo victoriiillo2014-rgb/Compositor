@@ -85,5 +85,13 @@ class Compositor08cTests(unittest.TestCase):
         self.assertNotIn('"INSTRUCCIONES ADICIONALES\\n" + instructions', APP)
         self.assertNotIn('"instructions":self._saved_instructions,', APP)
 
+
+    def test_design_preview_only_shows_images_that_exist(self):
+        self.assertIn('if key not in images: continue', APP)
+        self.assertNotIn('Fotografía no adjuntada', APP)
+
+    def test_changing_background_clears_previous_background_traits(self):
+        self.assertIn('self.background_traits={key:"" for key,_label in BACKGROUND_TRAIT_LABELS}', APP)
+
 if __name__ == "__main__":
     unittest.main()
