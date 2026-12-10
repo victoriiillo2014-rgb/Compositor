@@ -1756,7 +1756,9 @@ class App(tk.Tk):
                     reflection_rules=(
                         "\n\nZONAS DE ESPEJO MARCADAS MANUALMENTE:\n"+ "\n".join(zone_lines)+
                         "\nEstas coordenadas señalan las únicas zonas que deben tratarse como espejos en este procedimiento. "
-                        "No extiendas esta tarea a ventanas, cristales, metal, agua ni a otras superficies. "
+                        "No extiendas esta tarea a ventanas, cristales, metal, agua ni a otras superficies. No generes, "
+                        "reconstruyas ni modifiques reflejos en ninguna otra superficie; consérvalas como aparecen en la "
+                        "fotografía original. "
                         "En las partes de continuación, si se incorporan personas nuevas, actualiza primero sus reflejos en "
                         "los espejos marcados y después incorpora las personas reales; vuelve a cotejarlos al terminar. "
                         "Conserva los espejos, marcos y el resto de la fotografía."
