@@ -577,7 +577,7 @@ class App(tk.Tk):
         ttk.Label(frame,text="Texto adicional para el nombre (opcional):").pack(anchor="w")
         name=tk.StringVar(); ttk.Entry(frame,textvariable=name).pack(fill="x",pady=(3,10))
         selected={"path":None,"image":None}
-        photo_label=ttk.Label(win,text="No has seleccionado la fotografía final.")
+        photo_label=ttk.Label(frame,text="No has seleccionado la fotografía final.")
         photo_label.pack(anchor="w",pady=(0,6))
         def choose():
             path=filedialog.askopenfilename(parent=win,title="Seleccionar fotografía final",
