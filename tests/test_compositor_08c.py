@@ -95,7 +95,7 @@ class Compositor08cTests(unittest.TestCase):
         reflection = RULES.split("## 11. Espejos, reflejos y superficies reflectantes", 1)[1].split("## 12.", 1)[0]
         self.assertIn("guantes", reflection)
         self.assertIn("accesorio", reflection)
-        self.assertIn("no reserves esta comprobación para el final", reflection)
+        self.assertIn("ni reserves esta comprobación para el final", reflection)
         review = RULES.split("## 26. Revisión física y visual de toda la fotografía", 1)[1].split("## 27.", 1)[0]
         self.assertIn("busca deliberadamente fallos", review)
         self.assertIn("elemento por elemento", review)
