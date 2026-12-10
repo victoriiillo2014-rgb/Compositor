@@ -13,7 +13,7 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageGrab, ImageOps, ImageTk
 
-APP_VERSION = "0.8d - Independiente"
+APP_VERSION = "0.8e - Independiente"
 IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff"), ("Todos los archivos", "*.*"))
 PERSON_TRAIT_LABELS = (("makeup", "Maquillaje"), ("clothing", "Ropa"), ("footwear", "Calzado"), ("nails", "Uñas"), ("accessories", "Accesorios"))
 BACKGROUND_TRAIT_LABELS = (
@@ -1439,7 +1439,7 @@ class App(tk.Tk):
                     "clothing":"ropa completa, parte superior e inferior",
                     "footwear":"calzado",
                     "nails":"uñas de ambas manos y ambos pies",
-                    "accessories":"accesorios y tatuajes: pulseras, relojes, collares, pendientes, anillos, piercings y otros elementos personales"
+                    "accessories":"accesorios personales y tatuajes: joyas, pendientes, collares, pulseras, relojes, anillos, piercings, gafas, bolsos, cadenas y otros complementos personales"
                 }
                 active_people=[]
                 individual_memory=[]
@@ -1461,7 +1461,7 @@ class App(tk.Tk):
                     "Conserva su rostro, rasgos faciales, piel, gafas y características reconocibles. Correspondencia fija: "
                     "PERSONA 1 usa persona_1_identidad; PERSONA 2 usa persona_2_identidad; PERSONA 3 usa persona_3_identidad; "
                     "PERSONA 4 usa persona_4_identidad. Nunca mezcles ni transfieras rasgos entre personas.\n\n"
-                    "PROCEDENCIA INDIVIDUAL DE LOS CINCO RASGOS: Casilla marcada = ese rasgo lo aporta la persona nueva y NO debes "
+                    "PROCEDENCIA INDIVIDUAL DE LOS CINCO RASGOS: cada casilla pertenece exclusivamente a la persona de su ficha. Casilla marcada = ese rasgo lo aporta la persona nueva y NO debes "
                     "memorizarlo ni copiarlo de la figura original. Casilla desmarcada = analiza y memoriza ese rasgo de la figura "
                     "original correspondiente para conservarlo en la sustitución. Aplica la decisión de cada ficha por separado.\n"
                     + individual_memory_text
@@ -1476,9 +1476,10 @@ class App(tk.Tk):
                     "desmarcada, reproduce el rasgo memorizado de SU figura original. ROPA incluye parte superior e inferior, capas, "
                     "corte, longitud, ajuste, colores, tejidos, estampados, costuras y cierres. CALZADO incluye zapatos, botas, "
                     "zapatillas y sandalias. UÑAS incluye ambas manos y ambos pies, respetando longitud, forma, diseño y acabado. "
-                    "ACCESORIOS incluye joyería, relojes, gafas, bolsos, piercings, tatuajes y otros elementos personales. "
+                    "ACCESORIOS incluye joyas y complementos personales: pendientes, collares, pulseras, relojes, anillos, piercings, tatuajes, gafas, bolsos, cadenas y otros accesorios. "
                     "MAQUILLAJE incluye cosméticos, pintura facial, cremas, mascarillas, geles, lociones y tratamientos visibles. "
-                    "No inventes detalles que no se distingan con claridad.\n\n"
+                    "Cada accesorio y tatuaje debe permanecer asociado exclusivamente a la persona a la que pertenece: no los transfieras, mezcles, dupliques ni intercambies entre personas. " 
+                    "Si un detalle no se distingue con claridad, no lo inventes.\n\n"
                     "INTEGRACIÓN FÍSICA: mantén apoyos y contactos naturales: manos sobre superficies, pies en suelo o reposapiés, "
                     "espalda contra respaldos y peso distribuido de forma creíble. Evita atravesar muebles u objetos; respeta oclusiones, "
                     "perspectiva, escala, iluminación y sombras de contacto. Ajusta solo lo imprescindible.\n\n"
@@ -1493,7 +1494,7 @@ class App(tk.Tk):
                     sequence_rules=(
                         "\n\nSECUENCIA OBLIGATORIA — UNA ÚNICA COMPOSICIÓN FINAL, NO UN COLLAGE.\n"
                         "PASO 1 — REVISAR CASILLAS ANTES DEL FONDO: revisa por separado las cinco casillas de las cuatro personas. "
-                        "Determina primero qué aporta cada persona nueva y qué rasgos deben conservarse de su figura original.\n"
+                        "Determina primero, para cada persona activa, qué aporta su propia fotografía de IDENTIDAD y qué rasgos deben conservarse de su figura original. No compartas decisiones ni elementos entre fichas.\n"
                         "PASO 2 — ANALIZAR Y MEMORIZAR EL FONDO COMPLETO: identifica las figuras originales y establece la "
                         "correspondencia Persona 1 → original 1, Persona 2 → original 2, Persona 3 → original 3 y Persona 4 → original 4, "
                         "sin intercambiar personas. Para CADA figura memoriza siempre ubicación exacta, escala, orientación, postura, "
@@ -1508,7 +1509,7 @@ class App(tk.Tk):
                         "iluminación, sombras, distribución, perspectiva o encuadre.\n"
                         "PASO 4 — INSERTAR LAS PERSONAS NUEVAS: solo después de completar toda la memorización, incorpora cada "
                         "persona desde su identidad en el mismo lugar, escala y orientación de su figura original. Aplica cada rasgo "
-                        "según su casilla: marcada = identidad nueva; desmarcada = rasgo memorizado de la figura original. Conserva "
+                        "según su casilla: marcada = identidad nueva; desmarcada = rasgo memorizado de la figura original. Mantén joyas, complementos y tatuajes vinculados a su persona correspondiente, sin transferencias entre figuras. Conserva "
                         "siempre la pose, ubicación, postura y relación con el entorno. No mezcles identidades ni rasgos.\n"
                         "PASO 5 — REVISAR LA COMPOSICIÓN: comprueba que las personas editadas encajan con el Fondo original, "
                         "respetando la distribución de personas, mobiliario, objetos, apoyos, sombras, iluminación y oclusiones. "
