@@ -126,5 +126,9 @@ Si aparecen animales, conserva una anatomía reconocible y completa según lo vi
 ## 26. Revisión física y visual de toda la fotografía
 Antes de dar por terminado el resultado, realiza una revisión global por zonas: personas y anatomía; postura y apoyos; contactos entre personas y objetos; ropa, accesorios y mecanismos; dispositivos y reflejos; mobiliario, arquitectura y fondo. Comprueba tanto los elementos principales como los secundarios y sus relaciones entre sí. Refuerza la comprobación de manos, dedos, pies, agarres, límites de contacto, reflejos, piezas pequeñas y geometría cuando estén presentes, porque son áreas especialmente propensas a errores. Corrige solo anomalías claras y conserva los desenfoques, recortes y demás características fotográficas legítimas descritas anteriormente.
 
+
+## 27. Fidelidad del cabello y coherencia natural de las uñas
+Conserva en cada identidad el peinado, la línea de nacimiento, la forma, el volumen y la longitud reales del cabello que muestran sus referencias. No alargues, engroses ni añadas cabello extra tomando mechones, siluetas o elementos del fondo como si pertenecieran a la persona. Mantén claramente separado el cabello de cada identidad y del entorno, respetando sus límites, caída y dirección naturales. Mantén también las uñas de manos y pies anatómicamente correctas y coherentes dentro de cada grupo: longitud, forma, acabado y estilo deben ser consistentes, salvo que una referencia o indicación expresa pida lo contrario. El resultado debe conservar un aspecto natural y fotográfico realista, sin uñas deformes, artificiales o excesivamente perfectas.
+
 ## Principio de actuación
 Conserva todo lo correcto y coherente. Corrige únicamente defectos o incumplimientos reales, sin estropear aciertos ni introducir nuevos errores. No rehagas innecesariamente la imagen, no inventes detalles y no sacrifiques fidelidad para conseguir perfección artificial."""
