@@ -77,6 +77,8 @@ class Compositor08cTests(unittest.TestCase):
         self.assertIn('baseline_instructions=self._loaded_project_instructions.strip()', APP)
         self.assertIn('payload["instructions"]=current_instructions if current_instructions!=baseline_instructions else ""', APP)
         self.assertIn('self._loaded_project_instructions=self._saved_instructions', APP)
+        self.assertIn('Path(destination).resolve()==Path(self._loaded_project_path).resolve()', APP)
+        self.assertIn('El archivo original no se puede sobrescribir', APP)
 
     def test_saved_project_keeps_person_trait_choices(self):
         self.assertIn('"traits":{key:bool(p.get("traits",{}).get(key,True)) for key,_label in PERSON_TRAIT_LABELS}', APP)
