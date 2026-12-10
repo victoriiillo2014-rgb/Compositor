@@ -150,8 +150,6 @@ class App(tk.Tk):
         self._component_thumbs=[]
         # La pantalla se reconstruye al entrar/salir del editor; evitar conservar
         # una referencia al selector de vestuario de la pantalla anterior.
-        self.clothing_priority=None
-        self.nails_priority=None
         # Pantalla principal compacta: todo el contenido cabe sin barra vertical.
         self.columnconfigure(0, weight=1)
         self.rowconfigure(1, weight=1)
@@ -416,8 +414,6 @@ class App(tk.Tk):
                 self._saved_instructions=self.instructions.get("1.0","end-1c")
             if getattr(self,"style",None) is not None:
                 self._saved_style=self.style.get()
-            if getattr(self,"clothing_priority",None) is not None and self.clothing_priority.winfo_exists():
-            if getattr(self,"nails_priority",None) is not None and self.nails_priority.winfo_exists():
             for i,var in enumerate(getattr(self,"person_instruction_vars",[])):
                 self.people[i]["instruction"]=var.get().strip()
             for i,trait_vars in enumerate(getattr(self,"person_trait_vars",[])):
