@@ -46,6 +46,17 @@ class Compositor08cTests(unittest.TestCase):
         self.assertNotIn("## 19. Coherencia de la pose final con toda la escena", RULES)
         self.assertIn("sin reinventar el Fondo ni cambiar la distribución", RULES)
 
+    def test_general_realism_rules_include_all_observed_failure_categories(self):
+        for heading in (
+            "## 21. Interacciones entre varias personas y propiedad anatómica",
+            "## 22. Límites, oclusiones y separación entre elementos",
+            "## 23. Continuidad y recorrido de piezas pequeñas",
+            "## 24. Geometría, patrones y líneas del entorno",
+            "## 25. Animales, vegetación y elementos secundarios",
+            "## 26. Revisión física y visual de toda la fotografía",
+        ):
+            self.assertIn(heading, RULES)
+
     def test_version_is_08c(self):
         self.assertIn('"version": "0.8c - Vic"', VERSION)
         self.assertIn("0.8c - Vic", VERSION_INFO)
