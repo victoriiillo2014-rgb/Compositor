@@ -13,7 +13,7 @@ class Compositor08cTests(unittest.TestCase):
         for label in ("Maquillaje", "Ropa", "Calzado", "Uñas", "Accesorios"):
             self.assertIn(label, APP)
         self.assertIn("PERSON_TRAIT_LABELS", APP)
-        self.assertIn('"traits":{key:bool(var.get()) for key,var in trait_vars.items()}', APP)
+        self.assertIn('self.people[i]["traits"]={key:bool(var.get()) for key,var in trait_vars.items()}', APP)
 
     def test_checked_and_unchecked_traits_have_opposite_sources(self):
         self.assertIn("Casilla marcada = el rasgo lo aporta la persona nueva", APP)
