@@ -13,7 +13,7 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageGrab, ImageOps, ImageTk
 
-APP_VERSION = "0.8c3 - Independiente"
+APP_VERSION = "0.8c4 - Independiente"
 IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff"), ("Todos los archivos", "*.*"))
 PERSON_TRAIT_LABELS = (("makeup", "Maquillaje"), ("clothing", "Ropa"), ("footwear", "Calzado"), ("nails", "Uñas"), ("accessories", "Accesorios"))
 BACKGROUND_TRAIT_LABELS = (
@@ -115,17 +115,18 @@ class HairCropDialog:
 
 class MirrorSelectionDialog:
     """Permite marcar varias zonas de espejo sobre la fotografía completa."""
-    def __init__(self,parent,image,initial_zones=None):
+    def __init__(self,parent,image,initial_zones=None,zone_label="Espejo",window_title=None,help_text=None):
+        self.zone_label=zone_label
         self.image=image.convert("RGB").copy()
         self.zones=[dict(zone) for zone in (initial_zones or [])]
         self.result=None
         self.scale=min(900/self.image.width,570/self.image.height,1.0)
         self.start=None; self.rect=None; self.photo=None
-        self.win=tk.Toplevel(parent); self.win.title("Marcar zonas de espejo")
+        self.win=tk.Toplevel(parent); self.win.title(window_title or "Marcar zonas de espejo")
         self.win.geometry("1080x790"); self.win.minsize(650,480); self.win.transient(parent)
         try: self.win.state("zoomed")
         except tk.TclError: pass
-        ttk.Label(self.win,text="Marca con el ratón cada espejo o superficie de espejo. Puedes señalar varias zonas en la misma fotografía.",
+        ttk.Label(self.win,text=(help_text or "Marca con el ratón cada espejo o superficie de espejo. Puedes señalar varias zonas en la misma fotografía."),
             wraplength=900,justify="center").pack(pady=(10,5))
         tools=ttk.Frame(self.win); tools.pack(fill="x",padx=10)
         ttk.Button(tools,text="−",width=4,command=lambda:self.zoom(0.8)).pack(side="left")
@@ -164,7 +165,7 @@ class MirrorSelectionDialog:
             x1=zone["x"]*w; y1=zone["y"]*h
             x2=(zone["x"]+zone["w"])*w; y2=(zone["y"]+zone["h"])*h
             self.canvas.create_rectangle(x1,y1,x2,y2,outline="#00ff66",width=3)
-            self.canvas.create_text(x1+5,y1+5,anchor="nw",text=f"Espejo {index}",fill="#00ff66",
+            self.canvas.create_text(x1+5,y1+5,anchor="nw",text=f"{self.zone_label} {index}",fill="#00ff66",
                 font=("Segoe UI",10,"bold"))
         self.canvas.configure(scrollregion=(0,0,w,h))
         self.rect=None
@@ -200,7 +201,7 @@ class MirrorSelectionDialog:
         self.zones=[]; self.draw()
     def accept(self):
         if not self.zones:
-            messagebox.showinfo("No hay zonas marcadas","Marca al menos una zona de espejo antes de aceptar.",parent=self.win)
+            messagebox.showinfo("No hay zonas marcadas",f"Marca al menos una zona de {self.zone_label.lower()} antes de aceptar.",parent=self.win)
             return
         self.result=[dict(zone) for zone in self.zones]
         self.win.destroy()
@@ -233,6 +234,9 @@ class App(tk.Tk):
         self.background_traits = {key:"" for key,_label in BACKGROUND_TRAIT_LABELS}
         self.contains_mirrors = False
         self.mirror_zones = []
+        self.hand_foot_zones = []
+        self.interactions_enabled = False
+        self.interaction_zones = []
         self._loaded_project_instructions = ""
         self._loaded_project_path = None
         self.components = []
@@ -325,6 +329,20 @@ class App(tk.Tk):
         self.mirror_zones_button.pack(side="left",fill="x",expand=True)
         self.mirror_zones_status_var=tk.StringVar(value=(f"{len(self.mirror_zones)} zona(s) marcada(s)" if self.mirror_zones else "Sin zonas marcadas"))
         ttk.Label(mirror_controls,textvariable=self.mirror_zones_status_var).pack(side="left",padx=(5,0))
+        self.hand_foot_zones_button=ttk.Button(bgbox,text="Marcar manos y pies descalzos",
+            command=self.select_hand_foot_zones,state="normal" if self.background else "disabled")
+        self.hand_foot_zones_button.pack(fill="x",pady=(0,2))
+        self.hand_foot_zones_status_var=tk.StringVar(value=(f"{len(self.hand_foot_zones)} zona(s) marcada(s)" if self.hand_foot_zones else "Sin zonas marcadas"))
+        ttk.Label(bgbox,textvariable=self.hand_foot_zones_status_var).pack(anchor="w",pady=(0,3))
+        self.interactions_enabled_var=tk.BooleanVar(value=self.interactions_enabled)
+        ttk.Checkbutton(bgbox,text="Interacciones físicas entre personas",variable=self.interactions_enabled_var,
+            command=self.toggle_interactions).pack(anchor="w",pady=(1,2))
+        interaction_controls=ttk.Frame(bgbox); interaction_controls.pack(fill="x",pady=(0,3))
+        self.interaction_zones_button=ttk.Button(interaction_controls,text="Marcar zonas de interacción",
+            command=self.select_interaction_zones,state="normal" if self.interactions_enabled and self.background else "disabled")
+        self.interaction_zones_button.pack(side="left",fill="x",expand=True)
+        self.interaction_zones_status_var=tk.StringVar(value=(f"{len(self.interaction_zones)} zona(s) marcada(s)" if self.interaction_zones else "Sin zonas marcadas"))
+        ttk.Label(interaction_controls,textvariable=self.interaction_zones_status_var).pack(side="left",padx=(5,0))
         ttk.Button(bgbox,text="Rasgos a respetar",command=self.edit_background_traits).pack(fill="x",pady=(0,4))
         self.background_thumb=ttk.Label(bgbox,text="Sin fondo seleccionado",anchor="center")
         self.background_thumb.pack(fill="both",expand=True,pady=3)
@@ -518,9 +536,15 @@ class App(tk.Tk):
             self.background=data.get("background")
             self.contains_mirrors=bool(data.get("contains_mirrors",False))
             self.mirror_zones=_normalize_mirror_zones(data.get("mirror_zones",[]))
+            self.hand_foot_zones=_normalize_mirror_zones(data.get("hand_foot_zones",[]))
+            self.interactions_enabled=bool(data.get("interactions_enabled",False))
+            self.interaction_zones=_normalize_mirror_zones(data.get("interaction_zones",[]))
             if not self.background:
                 self.contains_mirrors=False
                 self.mirror_zones=[]
+                self.hand_foot_zones=[]
+                self.interactions_enabled=False
+                self.interaction_zones=[]
             raw_background_traits=data.get("background_traits",{})
             if isinstance(raw_background_traits,dict):
                 self.background_traits={key:str(raw_background_traits.get(key,"")) for key,_label in BACKGROUND_TRAIT_LABELS}
@@ -582,6 +606,8 @@ class App(tk.Tk):
             if frame_var is not None: self._respect_original_frame=bool(frame_var.get())
             data={"people":self.people,"background":self.background,"background_traits":self.background_traits,
                   "contains_mirrors":self.contains_mirrors,"mirror_zones":self.mirror_zones,
+                  "hand_foot_zones":self.hand_foot_zones,"interactions_enabled":self.interactions_enabled,
+                  "interaction_zones":self.interaction_zones,
                   "loaded_project_instructions":self._loaded_project_instructions,
                   "loaded_project_path":self._loaded_project_path,"components":self.components,
                   "component_ids":self.component_ids,"component_instructions":self.component_instructions,
@@ -605,6 +631,8 @@ class App(tk.Tk):
         payload={"format":"compositor-project","format_version":1,
             "people":self.people,"background":self.background,"background_traits":self.background_traits,
             "contains_mirrors":self.contains_mirrors,"mirror_zones":self.mirror_zones,
+            "hand_foot_zones":self.hand_foot_zones,"interactions_enabled":self.interactions_enabled,
+            "interaction_zones":self.interaction_zones,
             "components":self.components,
             "component_ids":self.component_ids,"component_instructions":self.component_instructions,
             "component_names":self.component_names,"saved_layout":self.saved_layout,
@@ -936,9 +964,15 @@ class App(tk.Tk):
             self.background=restore(payload.get("background"))
             self.contains_mirrors=bool(payload.get("contains_mirrors",False))
             self.mirror_zones=_normalize_mirror_zones(payload.get("mirror_zones",[]))
+            self.hand_foot_zones=_normalize_mirror_zones(payload.get("hand_foot_zones",[]))
+            self.interactions_enabled=bool(payload.get("interactions_enabled",False))
+            self.interaction_zones=_normalize_mirror_zones(payload.get("interaction_zones",[]))
             if not self.background:
                 self.contains_mirrors=False
                 self.mirror_zones=[]
+                self.hand_foot_zones=[]
+                self.interactions_enabled=False
+                self.interaction_zones=[]
             raw_background_traits=payload.get("background_traits",{})
             self.background_traits={key:str(raw_background_traits.get(key,"")) for key,_label in BACKGROUND_TRAIT_LABELS}
             self.people=[{"identity":restore(p.get("identity")),"pose":restore(p.get("pose")),"instruction":p.get("instruction",""),
@@ -1067,9 +1101,17 @@ class App(tk.Tk):
         self.background_traits={key:"" for key,_label in BACKGROUND_TRAIT_LABELS}
         self.contains_mirrors=False
         self.mirror_zones=[]
+        self.hand_foot_zones=[]
+        self.interactions_enabled=False
+        self.interaction_zones=[]
         if hasattr(self,"contains_mirrors_var"): self.contains_mirrors_var.set(False)
         if hasattr(self,"mirror_zones_button"): self.mirror_zones_button.configure(state="disabled")
         if hasattr(self,"mirror_zones_status_var"): self.mirror_zones_status_var.set("Sin zonas marcadas")
+        if hasattr(self,"hand_foot_zones_button"): self.hand_foot_zones_button.configure(state="disabled")
+        if hasattr(self,"hand_foot_zones_status_var"): self.hand_foot_zones_status_var.set("Sin zonas marcadas")
+        if hasattr(self,"interactions_enabled_var"): self.interactions_enabled_var.set(False)
+        if hasattr(self,"interaction_zones_button"): self.interaction_zones_button.configure(state="disabled")
+        if hasattr(self,"interaction_zones_status_var"): self.interaction_zones_status_var.set("Sin zonas marcadas")
         self._loaded_project_instructions=""
         self._loaded_project_path=None
         self.components=[]
@@ -1283,6 +1325,60 @@ class App(tk.Tk):
         except Exception as exc:
             messagebox.showerror("No se pudieron marcar los espejos",str(exc),parent=self)
 
+    def select_hand_foot_zones(self):
+        if not self.background:
+            messagebox.showinfo("Falta el fondo","Selecciona primero la fotografía de fondo.",parent=self)
+            return
+        try:
+            image=self._load_reference(self.background).convert("RGB")
+            dialog=MirrorSelectionDialog(self,image,self.hand_foot_zones,
+                zone_label="Mano/pie descalzo",window_title="Marcar manos y pies descalzos",
+                help_text="Dibuja un recuadro alrededor de cada mano y de cada pie descalzo que quieras que Gemini examine. Un recuadro por zona; no hace falta marcar dedos ni uñas por separado.")
+            if dialog.result is None:return
+            self.hand_foot_zones=dialog.result
+            self.hand_foot_zones_status_var.set(f"{len(self.hand_foot_zones)} zona(s) marcada(s)")
+            self._persist_state()
+        except Exception as exc:
+            messagebox.showerror("No se pudieron marcar las manos y los pies",str(exc),parent=self)
+
+    def toggle_interactions(self):
+        enabled=bool(self.interactions_enabled_var.get())
+        if enabled and not self.background:
+            messagebox.showinfo("Selecciona primero el fondo","Primero selecciona la fotografía de fondo y después marca las zonas de interacción.",parent=self)
+            self.interactions_enabled=False
+            self.interactions_enabled_var.set(False)
+            self.interaction_zones_button.configure(state="disabled")
+            self._persist_state()
+            return
+        self.interactions_enabled=enabled
+        self.interaction_zones_button.configure(state="normal" if enabled else "disabled")
+        if enabled and not self.interaction_zones:
+            self.select_interaction_zones()
+        elif enabled:
+            self.interaction_zones_status_var.set(f"{len(self.interaction_zones)} zona(s) marcada(s)")
+        self._persist_state()
+
+    def select_interaction_zones(self):
+        if not self.background or not self.interactions_enabled:
+            return
+        try:
+            image=self._load_reference(self.background).convert("RGB")
+            dialog=MirrorSelectionDialog(self,image,self.interaction_zones,
+                zone_label="Interacción",window_title="Marcar interacciones físicas",
+                help_text="Dibuja un recuadro alrededor de cada zona donde dos o más personas se tocan, se abrazan, se sujetan o cruzan extremidades. Marca la zona completa de la interacción; no hace falta dibujar cada brazo, pierna o dedo.")
+            if dialog.result is None:
+                if not self.interaction_zones:
+                    self.interactions_enabled=False
+                    self.interactions_enabled_var.set(False)
+                    self.interaction_zones_button.configure(state="disabled")
+                self._persist_state()
+                return
+            self.interaction_zones=dialog.result
+            self.interaction_zones_status_var.set(f"{len(self.interaction_zones)} zona(s) marcada(s)")
+            self._persist_state()
+        except Exception as exc:
+            messagebox.showerror("No se pudieron marcar las interacciones",str(exc),parent=self)
+
     def choose_background(self):
         selected=self._choose_image_paths("Seleccionar fondo de referencia")
         path=selected[0] if selected else None
@@ -1298,9 +1394,17 @@ class App(tk.Tk):
             self.background_traits={key:"" for key,_label in BACKGROUND_TRAIT_LABELS}
             self.contains_mirrors=False
             self.mirror_zones=[]
+            self.hand_foot_zones=[]
+            self.interactions_enabled=False
+            self.interaction_zones=[]
             if hasattr(self,"contains_mirrors_var"): self.contains_mirrors_var.set(False)
             if hasattr(self,"mirror_zones_button"): self.mirror_zones_button.configure(state="disabled")
             if hasattr(self,"mirror_zones_status_var"): self.mirror_zones_status_var.set("Sin zonas marcadas")
+            if hasattr(self,"hand_foot_zones_button"): self.hand_foot_zones_button.configure(state="normal")
+            if hasattr(self,"hand_foot_zones_status_var"): self.hand_foot_zones_status_var.set("Sin zonas marcadas")
+            if hasattr(self,"interactions_enabled_var"): self.interactions_enabled_var.set(False)
+            if hasattr(self,"interaction_zones_button"): self.interaction_zones_button.configure(state="disabled")
+            if hasattr(self,"interaction_zones_status_var"): self.interaction_zones_status_var.set("Sin zonas marcadas")
             self._refresh_background_thumbnail()
             self.status.configure(text=f"Fondo preparado: {Path(path).name}")
             self._persist_state()
@@ -1457,6 +1561,9 @@ class App(tk.Tk):
             return
         if self.contains_mirrors and not self.mirror_zones:
             messagebox.showwarning("Faltan las zonas de espejo","Has indicado que la fotografía contiene espejos, pero todavía no has marcado sus zonas. Marca los espejos antes de generar.",parent=self)
+            return
+        if self.interactions_enabled and not self.interaction_zones:
+            messagebox.showwarning("Faltan las zonas de interacción","Has activado las interacciones físicas, pero todavía no has marcado ninguna zona. Marca las zonas de contacto o cruce antes de generar.",parent=self)
             return
         if not self.saved_layout:
             if not messagebox.askyesno("Composición sin guardar","Todavía no has guardado la distribución del lienzo. ¿Quieres generar igualmente usando las referencias y la cuadrícula completa?",parent=self):
