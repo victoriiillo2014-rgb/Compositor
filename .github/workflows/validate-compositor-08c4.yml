@@ -1,0 +1,15 @@
+name: Validate Compositor 0.8c4
+on:
+  push:
+    branches:
+      - compositor-08c4-orden-global
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile Python modules
+        run: python -m compileall -q compositor
