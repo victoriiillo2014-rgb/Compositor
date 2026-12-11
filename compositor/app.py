@@ -13,7 +13,7 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageGrab, ImageOps, ImageTk
 
-APP_VERSION = "0.8c3 - Independiente"
+APP_VERSION = "0.8c4 - Independiente"
 IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff"), ("Todos los archivos", "*.*"))
 PERSON_TRAIT_LABELS = (("makeup", "Maquillaje"), ("clothing", "Ropa"), ("footwear", "Calzado"), ("nails", "Uñas"), ("accessories", "Accesorios"))
 BACKGROUND_TRAIT_LABELS = (
@@ -115,17 +115,19 @@ class HairCropDialog:
 
 class MirrorSelectionDialog:
     """Permite marcar varias zonas de espejo sobre la fotografía completa."""
-    def __init__(self,parent,image,initial_zones=None):
+    def __init__(self,parent,image,initial_zones=None,zone_label="Espejo",window_title=None,help_text=None,allow_empty=False):
+        self.zone_label=zone_label
+        self.allow_empty=allow_empty
         self.image=image.convert("RGB").copy()
         self.zones=[dict(zone) for zone in (initial_zones or [])]
         self.result=None
         self.scale=min(900/self.image.width,570/self.image.height,1.0)
         self.start=None; self.rect=None; self.photo=None
-        self.win=tk.Toplevel(parent); self.win.title("Marcar zonas de espejo")
+        self.win=tk.Toplevel(parent); self.win.title(window_title or "Marcar zonas de espejo")
         self.win.geometry("1080x790"); self.win.minsize(650,480); self.win.transient(parent)
         try: self.win.state("zoomed")
         except tk.TclError: pass
-        ttk.Label(self.win,text="Marca con el ratón cada espejo o superficie de espejo. Puedes señalar varias zonas en la misma fotografía.",
+        ttk.Label(self.win,text=(help_text or "Marca con el ratón cada espejo o superficie de espejo. Puedes señalar varias zonas en la misma fotografía."),
             wraplength=900,justify="center").pack(pady=(10,5))
         tools=ttk.Frame(self.win); tools.pack(fill="x",padx=10)
         ttk.Button(tools,text="−",width=4,command=lambda:self.zoom(0.8)).pack(side="left")
@@ -164,7 +166,7 @@ class MirrorSelectionDialog:
             x1=zone["x"]*w; y1=zone["y"]*h
             x2=(zone["x"]+zone["w"])*w; y2=(zone["y"]+zone["h"])*h
             self.canvas.create_rectangle(x1,y1,x2,y2,outline="#00ff66",width=3)
-            self.canvas.create_text(x1+5,y1+5,anchor="nw",text=f"Espejo {index}",fill="#00ff66",
+            self.canvas.create_text(x1+5,y1+5,anchor="nw",text=f"{self.zone_label} {index}",fill="#00ff66",
                 font=("Segoe UI",10,"bold"))
         self.canvas.configure(scrollregion=(0,0,w,h))
         self.rect=None
@@ -199,8 +201,8 @@ class MirrorSelectionDialog:
     def clear(self):
         self.zones=[]; self.draw()
     def accept(self):
-        if not self.zones:
-            messagebox.showinfo("No hay zonas marcadas","Marca al menos una zona de espejo antes de aceptar.",parent=self.win)
+        if not self.zones and not self.allow_empty:
+            messagebox.showinfo("No hay zonas marcadas",f"Marca al menos una zona de {self.zone_label.lower()} antes de aceptar.",parent=self.win)
             return
         self.result=[dict(zone) for zone in self.zones]
         self.win.destroy()
@@ -233,6 +235,9 @@ class App(tk.Tk):
         self.background_traits = {key:"" for key,_label in BACKGROUND_TRAIT_LABELS}
         self.contains_mirrors = False
         self.mirror_zones = []
+        self.hand_foot_zones = []
+        self.interactions_enabled = False
+        self.interaction_zones = []
         self._loaded_project_instructions = ""
         self._loaded_project_path = None
         self.components = []
@@ -243,6 +248,7 @@ class App(tk.Tk):
         self._component_thumbs = []
         self.person_instruction_vars = []
         self.person_trait_vars = []
+        self.person_trait_containers = []
         self.saved_layout = None
         self._state_file = self._get_state_file()
         self.designs_dir = self._get_designs_dir()
@@ -283,6 +289,7 @@ class App(tk.Tk):
         # las listas de controles evita conservar referencias a widgets destruidos.
         self.person_instruction_vars=[]
         self.person_trait_vars=[]
+        self.person_trait_containers=[]
         self._component_thumbs=[]
         # La pantalla se reconstruye al entrar/salir del editor; evitar conservar
         # una referencia al selector de vestuario de la pantalla anterior.
@@ -325,6 +332,21 @@ class App(tk.Tk):
         self.mirror_zones_button.pack(side="left",fill="x",expand=True)
         self.mirror_zones_status_var=tk.StringVar(value=(f"{len(self.mirror_zones)} zona(s) marcada(s)" if self.mirror_zones else "Sin zonas marcadas"))
         ttk.Label(mirror_controls,textvariable=self.mirror_zones_status_var).pack(side="left",padx=(5,0))
+        hand_foot_controls=ttk.Frame(bgbox); hand_foot_controls.pack(fill="x",pady=(0,3))
+        self.hand_foot_zones_button=ttk.Button(hand_foot_controls,text="Marcar manos y pies descalzos",
+            command=self.select_hand_foot_zones,state="normal" if self.background else "disabled")
+        self.hand_foot_zones_button.pack(side="left",fill="x",expand=True)
+        self.hand_foot_zones_status_var=tk.StringVar(value=(f"{len(self.hand_foot_zones)} zona(s) marcada(s)" if self.hand_foot_zones else "Sin zonas marcadas"))
+        ttk.Label(hand_foot_controls,textvariable=self.hand_foot_zones_status_var).pack(side="left",padx=(5,0))
+        self.interactions_enabled_var=tk.BooleanVar(value=self.interactions_enabled)
+        ttk.Checkbutton(bgbox,text="Interacciones físicas entre personas",variable=self.interactions_enabled_var,
+            command=self.toggle_interactions).pack(anchor="w",pady=(1,2))
+        interaction_controls=ttk.Frame(bgbox); interaction_controls.pack(fill="x",pady=(0,3))
+        self.interaction_zones_button=ttk.Button(interaction_controls,text="Marcar zonas de interacción",
+            command=self.select_interaction_zones,state="normal" if self.interactions_enabled and self.background else "disabled")
+        self.interaction_zones_button.pack(side="left",fill="x",expand=True)
+        self.interaction_zones_status_var=tk.StringVar(value=(f"{len(self.interaction_zones)} zona(s) marcada(s)" if self.interaction_zones else "Sin zonas marcadas"))
+        ttk.Label(interaction_controls,textvariable=self.interaction_zones_status_var).pack(side="left",padx=(5,0))
         ttk.Button(bgbox,text="Rasgos a respetar",command=self.edit_background_traits).pack(fill="x",pady=(0,4))
         self.background_thumb=ttk.Label(bgbox,text="Sin fondo seleccionado",anchor="center")
         self.background_thumb.pack(fill="both",expand=True,pady=3)
@@ -354,16 +376,9 @@ class App(tk.Tk):
             instruction_entry.pack(fill="x",pady=(1,2))
             instruction_entry.bind("<FocusOut>",lambda _e:self._persist_state())
             trait_box=ttk.LabelFrame(box,text="Rasgos que aporta la persona nueva",padding=(3,2))
-            trait_box.pack(fill="x",pady=(2,0))
-            trait_vars={}
-            for trait_index,(trait_key,trait_label) in enumerate(PERSON_TRAIT_LABELS):
-                trait_var=tk.BooleanVar(value=bool(self.people[i].get("traits",_default_person_traits()).get(trait_key,True)))
-                trait_vars[trait_key]=trait_var
-                ttk.Checkbutton(trait_box,text=trait_label,variable=trait_var,
-                    command=self._persist_state).grid(row=trait_index//3,column=trait_index%3,sticky="w",padx=2)
-            ttk.Label(trait_box,text="Marcada: nueva · Desmarcada: original",font=("Segoe UI",7)).grid(
-                row=2,column=0,columnspan=3,sticky="w",padx=2)
-            self.person_trait_vars.append(trait_vars)
+            self.person_trait_containers.append(trait_box)
+            self.person_trait_vars.append({})
+            self._refresh_person_traits(i)
         comp=ttk.LabelFrame(content_frame,text="Componentes adicionales (objetos, vehículos, animales, mobiliario…)",padding=5)
         comp.grid(row=1,column=0,sticky="ew",padx=2,pady=2); comp.columnconfigure(0,weight=1)
         self.component_gallery=ttk.Frame(comp); self.component_gallery.grid(row=0,column=0,sticky="ew")
@@ -518,9 +533,15 @@ class App(tk.Tk):
             self.background=data.get("background")
             self.contains_mirrors=bool(data.get("contains_mirrors",False))
             self.mirror_zones=_normalize_mirror_zones(data.get("mirror_zones",[]))
+            self.hand_foot_zones=_normalize_mirror_zones(data.get("hand_foot_zones",[]))
+            self.interactions_enabled=bool(data.get("interactions_enabled",False))
+            self.interaction_zones=_normalize_mirror_zones(data.get("interaction_zones",[]))
             if not self.background:
                 self.contains_mirrors=False
                 self.mirror_zones=[]
+                self.hand_foot_zones=[]
+                self.interactions_enabled=False
+                self.interaction_zones=[]
             raw_background_traits=data.get("background_traits",{})
             if isinstance(raw_background_traits,dict):
                 self.background_traits={key:str(raw_background_traits.get(key,"")) for key,_label in BACKGROUND_TRAIT_LABELS}
@@ -582,6 +603,8 @@ class App(tk.Tk):
             if frame_var is not None: self._respect_original_frame=bool(frame_var.get())
             data={"people":self.people,"background":self.background,"background_traits":self.background_traits,
                   "contains_mirrors":self.contains_mirrors,"mirror_zones":self.mirror_zones,
+                  "hand_foot_zones":self.hand_foot_zones,"interactions_enabled":self.interactions_enabled,
+                  "interaction_zones":self.interaction_zones,
                   "loaded_project_instructions":self._loaded_project_instructions,
                   "loaded_project_path":self._loaded_project_path,"components":self.components,
                   "component_ids":self.component_ids,"component_instructions":self.component_instructions,
@@ -605,6 +628,8 @@ class App(tk.Tk):
         payload={"format":"compositor-project","format_version":1,
             "people":self.people,"background":self.background,"background_traits":self.background_traits,
             "contains_mirrors":self.contains_mirrors,"mirror_zones":self.mirror_zones,
+            "hand_foot_zones":self.hand_foot_zones,"interactions_enabled":self.interactions_enabled,
+            "interaction_zones":self.interaction_zones,
             "components":self.components,
             "component_ids":self.component_ids,"component_instructions":self.component_instructions,
             "component_names":self.component_names,"saved_layout":self.saved_layout,
@@ -936,9 +961,15 @@ class App(tk.Tk):
             self.background=restore(payload.get("background"))
             self.contains_mirrors=bool(payload.get("contains_mirrors",False))
             self.mirror_zones=_normalize_mirror_zones(payload.get("mirror_zones",[]))
+            self.hand_foot_zones=_normalize_mirror_zones(payload.get("hand_foot_zones",[]))
+            self.interactions_enabled=bool(payload.get("interactions_enabled",False))
+            self.interaction_zones=_normalize_mirror_zones(payload.get("interaction_zones",[]))
             if not self.background:
                 self.contains_mirrors=False
                 self.mirror_zones=[]
+                self.hand_foot_zones=[]
+                self.interactions_enabled=False
+                self.interaction_zones=[]
             raw_background_traits=payload.get("background_traits",{})
             self.background_traits={key:str(raw_background_traits.get(key,"")) for key,_label in BACKGROUND_TRAIT_LABELS}
             self.people=[{"identity":restore(p.get("identity")),"pose":restore(p.get("pose")),"instruction":p.get("instruction",""),
@@ -1067,9 +1098,17 @@ class App(tk.Tk):
         self.background_traits={key:"" for key,_label in BACKGROUND_TRAIT_LABELS}
         self.contains_mirrors=False
         self.mirror_zones=[]
+        self.hand_foot_zones=[]
+        self.interactions_enabled=False
+        self.interaction_zones=[]
         if hasattr(self,"contains_mirrors_var"): self.contains_mirrors_var.set(False)
         if hasattr(self,"mirror_zones_button"): self.mirror_zones_button.configure(state="disabled")
         if hasattr(self,"mirror_zones_status_var"): self.mirror_zones_status_var.set("Sin zonas marcadas")
+        if hasattr(self,"hand_foot_zones_button"): self.hand_foot_zones_button.configure(state="disabled")
+        if hasattr(self,"hand_foot_zones_status_var"): self.hand_foot_zones_status_var.set("Sin zonas marcadas")
+        if hasattr(self,"interactions_enabled_var"): self.interactions_enabled_var.set(False)
+        if hasattr(self,"interaction_zones_button"): self.interaction_zones_button.configure(state="disabled")
+        if hasattr(self,"interaction_zones_status_var"): self.interaction_zones_status_var.set("Sin zonas marcadas")
         self._loaded_project_instructions=""
         self._loaded_project_path=None
         self.components=[]
@@ -1097,6 +1136,7 @@ class App(tk.Tk):
         self._refresh_background_thumbnail()
         for i in range(4):
             self._refresh_person_thumbnails(i)
+            self._refresh_person_traits(i)
         self._refresh_pieces()
         self.compose_button.configure(text="Crear escena",command=self.open_composition)
         self.delete_comp_button.pack_forget()
@@ -1141,6 +1181,27 @@ class App(tk.Tk):
                 im=self._load_reference(path); im.thumbnail((88,68),Image.Resampling.LANCZOS)
                 photo=ImageTk.PhotoImage(im); label.configure(image=photo,text=""); label.image=photo
             except Exception: label.configure(image="",text="No disponible"); label.image=None
+    def _refresh_person_traits(self,index):
+        if index>=len(getattr(self,"person_trait_containers",[])):
+            return
+        trait_box=self.person_trait_containers[index]
+        for child in trait_box.winfo_children():
+            child.destroy()
+        if not self.people[index].get("identity"):
+            trait_box.pack_forget()
+            self.person_trait_vars[index]={}
+            return
+        trait_box.pack(fill="x",pady=(2,0))
+        trait_vars={}
+        for trait_index,(trait_key,trait_label) in enumerate(PERSON_TRAIT_LABELS):
+            trait_var=tk.BooleanVar(value=bool(self.people[index].get("traits",_default_person_traits()).get(trait_key,True)))
+            trait_vars[trait_key]=trait_var
+            ttk.Checkbutton(trait_box,text=trait_label,variable=trait_var,
+                command=self._persist_state).grid(row=trait_index//3,column=trait_index%3,sticky="w",padx=2)
+        ttk.Label(trait_box,text="Marcada: nueva · Desmarcada: original",font=("Segoe UI",7)).grid(
+            row=2,column=0,columnspan=3,sticky="w",padx=2)
+        self.person_trait_vars[index]=trait_vars
+
     @staticmethod
     def _valid_cambiador_installation(exe_path):
         if not exe_path: return False
@@ -1226,7 +1287,38 @@ class App(tk.Tk):
         path=filedialog.askopenfilename(**kwargs)
         return (path,) if path else ()
 
+    def _ask_existing_pose_action(self,index):
+        win=tk.Toplevel(self)
+        win.title(f"Foto de pose · Persona {index+1}")
+        win.transient(self)
+        win.resizable(False,False)
+        ttk.Label(win,text="Esta persona ya tiene una foto de pose cargada. ¿Qué quieres hacer?",
+            wraplength=360,justify="left").pack(padx=18,pady=(18,12))
+        result={"value":None}
+        buttons=ttk.Frame(win); buttons.pack(fill="x",padx=14,pady=(0,14))
+        def choose(value):
+            result["value"]=value
+            win.destroy()
+        ttk.Button(buttons,text="Sustituir",command=lambda:choose("replace")).pack(side="left",expand=True,fill="x",padx=3)
+        ttk.Button(buttons,text="Eliminar",command=lambda:choose("delete")).pack(side="left",expand=True,fill="x",padx=3)
+        ttk.Button(buttons,text="Cancelar",command=lambda:choose(None)).pack(side="left",expand=True,fill="x",padx=3)
+        win.protocol("WM_DELETE_WINDOW",lambda:choose(None))
+        self._center_window(win,self)
+        win.grab_set()
+        self.wait_window(win)
+        return result["value"]
+
     def choose_person(self,index,kind):
+        if kind=="pose" and self.people[index].get("pose"):
+            action=self._ask_existing_pose_action(index)
+            if action=="delete":
+                self.people[index]["pose"]=None
+                self._refresh_person_thumbnails(index)
+                self._refresh_pieces()
+                self._persist_state()
+                return
+            if action!="replace":
+                return
         selected=self._choose_image_paths("Seleccionar fotografía")
         path=selected[0] if selected else None
         if not path:return
@@ -1237,7 +1329,10 @@ class App(tk.Tk):
             self.references_dir.mkdir(parents=True,exist_ok=True)
             saved=self.references_dir/f"persona_{index+1}_{kind}_{uuid.uuid4().hex[:8]}.webp"
             crop.result.save(saved,format="WEBP",lossless=True,method=6)
-            self.people[index][kind]=str(saved); self._refresh_person_thumbnails(index); self._refresh_pieces(); self._persist_state()
+            self.people[index][kind]=str(saved)
+            self._refresh_person_thumbnails(index)
+            if kind=="identity": self._refresh_person_traits(index)
+            self._refresh_pieces(); self._persist_state()
         except Exception as exc: messagebox.showerror("No se pudo cargar la fotografía",str(exc),parent=self)
 
     def toggle_mirrors(self):
@@ -1283,6 +1378,66 @@ class App(tk.Tk):
         except Exception as exc:
             messagebox.showerror("No se pudieron marcar los espejos",str(exc),parent=self)
 
+    def select_hand_foot_zones(self):
+        if not self.background:
+            messagebox.showinfo("Falta el fondo","Selecciona primero la fotografía de fondo.",parent=self)
+            return
+        try:
+            image=self._load_reference(self.background).convert("RGB")
+            dialog=MirrorSelectionDialog(self,image,self.hand_foot_zones,
+                zone_label="Mano/pie descalzo",window_title="Marcar manos y pies descalzos",
+                help_text="Dibuja un recuadro alrededor de cada mano y de cada pie descalzo que quieras que Gemini examine. Un recuadro por zona; no hace falta marcar dedos ni uñas por separado.",allow_empty=True)
+            if dialog.result is None:return
+            self.hand_foot_zones=dialog.result
+            self.hand_foot_zones_status_var.set(f"{len(self.hand_foot_zones)} zona(s) marcada(s)" if self.hand_foot_zones else "Sin zonas marcadas")
+            self._persist_state()
+        except Exception as exc:
+            messagebox.showerror("No se pudieron marcar las manos y los pies",str(exc),parent=self)
+
+    def toggle_interactions(self):
+        enabled=bool(self.interactions_enabled_var.get())
+        if enabled and not self.background:
+            messagebox.showinfo("Selecciona primero el fondo","Primero selecciona la fotografía de fondo y después marca las zonas de interacción.",parent=self)
+            self.interactions_enabled=False
+            self.interactions_enabled_var.set(False)
+            self.interaction_zones_button.configure(state="disabled")
+            self._persist_state()
+            return
+        self.interactions_enabled=enabled
+        self.interaction_zones_button.configure(state="normal" if enabled else "disabled")
+        if enabled and not self.interaction_zones:
+            self.select_interaction_zones()
+        elif enabled:
+            self.interaction_zones_status_var.set(f"{len(self.interaction_zones)} zona(s) marcada(s)")
+        self._persist_state()
+
+    def select_interaction_zones(self):
+        if not self.background or not self.interactions_enabled:
+            return
+        try:
+            image=self._load_reference(self.background).convert("RGB")
+            dialog=MirrorSelectionDialog(self,image,self.interaction_zones,
+                zone_label="Interacción",window_title="Marcar interacciones físicas",
+                help_text="Dibuja un recuadro alrededor de cada zona donde dos o más personas se tocan, se abrazan, se sujetan o cruzan extremidades. Marca la zona completa de la interacción; no hace falta dibujar cada brazo, pierna o dedo.",allow_empty=True)
+            if dialog.result is None:
+                if not self.interaction_zones:
+                    self.interactions_enabled=False
+                    self.interactions_enabled_var.set(False)
+                    self.interaction_zones_button.configure(state="disabled")
+                self._persist_state()
+                return
+            self.interaction_zones=dialog.result
+            if not self.interaction_zones:
+                self.interactions_enabled=False
+                self.interactions_enabled_var.set(False)
+                self.interaction_zones_button.configure(state="disabled")
+                self.interaction_zones_status_var.set("Sin zonas marcadas")
+            else:
+                self.interaction_zones_status_var.set(f"{len(self.interaction_zones)} zona(s) marcada(s)")
+            self._persist_state()
+        except Exception as exc:
+            messagebox.showerror("No se pudieron marcar las interacciones",str(exc),parent=self)
+
     def choose_background(self):
         selected=self._choose_image_paths("Seleccionar fondo de referencia")
         path=selected[0] if selected else None
@@ -1298,9 +1453,17 @@ class App(tk.Tk):
             self.background_traits={key:"" for key,_label in BACKGROUND_TRAIT_LABELS}
             self.contains_mirrors=False
             self.mirror_zones=[]
+            self.hand_foot_zones=[]
+            self.interactions_enabled=False
+            self.interaction_zones=[]
             if hasattr(self,"contains_mirrors_var"): self.contains_mirrors_var.set(False)
             if hasattr(self,"mirror_zones_button"): self.mirror_zones_button.configure(state="disabled")
             if hasattr(self,"mirror_zones_status_var"): self.mirror_zones_status_var.set("Sin zonas marcadas")
+            if hasattr(self,"hand_foot_zones_button"): self.hand_foot_zones_button.configure(state="normal")
+            if hasattr(self,"hand_foot_zones_status_var"): self.hand_foot_zones_status_var.set("Sin zonas marcadas")
+            if hasattr(self,"interactions_enabled_var"): self.interactions_enabled_var.set(False)
+            if hasattr(self,"interaction_zones_button"): self.interaction_zones_button.configure(state="disabled")
+            if hasattr(self,"interaction_zones_status_var"): self.interaction_zones_status_var.set("Sin zonas marcadas")
             self._refresh_background_thumbnail()
             self.status.configure(text=f"Fondo preparado: {Path(path).name}")
             self._persist_state()
@@ -1457,6 +1620,9 @@ class App(tk.Tk):
             return
         if self.contains_mirrors and not self.mirror_zones:
             messagebox.showwarning("Faltan las zonas de espejo","Has indicado que la fotografía contiene espejos, pero todavía no has marcado sus zonas. Marca los espejos antes de generar.",parent=self)
+            return
+        if self.interactions_enabled and not self.interaction_zones:
+            messagebox.showwarning("Faltan las zonas de interacción","Has activado las interacciones físicas, pero todavía no has marcado ninguna zona. Marca las zonas de contacto o cruce antes de generar.",parent=self)
             return
         if not self.saved_layout:
             if not messagebox.askyesno("Composición sin guardar","Todavía no has guardado la distribución del lienzo. ¿Quieres generar igualmente usando las referencias y la cuadrícula completa?",parent=self):
@@ -1641,33 +1807,38 @@ class App(tk.Tk):
                 individual_memory=[]
                 for person_index,person in enumerate(self.people,1):
                     if not (person.get("identity") or person.get("pose")): continue
+                    has_identity=bool(person.get("identity"))
                     traits=person.get("traits",_default_person_traits())
-                    supplied=[trait_names[key] for key,_label in PERSON_TRAIT_LABELS if traits.get(key,True)]
-                    preserved=[trait_names[key] for key,_label in PERSON_TRAIT_LABELS if not traits.get(key,True)]
+                    supplied=[trait_names[key] for key,_label in PERSON_TRAIT_LABELS if has_identity and traits.get(key,True)]
+                    preserved=[trait_names[key] for key,_label in PERSON_TRAIT_LABELS if (not has_identity) or not traits.get(key,True)]
                     active_people.append(person_index)
-                    individual_memory.append(
-                        f"PERSONA NUEVA {person_index} — FIGURA ORIGINAL {person_index}: "
-                        f"la persona nueva aporta: {', '.join(supplied) if supplied else 'ninguno de los cinco rasgos configurables'}. "
-                        f"Debes memorizar de la figura original y conservar: {', '.join(preserved) if preserved else 'ninguno de los cinco rasgos configurables'}. "
-                        "Esta decisión solo corresponde a esta persona y no se comparte con las demás."
-                    )
+                    if has_identity:
+                        individual_memory.append(
+                            f"PERSONA NUEVA {person_index} — FIGURA ORIGINAL {person_index}: "
+                            f"la persona nueva aporta: {', '.join(supplied) if supplied else 'ninguno de los cinco rasgos configurables'}. "
+                            f"Debes memorizar de la figura original y conservar: {', '.join(preserved) if preserved else 'ninguno de los cinco rasgos configurables'}. "
+                            "Esta decisión solo corresponde a esta persona y no se comparte con las demás."
+                        )
+                    else:
+                        individual_memory.append(
+                            f"PERSONA {person_index} — SIN FOTO DE IDENTIDAD: solo hay referencias de pose u otras referencias disponibles. "
+                            "No inventes ni deduzcas una identidad, rostro, piel, cabello ni rasgos personales a partir de la foto de POSE. "
+                            "Conserva la apariencia original de la figura correspondiente y no atribuyas rasgos a una foto de identidad inexistente. "
+                            "La foto de POSE solo determina la postura y las extremidades."
+                        )
                 individual_memory_text="\n".join(individual_memory) if individual_memory else "No hay personas nuevas seleccionadas."
                 role_rules=(
                     "\n\nIDENTIDAD INDIVIDUAL: cada fotografía de IDENTIDAD determina exclusivamente quién es esa persona. "
                     "Conserva su rostro, rasgos faciales, piel, gafas y características reconocibles. Correspondencia fija: "
                     "PERSONA 1 usa persona_1_identidad; PERSONA 2 usa persona_2_identidad; PERSONA 3 usa persona_3_identidad; "
-                    "PERSONA 4 usa persona_4_identidad. Nunca mezcles ni transfieras rasgos entre personas.\n\n"
-                    "PROCEDENCIA INDIVIDUAL DE LOS CINCO RASGOS: cada casilla pertenece exclusivamente a la persona de su ficha. Casilla marcada = ese rasgo lo aporta la persona nueva y NO debes "
+                    "PERSONA 4 usa persona_4_identidad. Nunca mezcles ni transfieras rasgos entre personas. Si una persona no tiene fotografía de IDENTIDAD, no inventes su identidad ni deduzcas su apariencia desde la foto de POSE: conserva la apariencia original y utiliza la foto de POSE únicamente para la postura.\n\n"
+                    "PROCEDENCIA INDIVIDUAL DE LOS CINCO RASGOS: cada casilla visible pertenece exclusivamente a la persona de su ficha y solo aparece cuando existe foto de IDENTIDAD. Si no hay foto de IDENTIDAD, no hay rasgos nuevos que aportar y debes conservar los rasgos originales. Casilla marcada = ese rasgo lo aporta la persona nueva y NO debes "
                     "memorizarlo ni copiarlo de la figura original. Casilla desmarcada = analiza y memoriza ese rasgo de la figura "
                     "original correspondiente para conservarlo en la sustitución. Aplica la decisión de cada ficha por separado.\n"
                     + individual_memory_text
-                    + "\n\nCABELLO Y PEINADO: para cada persona, la única referencia válida para determinar su cabello es su propia "
-                    "fotografía de IDENTIDAD. No transfieras cabello ni accesorios capilares de las figuras originales.\n\n"
-                    "POSE, UBICACIÓN Y EXTREMIDADES: conserva para cada sustitución la ubicación, escala, orientación, postura y pose "
-                    "de la figura original correspondiente. Reproduce cabeza, torso, brazos, manos, dedos, piernas, rodillas y pies, "
-                    "sus gestos, acciones y apoyos. La fotografía de POSE solo aporta información compatible; nunca debe contradecir "
-                    "la pose original ni desplazar a la persona.\n\n"
-                    "MAQUILLAJE, ROPA, CALZADO, UÑAS Y ACCESORIOS: obedece la casilla de cada persona. Si está marcada, reproduce "
+                    + "\n\nCABELLO Y PEINADO: cuando exista foto de IDENTIDAD, esa es la única referencia válida para determinar el cabello nuevo. Si no existe, conserva el cabello de la figura original. No transfieras cabello ni accesorios capilares entre personas.\n\n"
+                    "POSE, UBICACIÓN Y EXTREMIDADES: la figura original de la fotografía base determina exclusivamente la ubicación, escala, orientación espacial y espacio ocupado por la persona sustituida. Si existe una fotografía de POSE para esa persona, esta determina su postura, pose, colocación de extremidades, gestos y apoyos; no copies la pose de la figura original cuando haya una referencia de pose. Si no existe fotografía de POSE, utiliza la postura original como alternativa. Reproduce cabeza, torso, brazos, manos, dedos, piernas, rodillas y pies con continuidad anatómica, sin desplazar a la persona de su ubicación correspondiente.\n\n"
+                    "MAQUILLAJE, ROPA, CALZADO, UÑAS Y ACCESORIOS: si no existe foto de IDENTIDAD para una persona, conserva sus rasgos originales y no inventes aportaciones nuevas. Cuando exista foto de IDENTIDAD, obedece las casillas visibles de esa persona. Si una casilla está marcada, reproduce "
                     "el rasgo visible en SU fotografía de IDENTIDAD y no lo copies de la figura original ni de otra persona. Si está "
                     "desmarcada, reproduce el rasgo memorizado de SU figura original. ROPA incluye parte superior e inferior, capas, "
                     "corte, longitud, ajuste, colores, tejidos, estampados, costuras y cierres. CALZADO incluye zapatos, botas, "
@@ -1685,17 +1856,59 @@ class App(tk.Tk):
                     "EDICIÓN INCREMENTAL: si se trabaja sobre una imagen anterior, conserva intactos todos los elementos correctos "
                     "y aplica solo los cambios solicitados. No rehagas innecesariamente la composición ni reviertas correcciones.\n\n"
                     "Cada persona y cada componente son independientes. Nunca mezcles identidades, rasgos ni referencias."
+                    "\n\nREALISMO BIOLÓGICO GENERAL Y PERMANENTE: aplica a cada persona visible, incluso cuando solo aparezca una, todas las reglas anatómicas, cutáneas y fotográficas detalladas en el Texto 1 adjunto. No depende de casillas, recuadros, espejos ni funciones especiales. Revisa individualmente piel, articulaciones, pliegues de flexión y tensión de extensión, manos, dedos, uñas, pies, músculos, equilibrio, cuello, hombros, rostro, ojos, orejas, labios, cabello, contacto entre piel y ropa, iluminación, asimetrías e integración fotográfica. Cada detalle debe responder a la anatomía, postura, referencias, resolución e iluminación reales; no añadas imperfecciones decorativas ni inventes rasgos ocultos. En la comprobación final, examina cada zona corporal visible por separado, corrige solo defectos confirmados y conserva los aciertos."
+                )
+                hand_foot_zone_lines=[
+                    f"- MANO/PIE {index}: X {zone['x']*100:.2f}–{(zone['x']+zone['w'])*100:.2f}%; "
+                    f"Y {zone['y']*100:.2f}–{(zone['y']+zone['h'])*100:.2f}% de la fotografía BASE."
+                    for index,zone in enumerate(self.hand_foot_zones,1)
+                ]
+                interaction_zone_lines=[
+                    f"- INTERACCIÓN {index}: X {zone['x']*100:.2f}–{(zone['x']+zone['w'])*100:.2f}%; "
+                    f"Y {zone['y']*100:.2f}–{(zone['y']+zone['h'])*100:.2f}% de la fotografía BASE."
+                    for index,zone in enumerate(self.interaction_zones,1)
+                ]
+                zone_protocol_rules=""
+                if self.hand_foot_zones or self.interactions_enabled:
+                    zone_protocol_rules="\n\nPROTOCOLO ESPECIAL DE ZONAS ANATÓMICAS E INTERACCIONES — PRIORIDAD Y ALCANCE:\n"
+                    if self.hand_foot_zones:
+                        zone_protocol_rules += (
+                            "ZONAS DE MANOS Y PIES DESCALZOS MARCADAS POR EL USUARIO:\n"
+                            + "\n".join(hand_foot_zone_lines) + "\n"
+                            + "Cada recuadro delimita una zona de atención que contiene una mano o un pie descalzo; no es una máscara de edición ni una instrucción para modificar todo su interior. Analiza la extremidad completa visible dentro de cada recuadro y relaciónala con la persona correcta usando la fotografía base, la identidad y las referencias individuales. Revisa dedos visibles, pulgar, articulaciones, nudillos, orientación, perspectiva, proporciones y continuidad con muñeca o tobillo y resto del cuerpo. En cada dedo visible, comprueba que la uña correspondiente está unida a ese dedo y que cutícula, lámina ungueal, borde libre y piel forman una transición natural. Conserva el color, diseño, forma, longitud y acabado de uñas según las casillas y referencias de esa persona; nunca intercambies uñas o colores entre personas, dedos, manos o pies. No inventes dedos ni uñas ocultos; respeta guantes, calzado, oclusiones y límites del encuadre.\n"
+                        )
+                    if self.interactions_enabled:
+                        zone_protocol_rules += (
+                            "ZONAS DE INTERACCIÓN FÍSICA MARCADAS POR EL USUARIO:\n"
+                            + "\n".join(interaction_zone_lines) + "\n"
+                            + "La casilla está activada. Cada recuadro señala una interacción completa entre personas, no una extremidad aislada. Identifica todas las personas implicadas y asigna cada brazo, mano, pierna, pie y dedo a su propietario anatómico. Analiza abrazos, manos que se sujetan o apoyan, brazos entrelazados, piernas cruzadas, contactos y superposiciones; determina qué parte pasa delante y cuál detrás, los puntos de contacto, la continuidad desde el hombro o la cadera y las oclusiones. Mantén la pose y la acción previstas; no intercambies, dupliques, fusiones ni desconectes extremidades. No cambies elementos fuera de los recuadros salvo los ajustes mínimos imprescindibles para mantener continuidad anatómica.\n"
+                        )
+                    zone_protocol_rules += (
+                        "ORDEN DE TRABAJO: primero analiza las zonas anatómicas de manos y pies marcadas y establece la correspondencia de dedos y uñas; después analiza las interacciones marcadas y resuelve la propiedad de cada extremidad, los contactos y las relaciones delante/detrás. Solo después ejecuta el procedimiento de espejos, si está activado. Si hay espejos marcados, conserva íntegra la secuencia especializada ya establecida: memoriza y coteja los reflejos originales, actualiza después los reflejos de las personas nuevas dentro de los espejos señalados y, a continuación, incorpora las personas reales; vuelve a cotejarlo todo al final. Si no hay espejos marcados, no inventes ni actualices reflejos. En continuaciones, aplica estas mismas reglas sobre la imagen acumulada, conservando los aciertos anteriores y sin rehacer zonas correctas."
+                    )
+                global_sequence_rules=(
+                    "\n\nPROTOCOLO GLOBAL OBLIGATORIO DE 11 PASOS — APLÍCALO EN TODAS LAS GENERACIONES Y CONTINUACIONES:\n"
+                    "1. EXAMINAR LA BASE: identifica las personas originales, su correspondencia individual con las personas nuevas, ubicación, escala, orientación y espacio ocupado.\n"
+                    "2. EXAMINAR REFLEJOS ORIGINALES: si hay espejos marcados, memoriza los reflejos originales y su correspondencia con las personas reales. Si no hay espejos marcados, omite este paso.\n"
+                    "3. ANALIZAR LA FOTOGRAFÍA COMPLETA: estudia personas, objetos, distribución espacial, perspectiva, iluminación, sombras, apoyos y oclusiones. De las personas originales registra únicamente la ubicación y el espacio que ocupan; no transfieras a las sustitutas sus caras, piel, tono de piel, morfología ni apariencia personal.\n"
+                    "4. VERIFICAR REFLEJOS: si hay espejos marcados, coteja cada reflejo original con su persona real antes de editar. Si no los hay, omite este paso.\n"
+                    "5. PREPARAR IDENTIDADES: cuando exista foto de identidad, aporta la apariencia personal completa de la sustituta, incluidos rostro, rasgos, tono y características de piel, cabello y demás rasgos personales. No heredes la piel ni la apariencia física de la persona original. Si no existe foto de identidad, no inventes identidad ni apariencia nueva; conserva la apariencia original.\n"
+                    "6. ANALIZAR TODAS LAS REFERENCIAS: identifica por separado qué aporta cada imagen y a qué persona, componente, categoría o detalle corresponde. No mezcles las funciones de las referencias.\n"
+                    "7. RESOLVER POSES Y ANATOMÍA: la foto de POSE determina la postura cuando exista; la figura original determina ubicación, escala y espacio ocupado. Sin foto de POSE, usa la postura original. Analiza las zonas de manos y pies recuadradas y, si está activada, resuelve cada interacción física marcada: propiedad de extremidades, dedos, uñas, contactos, cruces y relaciones delante/detrás.\n"
+                    "8. ACTUALIZAR REFLEJOS: solo si hay espejos marcados, actualiza primero los reflejos dentro de esas zonas, respetando identidad, pose, lateralidad, perspectiva, oclusiones y correspondencia con las personas nuevas. No modifiques superficies no marcadas.\n"
+                    "9. INCORPORAR PERSONAS REALES: después de resolver los reflejos marcados, incorpora las personas reales en sus posiciones correspondientes, con identidad y pose correctas. Si no hay espejos marcados, continúa directamente con la incorporación.\n"
+                    "10. INTEGRAR LA COMPOSICIÓN: armoniza anatomía, proporciones, perspectiva, iluminación, sombras, apoyos, contactos y oclusiones sin alterar elementos no solicitados.\n"
+                    "11. COMPROBAR TODO: revisa identidades, piel, poses, extremidades, manos, dedos, uñas, pies, ropa, accesorios, objetos, acciones, interacciones y reflejos cuando existan. Corrige defectos reales sin estropear los aciertos.\n"
+                    "En continuaciones, aplica el mismo protocolo a la imagen acumulada y a las nuevas referencias; conserva todos los elementos correctos y las instrucciones previas vigentes, sin limpiar ni revertir correcciones anteriores."
                 )
                 if phase_index==1:
                     sequence_rules=(
                         "\n\nSECUENCIA OBLIGATORIA — UNA ÚNICA COMPOSICIÓN FINAL, NO UN COLLAGE.\n"
-                        "PASO 1 — REVISAR CASILLAS ANTES DEL FONDO: revisa por separado las cinco casillas de las cuatro personas. "
+                        PASO 1 — REVISAR CASILLAS ANTES DEL FONDO: revisa por separado solo las casillas visibles de cada persona que tenga foto de IDENTIDAD. Si no hay foto de identidad, no supongas casillas ni rasgos nuevos. 
                         "Determina primero, para cada persona activa, qué aporta su propia fotografía de IDENTIDAD y qué rasgos deben conservarse de su figura original. No compartas decisiones ni elementos entre fichas.\n"
                         "PASO 2 — ANALIZAR Y MEMORIZAR EL FONDO COMPLETO: identifica las figuras originales y establece la "
                         "correspondencia Persona 1 → original 1, Persona 2 → original 2, Persona 3 → original 3 y Persona 4 → original 4, "
-                        "sin intercambiar personas. Para CADA figura memoriza siempre ubicación exacta, escala, orientación, postura, "
-                        "pose, posición de cabeza, torso, brazos, manos, piernas y pies, acciones, apoyos y relación espacial con "
-                        "muebles, objetos, herramientas y otras personas. Memoriza además ÚNICAMENTE las categorías desmarcadas de "
+                        "sin intercambiar personas. Para CADA figura memoriza siempre ubicación exacta, escala, orientación espacial y espacio ocupado, además de acciones, apoyos y relación con muebles, objetos, herramientas y otras personas. Registra la postura original únicamente como alternativa cuando no exista una fotografía de POSE; si existe, la fotografía de POSE determina la postura y las extremidades. Memoriza además ÚNICAMENTE las categorías desmarcadas de "
                         "la ficha de la persona que la sustituirá. No memorices las categorías marcadas: las aporta la persona nueva. "
                         "Mantén cada análisis separado, sin transferir rasgos entre figuras.\n"
                         "DECISIONES INDIVIDUALES:\n"+individual_memory_text+"\n"
@@ -1704,9 +1917,8 @@ class App(tk.Tk):
                         "quedaba oculto sin borrar, mover ni alterar mobiliario, herramientas, objetos, decoración, arquitectura, "
                         "iluminación, sombras, distribución, perspectiva o encuadre.\n"
                         "PASO 4 — INSERTAR LAS PERSONAS NUEVAS: solo después de completar toda la memorización, incorpora cada "
-                        "persona desde su identidad en el mismo lugar, escala y orientación de su figura original. Aplica cada rasgo "
-                        "según su casilla: marcada = identidad nueva; desmarcada = rasgo memorizado de la figura original. Mantén joyas, complementos y tatuajes vinculados a su persona correspondiente, sin transferencias entre figuras. Conserva "
-                        "siempre la pose, ubicación, postura y relación con el entorno. No mezcles identidades ni rasgos.\n"
+                        "persona usando su fotografía de IDENTIDAD cuando exista; si no existe, conserva la apariencia original y no inventes una identidad nueva. Mantén la misma ubicación, escala y orientación espacial de su figura original. Si existe foto de POSE, utiliza esa referencia para determinar postura, gestos y colocación de extremidades; si no existe, utiliza la postura original. Aplica cada rasgo "
+                        "según su casilla: marcada = identidad nueva; desmarcada = rasgo memorizado de la figura original. Mantén joyas, complementos y tatuajes vinculados a su persona correspondiente, sin transferencias entre figuras. No desplaces a la persona ni mezcles identidades o rasgos.\n"
                         "PASO 5 — REVISAR LA COMPOSICIÓN: comprueba que las personas editadas encajan con el Fondo original, "
                         "respetando la distribución de personas, mobiliario, objetos, apoyos, sombras, iluminación y oclusiones. "
                         "No reinventes la escena ni cambies poses o ubicaciones.\n"
@@ -1728,7 +1940,7 @@ class App(tk.Tk):
                             "PASO 2 — MEMORIZAR EL RESTO DE LA FOTOGRAFÍA COMPLETA: una vez memorizados los reflejos, analiza y memoriza "
                             "toda la fotografía original y todos sus elementos, incluidas las personas reales que corresponden a esos "
                             "reflejos, su identidad, ubicación, escala, orientación, pose, anatomía, ropa, accesorios, acciones y relación "
-                            "con el entorno. Memoriza también el resto del escenario, mobiliario, objetos, arquitectura, encuadre, cámara, "
+                            "con el entorno. Registra la postura original solo como alternativa cuando no exista foto de POSE; si existe, la foto de POSE determina la postura y las extremidades. Memoriza también el resto del escenario, mobiliario, objetos, arquitectura, encuadre, cámara, "
                             "perspectiva, iluminación, sombras y oclusiones. Revisa las casillas individuales de cada persona y determina "
                             "qué rasgos aporta su fotografía de identidad y cuáles deben conservarse de la figura original. "
                             + individual_memory_text + "\n"
@@ -1746,9 +1958,7 @@ class App(tk.Tk):
                             "y los rasgos de la persona nueva que corresponda; no conserves siluetas, rostros ni partes de los reflejos "
                             "originales.\n"
                             "PASO 6 — INSERTAR DESPUÉS LAS PERSONAS REALES: una vez colocados los nuevos reflejos, incorpora las personas "
-                            "reales en la escena, respetando la ubicación, escala, orientación, postura, pose y correspondencia individual "
-                            "de sus figuras originales. Aplica las decisiones de las casillas y las referencias de identidad y pose de la "
-                            "forma habitual de Compositor.\n"
+                            "reales en la escena, respetando la ubicación, escala y orientación espacial de sus figuras originales. Cuando exista foto de POSE, utiliza esa referencia para la postura y las extremidades; sin ella, utiliza la postura original. Aplica las casillas únicamente a las personas con foto de IDENTIDAD; si no hay identidad, conserva la apariencia original. Usa las referencias de pose disponibles y no desplaces a las personas de su ubicación correspondiente.\n"
                             "PASO 7 — COMPROBAR DE NUEVO LOS REFLEJOS: coteja cada reflejo nuevo con la persona real recién insertada. "
                             "Comprueba que ambos corresponden en identidad, anatomía, postura, orientación, lateralidad, ropa, accesorios, "
                             "partes visibles y ubicación; verifica además que el reflejo encaja dentro de su espejo y respeta su perspectiva, "
@@ -1758,13 +1968,15 @@ class App(tk.Tk):
                             "y las personas reales, continúa con el resto de las instrucciones habituales: distribución de la cuadrícula, "
                             "estilo elegido, integración física y fotográfica, conservación del fondo y comprobaciones finales."
                         )
-                    role_rules=sequence_rules+role_rules
+                    if zone_protocol_rules:
+                        sequence_rules=zone_protocol_rules+"\n\n"+sequence_rules
+                    role_rules=global_sequence_rules+sequence_rules+role_rules
                 else:
                     role_rules=(
                         "\n\nCONTINUACIÓN: utiliza la última imagen generada como base acumulada. No repitas la limpieza ni elimines "
                         "personas o elementos ya incorporados. Conserva el Fondo y todos los aciertos anteriores. Incorpora únicamente "
                         "las referencias nuevas, aplicando las mismas decisiones individuales y correspondencias."
-                    )+role_rules
+                    )+global_sequence_rules+zone_protocol_rules+role_rules
                 grid_rules=("\n\n"+grid_text+"\nEl origen de coordenadas está en la esquina superior izquierda. "
                     "Respeta exactamente el rectángulo de celdas, centro, anchura, altura, giro y posición indicados "
                     "para cada pieza. No desplaces las piezas para hacerlas caber: pueden sobresalir del lienzo y el "
@@ -1795,13 +2007,10 @@ class App(tk.Tk):
                     )
                 else:
                     reflection_rules=(
-                        "\n\nESPEJOS, CRISTALES Y REFLEJOS: toda superficie reflectante debe mostrar "
-                        "la escena reconstruida y editada del resultado final, nunca el reflejo heredado de las personas "
-                        "originales de la fotografía base. Refleja a las identidades insertadas realmente presentes, con "
-                        "correspondencia de posición, orientación, postura, ropa, proporciones, perspectiva y oclusiones. "
-                        "Actualiza también ventanas, cristales, metal pulido, agua y otras superficies reflectantes. No "
-                        "conserves rostros, siluetas ni figuras fantasma originales en ningún reflejo. El reflejo debe ser "
-                        "ópticamente coherente con la escena editada."
+                        "\n\nSIN ESPEJOS MARCADOS: no actives el procedimiento especial de reconstrucción de reflejos. "
+                        "No modifiques, elimines, sustituyas ni reconstruyas reflejos en ventanas, cristales, metal, agua "
+                        "ni ninguna otra superficie. Conserva exactamente los reflejos y el contenido de todas las "
+                        "superficies reflectantes de la fotografía base. La inspección visual no concede permiso para editarlas."
                     )
                 phase_review_rules=(
                     "\n\nREVISIÓN FINAL OBLIGATORIA ANTES DE PRESENTAR LA IMAGEN: al terminar la generación, "
@@ -1818,9 +2027,13 @@ class App(tk.Tk):
                     "siendo la base para los cambios de esta parte. Después aplica las nuevas instrucciones."
                     if phase_index>1 else ""
                 )
+                user_instruction_rules=(
+                    "\n\nINTERPRETACIÓN OBLIGATORIA DE LAS INSTRUCCIONES ADICIONALES: lee íntegramente el texto del usuario antes de generar. Desglosa cada frase en órdenes concretas y comprueba una por una su objetivo: persona, componente, prenda, accesorio, parte del cuerpo, zona, acción o imagen de referencia a la que se refiere. Asocia cada orden con la referencia correcta y con la persona o elemento exacto. Ejecuta todas las órdenes compatibles, sin omitirlas, reducirlas a una interpretación genérica ni extenderlas a otras personas o elementos. Las instrucciones explícitas y específicas del usuario prevalecen sobre reglas genéricas, valores predeterminados y deducciones de la IA. No inventes detalles cuando falte información; conserva sin cambios lo que no esté claramente indicado. Antes de entregar, verifica cada orden por separado y confirma que se aplicó al objetivo correcto. En continuaciones, conserva las instrucciones previas que sigan vigentes y aplica las nuevas sin revertir correcciones anteriores.\n"
+                    if instructions else ""
+                )
                 prompt=(action_line+"\n\n"+previous_image_review+intro+"\n\nREFERENCIAS DE ESTA PARTE:\n"+reference_list+role_rules+grid_rules+reflection_rules+
                         "\n\nESTILO VISUAL: "+("FOTOREALISTA: conserva apariencia fotográfica natural y realista, con materiales, piel, cabello, ropa e iluminación físicamente creíbles. Evita cualquier acabado de ilustración, animación, videojuego o plástico." if style=="Fotorealista" else style_instruction)+" "+
-                        ("\nINSTRUCCIONES ADICIONALES DEL USUARIO: "+instructions if instructions else "")+
+                        ("\nINSTRUCCIONES ADICIONALES DEL USUARIO:\n"+instructions+user_instruction_rules if instructions else "")+
                         "\n\nINTEGRACIÓN FOTOGRÁFICA: adapta escala aparente, perspectiva, dirección y temperatura "
                         "de luz, exposición, contraste, sombras de contacto y sombras proyectadas. Ajusta bordes y oclusiones "
                         "para evitar el aspecto de recorte pegado. No modifiques el fondo para facilitar la integración. "

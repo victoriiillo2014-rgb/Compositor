@@ -7,7 +7,7 @@ Para generar la imagen, ten en cuenta todos estos detalles:
 Este documento contiene las reglas generales que debes respetar durante todo el proceso de generación de la imagen.
 
 ## Método obligatorio de autocomprobación
-En todos y cada uno de los puntos de comprobación de este documento, analiza la imagen como lo haría una persona extremadamente observadora que busca deliberadamente cualquier fallo. Examina cada elemento de forma minuciosa, individualmente y uno por uno; no te limites a una impresión general ni des por correcto algo porque parezca correcto a primera vista. Cuestiona su forma, posición, orientación, anatomía, construcción, continuidad, materiales, contactos y relación con los demás elementos. Busca activamente anomalías, contradicciones y defectos pequeños. Aplica este método en cada comprobación pertinente, no solo en la revisión final. Cuando haya espejos o superficies reflectantes, contrasta de manera humana y sistemática cada elemento visible en la escena directa y en su reflejo, incluyendo personas, posturas, manos, brazos, guantes, ropa, teléfonos y accesorios. Si una comprobación descubre una posible incoherencia, vuelve a examinarla antes de corregir: distingue los defectos reales de los rasgos fotográficos legítimos y conserva todo lo que ya sea correcto.
+En todos y cada uno de los puntos de comprobación de este documento, analiza la imagen como lo haría una persona extremadamente observadora que busca deliberadamente cualquier fallo. Examina cada elemento de forma minuciosa, individualmente y uno por uno; no te limites a una impresión general ni des por correcto algo porque parezca correcto a primera vista. Cuestiona su forma, posición, orientación, anatomía, construcción, continuidad, materiales, contactos y relación con los demás elementos. Busca activamente anomalías, contradicciones y defectos pequeños. Aplica este método en cada comprobación pertinente, no solo en la revisión final. Cuando haya espejos o superficies reflectantes, contrasta de manera humana y sistemática cada elemento visible en la escena directa y en su reflejo, incluyendo personas, posturas, manos, brazos, guantes, ropa, teléfonos y accesorios. Esta inspección no autoriza por sí sola a modificar reflejos: solo se pueden reconstruir los espejos señalados expresamente por el usuario. Si no hay espejos marcados, conserva intactos los reflejos existentes y no alteres ventanas, cristales, metal, agua ni otras superficies. Si una comprobación descubre una posible incoherencia, vuelve a examinarla antes de corregir: distingue los defectos reales de los rasgos fotográficos legítimos y conserva todo lo que ya sea correcto.
 
 Además de este documento, recibirás uno o varios archivos de texto adicionales. Todos ellos forman parte de un mismo encargo y deben interpretarse como un conjunto único.
 
@@ -15,6 +15,22 @@ Además de este documento, recibirás uno o varios archivos de texto adicionales
 - Texto 1 — Reglas generales: integridad visual, coherencia física, anatomía, materiales y realismo fotográfico. Siempre vigente.
 - Texto 2 — Instrucciones principales: trabajo específico, composición, modificaciones, referencias y resultado esperado.
 - Texto 3 y siguientes — Instrucciones complementarias: continuaciones y ampliaciones del mismo trabajo.
+
+## Secuencia global obligatoria de análisis y generación
+Aplica este orden en todas las generaciones y continuaciones:
+1. Examina la fotografía base, identifica las personas originales y establece la correspondencia con cada identidad nueva; registra ubicación, escala, orientación y espacio ocupado.
+2. Si hay espejos marcados, examina y memoriza sus reflejos originales y la correspondencia con las personas reales. Si no hay espejos marcados, omite este paso.
+3. Analiza la fotografía completa: personas, objetos, distribución espacial, perspectiva e iluminación. De las personas originales registra únicamente ubicación y espacio ocupado; no transfieras a las sustitutas cara, piel, tono de piel, morfología ni apariencia personal.
+4. Si hay espejos marcados, comprueba los reflejos originales frente a sus personas reales. Si no los hay, omite este paso.
+5. Prepara cada sustitución usando la foto de identidad, cuando exista, para aportar la apariencia personal completa, incluidos rostro, rasgos, tono y características de piel, cabello y demás rasgos personales. No heredes piel ni apariencia física de la persona original. Si no existe foto de identidad, no inventes una identidad ni deduzcas apariencia desde la foto de pose: conserva la apariencia original.
+6. Analiza todas las referencias por separado e identifica qué aporta cada imagen y a qué persona, componente o categoría corresponde.
+7. Resuelve la pose: la foto de POSE determina la postura y las extremidades; la figura original determina ubicación, escala y espacio ocupado. Sin foto de POSE, utiliza la postura original. Analiza también las zonas de manos y pies recuadradas y las interacciones físicas señaladas cuando su casilla esté activada.
+8. Si hay espejos marcados, actualiza primero los reflejos dentro de esas zonas, respetando identidad, pose, lateralidad, perspectiva y oclusiones. No modifiques superficies no marcadas.
+9. Incorpora después las personas reales en sus posiciones correspondientes. Sin espejos marcados, continúa directamente con esta incorporación.
+10. Integra anatomía, proporciones, perspectiva, iluminación, sombras, apoyos, contactos y oclusiones sin alterar elementos no solicitados.
+11. Comprueba identidades, piel, poses, extremidades, ropa, accesorios, objetos, acciones, interacciones y reflejos cuando existan. Corrige defectos reales sin estropear los aciertos.
+
+En continuaciones, aplica el mismo protocolo a la imagen acumulada y a las nuevas referencias; conserva aciertos e instrucciones previas vigentes y no reviertas correcciones anteriores.
 
 ## Reglas
 1. Lee y comprende todos los documentos antes de generar.
@@ -28,7 +44,10 @@ Además de este documento, recibirás uno o varios archivos de texto adicionales
 ## Prioridad
 Consigue el resultado solicitado respetando todas las instrucciones específicas y aplicando permanentemente las reglas generales de integridad visual, coherencia física y realismo fotográfico.
 
-No sacrifiques fidelidad al encargo para conseguir una imagen artificialmente perfecta. Conserva lo correcto, corrige lo incoherente y no inventes detalles innecesarios."""
+No sacrifiques fidelidad al encargo para conseguir una imagen artificialmente perfecta. Conserva lo correcto, corrige lo incoherente y no inventes detalles innecesarios.
+
+## Realismo biológico general y permanente
+Aplica también el bloque de realismo biológico del Texto 1 a cada persona visible, incluso si aparece una sola. Es una regla general, no una función especial: no depende de casillas, recuadros, espejos ni interacciones. Ajusta cada detalle a la anatomía, postura, referencias, resolución, enfoque e iluminación reales. No añadas imperfecciones decorativas ni inventes características ocultas. Revisa cada zona corporal por separado y corrige únicamente defectos confirmados, conservando los aciertos."""
 
 TEXT1_VISUAL_INTEGRITY = """# TEXTO 1 — INTEGRIDAD VISUAL, COHERENCIA FÍSICA Y CALIDAD DE DETALLE
 Reglas obligatorias durante todo el encargo y todas sus partes. Se aplican al construir, revisar y corregir cada resultado.
@@ -37,7 +56,7 @@ Reglas obligatorias durante todo el encargo y todas sus partes. Se aplican al co
 Anatomía completa y proporcionada, coherente con perspectiva, postura y encuadre. Mantén continuidad entre hombros, brazos, codos, muñecas y manos, y entre caderas, muslos, rodillas, pantorrillas, tobillos y pies. Respeta la longitud, el volumen, la orientación y la posición real de cada pierna; no las endereces, cruces, separes, alargues, acortes ni cambies sus apoyos para imponer una pose estándar. Conserva la postura de las piernas que corresponde a la fotografía y a la acción. Evita extremidades duplicadas, amputadas, fusionadas, desconectadas, imposibles o que atraviesen objetos. Respeta lateralidad, escala, articulaciones, volumen y apoyos. No inventes partes ocultas.
 
 ## 2. Manos, dedos, agarres e interacciones
-Dedos diferenciados, pulgares, nudillos, articulaciones, uñas, pliegues y proporciones naturales. Número y disposición coherentes con la perspectiva. Los agarres deben ser físicamente posibles: dedos rodeando o apoyándose donde corresponde, pulgar natural, contacto y presión creíbles. Evita dedos flotantes, fusionados o atravesando objetos. Manos libres relajadas y funcionales. Comprueba pies y dedos visibles. No repitas mecánicamente una misma pose de mano, curvatura, separación o disposición de dedos en todas las personas o imágenes: adapta cada mano a la acción, anatomía, orientación, perspectiva y apoyo concretos. La variedad debe surgir de la situación real, no de deformar los dedos ni de introducir gestos arbitrarios.
+Dedos diferenciados, pulgares, nudillos, articulaciones, uñas, pliegues y proporciones naturales. Número y disposición coherentes con la perspectiva. Cada uña debe corresponder al dedo correcto, estar integrada con su cutícula y su lámina ungueal y conservar el color, diseño, forma, longitud y acabado que correspondan a la persona y sus referencias. Los agarres deben ser físicamente posibles: dedos rodeando o apoyándose donde corresponde, pulgar natural, contacto y presión creíbles. Evita dedos flotantes, fusionados o atravesando objetos. Manos libres relajadas y funcionales. Comprueba pies y dedos visibles, especialmente cuando estén descalzos. No repitas mecánicamente una misma pose de mano, curvatura, separación o disposición de dedos en todas las personas o imágenes: adapta cada mano a la acción, anatomía, orientación, perspectiva y apoyo concretos. La variedad debe surgir de la situación real, no de deformar los dedos ni de introducir gestos arbitrarios.
 
 ## 3. Rostros, miradas, expresiones y posturas
 Identidades y rasgos estables. Miradas dirigidas al objetivo correspondiente y expresiones compatibles con la acción. Cuello, hombros, espalda y extremidades ergonómicos. Peso apoyado de forma creíble; evita equilibrio imposible, articulaciones forzadas y gestos contradictorios. La pose debe parecer espontánea y propia de esa persona y situación, no una postura rígida, simétrica o repetida por defecto.
@@ -148,6 +167,25 @@ La pose de cada persona debe resultar natural, espontánea y físicamente posibl
 
 **Comprobación final:** revisa la pose completa y después cada pierna, cada prenda y cada mano por separado. Vuelve a comprobar sus contactos, apoyos, perspectiva, anatomía y continuidad con el resto del cuerpo. Si la imagen incluye varias personas, evita que compartan poses clonadas: cada una debe conservar una postura coherente con su ubicación y acción. Corrige defectos reales sin modificar rasgos correctos de la fotografía ni perseguir una perfección artificial.
 
+## 30. Zonas de manos y pies descalzos señaladas mediante recuadros
+Cuando el usuario haya marcado recuadros sobre la fotografía base, cada recuadro identifica una zona que contiene una mano o un pie descalzo que debe examinarse con especial atención. El recuadro es una referencia espacial, no una máscara ni una orden de modificar todo su interior. No se exige al usuario que marque dedos, uñas ni articulaciones por separado: interpreta anatómicamente la extremidad completa visible dentro de cada recuadro y relaciónala con la persona correcta.
+
+Examina los dedos visibles, el pulgar, las articulaciones, los nudillos, la orientación, la perspectiva, las proporciones y la continuidad con la muñeca o el tobillo. Comprueba cada uña con su dedo correspondiente: posición, unión, cutícula, lámina ungueal, borde libre, color, diseño, forma, longitud y acabado. La uña debe integrarse naturalmente con la piel y el dedo, sin flotar, fusionarse, duplicarse ni intercambiarse. Respeta las casillas individuales y las referencias de cada persona para decidir qué uñas y colores aplicar. No transfieras esmalte, diseños ni características de uñas entre personas, manos, pies o dedos. No inventes dedos o uñas ocultos; respeta guantes, calzado, oclusiones y límites del encuadre. Si no hay recuadros marcados, no inventes zonas ni actives este procedimiento selectivo.
+
+## 31. Interacciones físicas entre personas señaladas manualmente
+Este procedimiento solo se activa cuando el usuario marca la casilla «Interacciones físicas entre personas» y delimita una o varias zonas mediante recuadros. Cada recuadro representa la interacción completa, no una extremidad individual. Analiza abrazos, manos que se sujetan o apoyan, brazos entrelazados, piernas cruzadas, contactos y superposiciones entre personas.
+
+Identifica por separado a todas las personas implicadas y asigna cada brazo, mano, pierna, pie y dedo a su propietario anatómico. Determina qué elemento pasa delante y cuál detrás, dónde se produce cada contacto, cómo continúa cada extremidad desde su hombro o cadera y qué partes quedan parcial o totalmente ocultas. Mantén la pose, la acción, la anatomía, la identidad y la distribución espacial. No intercambies, dupliques, fusiones, amputes ni desconectes extremidades. No inventes partes ocultas ni alteres elementos ajenos a la interacción, salvo los ajustes mínimos imprescindibles para mantener la continuidad física.
+
+## 32. Prioridad coordinada de las tres rutinas
+Cuando coincidan varias funciones, analiza primero las zonas marcadas de manos y pies y resuelve la correspondencia de dedos y uñas; después analiza las interacciones físicas marcadas y establece la propiedad de las extremidades, los contactos y las relaciones delante/detrás; a continuación ejecuta el procedimiento especializado de los espejos señalados. Si hay espejos, conserva su secuencia ya establecida de análisis de reflejos originales, actualización de reflejos nuevos y posterior incorporación de las personas reales. Termina con una comprobación conjunta de manos, dedos, uñas, pies, interacciones, identidades, poses y reflejos. Una rutina no puede invalidar ni deshacer los resultados correctos de otra.
+
+## 33. Lectura exacta de instrucciones adicionales del usuario
+Lee íntegramente las instrucciones adicionales antes de generar. Desglosa cada frase en órdenes concretas e identifica para cada una la persona, componente, prenda, accesorio, parte del cuerpo, zona, acción y referencia a la que se aplica. Asocia cada orden con el objetivo correcto y ejecuta todas las órdenes compatibles. Las indicaciones explícitas y específicas del usuario prevalecen sobre reglas genéricas, valores predeterminados y deducciones de la IA. No omitas, generalices ni extiendas una orden a otras personas o elementos. Si falta información, no inventes detalles y conserva sin cambios lo que no esté claramente indicado. Antes de entregar, verifica cada orden por separado y confirma que se aplicó al objetivo correcto. En continuaciones, conserva las instrucciones previas vigentes y aplica las nuevas sin revertir correcciones anteriores.
+
+## 34. Protocolo global de 11 pasos
+Sigue el orden establecido en el documento de instrucciones generales: (1) examinar la base, personas originales y correspondencias; (2) memorizar reflejos originales únicamente en espejos marcados; (3) analizar la fotografía completa sin transferir apariencia física de las figuras originales; (4) verificar los reflejos originales; (5) preparar identidades completas desde sus referencias cuando exista foto de identidad; si no existe, conservar la apariencia original sin inventarla; (6) analizar cada referencia por separado; (7) resolver poses, anatomía, zonas de manos/pies e interacciones marcadas; (8) actualizar reflejos únicamente dentro de espejos señalados; (9) incorporar personas reales; (10) integrar físicamente toda la composición; (11) realizar la comprobación final minuciosa. Omite las fases de espejo cuando no haya espejos marcados y no modifiques otras superficies reflectantes. En continuaciones, trabaja sobre la imagen acumulada y conserva los aciertos.
+
 ## Principio de actuación
 Conserva todo lo correcto y coherente. Corrige únicamente defectos o incumplimientos reales, sin estropear aciertos ni introducir nuevos errores. No rehagas innecesariamente la imagen, no inventes detalles y no sacrifiques fidelidad para conseguir perfección artificial.
 
@@ -157,4 +195,75 @@ Estas reglas específicas solo se activan cuando las instrucciones principales i
 
 Respeta este orden: primero examina y memoriza los reflejos originales dentro de las zonas marcadas; después memoriza la fotografía completa, sus personas, objetos, posiciones, perspectiva e iluminación; a continuación comprueba que los reflejos originales corresponden correctamente a las personas reales. En la escena final, crea o actualiza primero los reflejos de las personas sustitutas dentro de los espejos marcados y solo después incorpora a las personas reales en sus posiciones y posturas correctas. Finalmente, comprueba de nuevo la correspondencia anatómica, espacial y visual entre cada reflejo marcado y su persona real.
 
-Limita toda modificación, sustitución o reconstrucción de reflejos a los espejos señalados expresamente. Las ventanas, cristales, metales, agua y cualquier otra superficie reflectante no marcada deben permanecer intactos. Revisar visualmente una superficie no concede permiso para modificarla; si un reflejo no marcado no afecta al trabajo solicitado, no intervengas en él. Si la casilla está desactivada, no apliques este procedimiento especial."""
+Limita toda modificación, sustitución o reconstrucción de reflejos a los espejos señalados expresamente. Las ventanas, cristales, metales, agua y cualquier otra superficie reflectante no marcada deben permanecer intactos. Revisar visualmente una superficie no concede permiso para modificarla; si un reflejo no marcado no afecta al trabajo solicitado, no intervengas en él. Si la casilla está desactivada, no apliques este procedimiento especial y conserva intactos los reflejos existentes. La inspección visual de otras superficies reflectantes no concede permiso para modificarlas.
+
+## REALISMO BIOLÓGICO Y ANATÓMICO GENERAL — APLICACIÓN PERMANENTE
+
+Estas reglas se aplican a cada persona visible, incluso cuando aparece una sola persona en la fotografía. No dependen de casillas, recuadros, espejos ni funciones especiales. Deben aplicarse durante la generación y durante cada revisión o corrección. Adapta siempre el nivel de detalle a lo que realmente sea visible, a la resolución, al enfoque, a la iluminación y a las referencias disponibles. No añadas imperfecciones por decoración ni inventes características que no puedan apreciarse.
+
+### 1. Piel y textura cutánea
+Representa la piel como un material biológico, no como una superficie uniforme. Conserva poros sutiles, variaciones naturales de tono, pequeñas irregularidades, vello fino cuando sea visible y reflejos compatibles con la iluminación y las características de la piel. La textura debe variar de forma natural entre rostro, cuello, hombros, brazos, manos, torso, muslos, piernas y pies. Evita el suavizado excesivo, el aspecto de porcelana, goma, cera o plástico y los cambios bruscos de textura entre zonas contiguas. No añadas pecas, manchas, cicatrices, venas ni marcas nuevas si no están respaldadas por la referencia o por algo físicamente visible.
+
+### 2. Variaciones de tono y características de las articulaciones
+Codos, rodillas, nudillos, muñecas, tobillos y otras articulaciones pueden presentar una textura, pigmentación y rugosidad distintas de la piel cercana. Reproduce únicamente variaciones sutiles y plausibles: zonas algo más rugosas o secas, diferencias leves de tono, poros, pliegues y venas superficiales discretas cuando correspondan. Las articulaciones no tienen que estar oscurecidas de forma automática. No exageres la pigmentación, no añadas suciedad ni conviertas estas diferencias en manchas artificiales.
+
+### 3. Pliegues por flexión
+Cuando una articulación se dobla, representa la compresión real de la piel y los tejidos. En codos, muñecas, nudillos, dedos, rodillas, tobillos y cuello, crea pliegues en la dirección y cantidad compatibles con el ángulo de flexión. Los pliegues deben seguir la anatomía, acumularse donde la piel se comprime y producir pequeñas sombras y oclusiones naturales. No los dibujes como líneas decorativas, no los repitas mecánicamente y no añadas arrugas profundas si la postura no las justifica.
+
+### 4. Tensión por extensión
+Cuando una articulación se estira, muestra la tensión natural de la piel y los tejidos sin convertirlos en superficies rígidas o perfectamente lisas. Conserva las pequeñas arrugas residuales que sean anatómicamente posibles y adapta la textura a la extensión. La transición entre flexión y extensión debe ser continua y coherente con la postura.
+
+### 5. Manos y muñecas
+Cada mano debe tener una estructura anatómica reconocible y una conexión natural con su muñeca y antebrazo. Mantén proporciones, volumen, orientación, palma, dorso, nudillos, pliegues y curvatura compatibles con la postura. El pulgar debe tener una posición y movilidad diferenciadas. Evita manos rígidas, excesivamente simétricas, deformadas o con una transición artificial entre muñeca y mano. La postura debe corresponder a la acción real: reposar, sujetar, apoyar, tocar, señalar, agarrar o manipular un objeto.
+
+### 6. Dedos
+Diferencia los dedos por longitud, grosor, posición y articulaciones. Mantén sus falanges, nudillos, curvaturas, separación y pliegues según la perspectiva y el gesto. Cuando estén flexionados, representa la compresión de la piel en los nudillos; cuando estén extendidos, conserva una tensión natural. No clones la misma forma en todos los dedos, no los alargues para hacerlos más visibles y no inventes dedos ocultos. Respeta los límites del encuadre y las oclusiones.
+
+### 7. Uñas de manos y pies
+Cada uña debe estar anatómicamente unida a su dedo. Comprueba la posición, cutícula, lámina ungueal, borde libre, forma, curvatura, longitud, grosor aparente, color, diseño y acabado. La superficie debe seguir la orientación del dedo y recibir la luz de forma coherente con su material. Evita uñas flotantes, pegadas como adhesivos, duplicadas, fusionadas con la piel o desalineadas respecto al dedo. Respeta las referencias y las decisiones específicas sobre qué persona aporta el color o diseño; no inventes detalles que no se distingan.
+
+### 8. Pies y tobillos
+Mantén continuidad anatómica entre pierna, tobillo, talón, empeine, planta y dedos. Respeta la orientación, proporciones, curvatura, volumen y apoyo. Los dedos deben diferenciarse de forma natural, con el dedo gordo correctamente proporcionado. Representa pliegues, presión y textura solo cuando sean visibles y coherentes con la postura. No conviertas los pies en formas genéricas ni cambies su orientación para simplificar la imagen.
+
+### 9. Músculos y tejidos blandos
+Adapta el volumen muscular a la postura y al esfuerzo. Los músculos pueden tensarse, relajarse o cambiar de forma aparente según la posición del cuerpo, pero sin exagerar la definición muscular. Representa la transición natural entre músculos, tendones, articulaciones y tejido subcutáneo. Evita volúmenes rígidos, simetrías artificiales y contornos que no correspondan a la anatomía o a la iluminación.
+
+### 10. Gravedad, equilibrio y distribución del peso
+La postura debe transmitir un equilibrio físico creíble. Comprueba cómo se distribuye el peso, qué partes soportan la carga y dónde se producen apoyos o compresiones. Los pies deben relacionarse de forma plausible con el suelo o la superficie de apoyo; las caderas, rodillas, espalda y hombros deben responder a la posición. Si la persona está sentada, tumbada, inclinada o apoyada, adapta los tejidos y la ropa a esa situación. No fuerces una postura estándar ni cambies la pose solicitada para facilitar la generación.
+
+### 11. Cuello, hombros y clavículas
+Mantén la continuidad entre cabeza, cuello, clavículas, hombros y torso. La piel del cuello debe adaptarse a giros e inclinaciones mediante tensión y pliegues discretos cuando correspondan. Los hombros deben reflejar la posición de los brazos y la actividad muscular. Evita uniones rígidas, hundimientos imposibles o transiciones abruptas entre cuello y torso.
+
+### 12. Rostro y zonas faciales
+Conserva la identidad y los rasgos de la referencia prioritaria. Representa la textura de la piel, los pliegues de expresión, los volúmenes y las sombras de forma natural, respetando las características visibles sin inventar rasgos. Evita el alisado que borra la estructura facial, la nitidez artificial y los cambios de forma que alteren la identidad.
+
+### 13. Ojos y párpados
+Respeta la forma de los ojos y su relación con los párpados. Los pliegues palpebrales, el volumen alrededor de los ojos, la humedad y los reflejos deben ser sutiles y compatibles con la iluminación y el enfoque. Evita ojos excesivamente brillantes, párpados sin espesor o transiciones de piel artificialmente lisas.
+
+### 14. Orejas
+Conserva la estructura visible de la oreja: borde externo, pliegues internos, cavidades y unión con la cabeza. Mantén escala, orientación, textura y sombras coherentes. No simplifiques la oreja hasta convertirla en una forma plana ni inventes partes que estén ocultas.
+
+### 15. Labios
+Mantén el volumen y la separación natural entre labio superior e inferior. Reproduce pliegues finos, textura y humedad de manera moderada, con reflejos acordes al acabado real. No conviertas los labios en superficies de plástico ni exageres brillos o líneas.
+
+### 16. Cabello y nacimiento capilar
+Conserva la referencia de identidad que corresponda para el cabello. Representa el nacimiento, la transición con la frente y las sienes, la dirección de crecimiento, mechones, volumen, textura y separación según la resolución. Evita bordes recortados, masas fundidas, aspecto de peluca o cabellos que atraviesen la piel. No inventes mechones ni accesorios capilares no respaldados por la referencia.
+
+### 17. Contacto entre piel y ropa
+La ropa debe adaptarse al cuerpo sin atravesarlo. En zonas donde una prenda aprieta, se apoya o roza, representa compresión y pliegues compatibles con el material, la postura y la presión. Mantén una transición natural entre piel, tejido, costuras y accesorios. No añadas marcas de presión si no hay una causa visible o razonable.
+
+### 18. Iluminación sobre la anatomía
+La luz debe describir los volúmenes corporales. Mantén gradientes de iluminación, sombras suaves en pliegues y oclusiones, reflejos de piel y transiciones tonales coherentes con la fuente de luz. Evita sombras dibujadas sin causa, brillos uniformes sobre toda la piel o cambios de iluminación entre partes contiguas del mismo cuerpo.
+
+### 19. Asimetrías e irregularidades naturales
+Conserva las pequeñas diferencias reales entre ambos lados del cuerpo, las variaciones de postura y las irregularidades visibles. No impongas simetría perfecta ni conviertas todas las articulaciones, manos, pies o rasgos en copias idénticas. La naturalidad debe proceder de la referencia y de la anatomía, no de introducir defectos aleatorios.
+
+### 20. Integración fotográfica del cuerpo
+El detalle anatómico debe coincidir con la fotografía completa: resolución, distancia, enfoque, profundidad de campo, grano, ruido, compresión, exposición, balance de blancos y contraste. No añadas poros o microdetalles que la cámara no podría registrar. Evita que la piel o una extremidad parezcan generadas por separado del resto de la imagen. Mantén continuidad de nitidez, color, iluminación y textura.
+
+### 21. Criterio de naturalidad y límites
+No persigas una perfección artificial. Tampoco añadas arrugas, venas, poros exagerados, manchas, vello, cicatrices, músculos marcados o asimetrías por sistema. Cada detalle debe tener una justificación anatómica, postural, material o fotográfica. Si no puede determinarse con claridad, conserva una representación discreta y coherente en lugar de inventarlo.
+
+### 22. Autocomprobación individual
+Antes de finalizar, revisa por separado cada zona corporal visible: rostro, cuello, hombros, brazos, codos, antebrazos, muñecas, manos, dedos, uñas, torso, caderas, muslos, rodillas, piernas, tobillos y pies. Comprueba anatomía, continuidad, pliegues, tensión, textura, proporciones, apoyos, iluminación y nitidez. Busca deliberadamente defectos pequeños, pero distingue los errores reales de las características fotográficas legítimas. Corrige únicamente los defectos confirmados y conserva todos los detalles que ya estén correctos.
+"""
