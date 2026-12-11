@@ -1793,6 +1793,34 @@ class App(tk.Tk):
                     "y aplica solo los cambios solicitados. No rehagas innecesariamente la composición ni reviertas correcciones.\n\n"
                     "Cada persona y cada componente son independientes. Nunca mezcles identidades, rasgos ni referencias."
                 )
+                hand_foot_zone_lines=[
+                    f"- MANO/PIE {index}: X {zone['x']*100:.2f}–{(zone['x']+zone['w'])*100:.2f}%; "
+                    f"Y {zone['y']*100:.2f}–{(zone['y']+zone['h'])*100:.2f}% de la fotografía BASE."
+                    for index,zone in enumerate(self.hand_foot_zones,1)
+                ]
+                interaction_zone_lines=[
+                    f"- INTERACCIÓN {index}: X {zone['x']*100:.2f}–{(zone['x']+zone['w'])*100:.2f}%; "
+                    f"Y {zone['y']*100:.2f}–{(zone['y']+zone['h'])*100:.2f}% de la fotografía BASE."
+                    for index,zone in enumerate(self.interaction_zones,1)
+                ]
+                zone_protocol_rules=""
+                if self.hand_foot_zones or self.interactions_enabled:
+                    zone_protocol_rules="\\n\\nPROTOCOLO ESPECIAL DE ZONAS ANATÓMICAS E INTERACCIONES — PRIORIDAD Y ALCANCE:\\n"
+                    if self.hand_foot_zones:
+                        zone_protocol_rules += (
+                            "ZONAS DE MANOS Y PIES DESCALZOS MARCADAS POR EL USUARIO:\\n"
+                            + "\\n".join(hand_foot_zone_lines) + "\\n"
+                            + "Cada recuadro delimita una zona de atención que contiene una mano o un pie descalzo; no es una máscara de edición ni una instrucción para modificar todo su interior. Analiza la extremidad completa visible dentro de cada recuadro y relaciónala con la persona correcta usando la fotografía base, la identidad y las referencias individuales. Revisa dedos visibles, pulgar, articulaciones, nudillos, orientación, perspectiva, proporciones y continuidad con muñeca o tobillo y resto del cuerpo. En cada dedo visible, comprueba que la uña correspondiente está unida a ese dedo y que cutícula, lámina ungueal, borde libre y piel forman una transición natural. Conserva el color, diseño, forma, longitud y acabado de uñas según las casillas y referencias de esa persona; nunca intercambies uñas o colores entre personas, dedos, manos o pies. No inventes dedos ni uñas ocultos; respeta guantes, calzado, oclusiones y límites del encuadre.\\n"
+                        )
+                    if self.interactions_enabled:
+                        zone_protocol_rules += (
+                            "ZONAS DE INTERACCIÓN FÍSICA MARCADAS POR EL USUARIO:\\n"
+                            + "\\n".join(interaction_zone_lines) + "\\n"
+                            + "La casilla está activada. Cada recuadro señala una interacción completa entre personas, no una extremidad aislada. Identifica todas las personas implicadas y asigna cada brazo, mano, pierna, pie y dedo a su propietario anatómico. Analiza abrazos, manos que se sujetan o apoyan, brazos entrelazados, piernas cruzadas, contactos y superposiciones; determina qué parte pasa delante y cuál detrás, los puntos de contacto, la continuidad desde el hombro o la cadera y las oclusiones. Mantén la pose y la acción previstas; no intercambies, dupliques, fusiones ni desconectes extremidades. No cambies elementos fuera de los recuadros salvo los ajustes mínimos imprescindibles para mantener continuidad anatómica.\\n"
+                        )
+                    zone_protocol_rules += (
+                        "ORDEN DE TRABAJO: primero analiza las zonas anatómicas de manos y pies marcadas y establece la correspondencia de dedos y uñas; después analiza las interacciones marcadas y resuelve la propiedad de cada extremidad, los contactos y las relaciones delante/detrás. Solo después ejecuta el procedimiento de espejos, si está activado. Si hay espejos marcados, conserva íntegra la secuencia especializada ya establecida: memoriza y coteja los reflejos originales, actualiza después los reflejos de las personas nuevas dentro de los espejos señalados y, a continuación, incorpora las personas reales; vuelve a cotejarlo todo al final. Si no hay espejos marcados, no inventes ni actualices reflejos. En continuaciones, aplica estas mismas reglas sobre la imagen acumulada, conservando los aciertos anteriores y sin rehacer zonas correctas."
+                    )
                 if phase_index==1:
                     sequence_rules=(
                         "\n\nSECUENCIA OBLIGATORIA — UNA ÚNICA COMPOSICIÓN FINAL, NO UN COLLAGE.\n"
@@ -1865,13 +1893,15 @@ class App(tk.Tk):
                             "y las personas reales, continúa con el resto de las instrucciones habituales: distribución de la cuadrícula, "
                             "estilo elegido, integración física y fotográfica, conservación del fondo y comprobaciones finales."
                         )
+                    if zone_protocol_rules:
+                        sequence_rules=zone_protocol_rules+"\\n\\n"+sequence_rules
                     role_rules=sequence_rules+role_rules
                 else:
                     role_rules=(
                         "\n\nCONTINUACIÓN: utiliza la última imagen generada como base acumulada. No repitas la limpieza ni elimines "
                         "personas o elementos ya incorporados. Conserva el Fondo y todos los aciertos anteriores. Incorpora únicamente "
                         "las referencias nuevas, aplicando las mismas decisiones individuales y correspondencias."
-                    )+role_rules
+                    )+zone_protocol_rules+role_rules
                 grid_rules=("\n\n"+grid_text+"\nEl origen de coordenadas está en la esquina superior izquierda. "
                     "Respeta exactamente el rectángulo de celdas, centro, anchura, altura, giro y posición indicados "
                     "para cada pieza. No desplaces las piezas para hacerlas caber: pueden sobresalir del lienzo y el "
@@ -1902,13 +1932,10 @@ class App(tk.Tk):
                     )
                 else:
                     reflection_rules=(
-                        "\n\nESPEJOS, CRISTALES Y REFLEJOS: toda superficie reflectante debe mostrar "
-                        "la escena reconstruida y editada del resultado final, nunca el reflejo heredado de las personas "
-                        "originales de la fotografía base. Refleja a las identidades insertadas realmente presentes, con "
-                        "correspondencia de posición, orientación, postura, ropa, proporciones, perspectiva y oclusiones. "
-                        "Actualiza también ventanas, cristales, metal pulido, agua y otras superficies reflectantes. No "
-                        "conserves rostros, siluetas ni figuras fantasma originales en ningún reflejo. El reflejo debe ser "
-                        "ópticamente coherente con la escena editada."
+                        "\n\nSIN ESPEJOS MARCADOS: no actives el procedimiento especial de reconstrucción de reflejos. "
+                        "No modifiques, elimines, sustituyas ni reconstruyas reflejos en ventanas, cristales, metal, agua "
+                        "ni ninguna otra superficie. Conserva exactamente los reflejos y el contenido de todas las "
+                        "superficies reflectantes de la fotografía base. La inspección visual no concede permiso para editarlas."
                     )
                 phase_review_rules=(
                     "\n\nREVISIÓN FINAL OBLIGATORIA ANTES DE PRESENTAR LA IMAGEN: al terminar la generación, "
