@@ -248,6 +248,7 @@ class App(tk.Tk):
         self._component_thumbs = []
         self.person_instruction_vars = []
         self.person_trait_vars = []
+        self.person_trait_containers = []
         self.saved_layout = None
         self._state_file = self._get_state_file()
         self.designs_dir = self._get_designs_dir()
@@ -288,6 +289,7 @@ class App(tk.Tk):
         # las listas de controles evita conservar referencias a widgets destruidos.
         self.person_instruction_vars=[]
         self.person_trait_vars=[]
+        self.person_trait_containers=[]
         self._component_thumbs=[]
         # La pantalla se reconstruye al entrar/salir del editor; evitar conservar
         # una referencia al selector de vestuario de la pantalla anterior.
@@ -373,16 +375,9 @@ class App(tk.Tk):
             instruction_entry.pack(fill="x",pady=(1,2))
             instruction_entry.bind("<FocusOut>",lambda _e:self._persist_state())
             trait_box=ttk.LabelFrame(box,text="Rasgos que aporta la persona nueva",padding=(3,2))
-            trait_box.pack(fill="x",pady=(2,0))
-            trait_vars={}
-            for trait_index,(trait_key,trait_label) in enumerate(PERSON_TRAIT_LABELS):
-                trait_var=tk.BooleanVar(value=bool(self.people[i].get("traits",_default_person_traits()).get(trait_key,True)))
-                trait_vars[trait_key]=trait_var
-                ttk.Checkbutton(trait_box,text=trait_label,variable=trait_var,
-                    command=self._persist_state).grid(row=trait_index//3,column=trait_index%3,sticky="w",padx=2)
-            ttk.Label(trait_box,text="Marcada: nueva · Desmarcada: original",font=("Segoe UI",7)).grid(
-                row=2,column=0,columnspan=3,sticky="w",padx=2)
-            self.person_trait_vars.append(trait_vars)
+            self.person_trait_containers.append(trait_box)
+            self.person_trait_vars.append({})
+            self._refresh_person_traits(i)
         comp=ttk.LabelFrame(content_frame,text="Componentes adicionales (objetos, vehículos, animales, mobiliario…)",padding=5)
         comp.grid(row=1,column=0,sticky="ew",padx=2,pady=2); comp.columnconfigure(0,weight=1)
         self.component_gallery=ttk.Frame(comp); self.component_gallery.grid(row=0,column=0,sticky="ew")
@@ -1184,6 +1179,27 @@ class App(tk.Tk):
                 im=self._load_reference(path); im.thumbnail((88,68),Image.Resampling.LANCZOS)
                 photo=ImageTk.PhotoImage(im); label.configure(image=photo,text=""); label.image=photo
             except Exception: label.configure(image="",text="No disponible"); label.image=None
+    def _refresh_person_traits(self,index):
+        if index>=len(getattr(self,"person_trait_containers",[])):
+            return
+        trait_box=self.person_trait_containers[index]
+        for child in trait_box.winfo_children():
+            child.destroy()
+        if not self.people[index].get("identity"):
+            trait_box.pack_forget()
+            self.person_trait_vars[index]={}
+            return
+        trait_box.pack(fill="x",pady=(2,0))
+        trait_vars={}
+        for trait_index,(trait_key,trait_label) in enumerate(PERSON_TRAIT_LABELS):
+            trait_var=tk.BooleanVar(value=bool(self.people[index].get("traits",_default_person_traits()).get(trait_key,True)))
+            trait_vars[trait_key]=trait_var
+            ttk.Checkbutton(trait_box,text=trait_label,variable=trait_var,
+                command=self._persist_state).grid(row=trait_index//3,column=trait_index%3,sticky="w",padx=2)
+        ttk.Label(trait_box,text="Marcada: nueva · Desmarcada: original",font=("Segoe UI",7)).grid(
+            row=2,column=0,columnspan=3,sticky="w",padx=2)
+        self.person_trait_vars[index]=trait_vars
+
     @staticmethod
     def _valid_cambiador_installation(exe_path):
         if not exe_path: return False
@@ -1269,7 +1285,38 @@ class App(tk.Tk):
         path=filedialog.askopenfilename(**kwargs)
         return (path,) if path else ()
 
+    def _ask_existing_pose_action(self,index):
+        win=tk.Toplevel(self)
+        win.title(f"Foto de pose · Persona {index+1}")
+        win.transient(self)
+        win.resizable(False,False)
+        ttk.Label(win,text="Esta persona ya tiene una foto de pose cargada. ¿Qué quieres hacer?",
+            wraplength=360,justify="left").pack(padx=18,pady=(18,12))
+        result={"value":None}
+        buttons=ttk.Frame(win); buttons.pack(fill="x",padx=14,pady=(0,14))
+        def choose(value):
+            result["value"]=value
+            win.destroy()
+        ttk.Button(buttons,text="Sustituir",command=lambda:choose("replace")).pack(side="left",expand=True,fill="x",padx=3)
+        ttk.Button(buttons,text="Eliminar",command=lambda:choose("delete")).pack(side="left",expand=True,fill="x",padx=3)
+        ttk.Button(buttons,text="Cancelar",command=lambda:choose(None)).pack(side="left",expand=True,fill="x",padx=3)
+        win.protocol("WM_DELETE_WINDOW",lambda:choose(None))
+        self._center_window(win,self)
+        win.grab_set()
+        self.wait_window(win)
+        return result["value"]
+
     def choose_person(self,index,kind):
+        if kind=="pose" and self.people[index].get("pose"):
+            action=self._ask_existing_pose_action(index)
+            if action=="delete":
+                self.people[index]["pose"]=None
+                self._refresh_person_thumbnails(index)
+                self._refresh_pieces()
+                self._persist_state()
+                return
+            if action!="replace":
+                return
         selected=self._choose_image_paths("Seleccionar fotografía")
         path=selected[0] if selected else None
         if not path:return
@@ -1280,7 +1327,10 @@ class App(tk.Tk):
             self.references_dir.mkdir(parents=True,exist_ok=True)
             saved=self.references_dir/f"persona_{index+1}_{kind}_{uuid.uuid4().hex[:8]}.webp"
             crop.result.save(saved,format="WEBP",lossless=True,method=6)
-            self.people[index][kind]=str(saved); self._refresh_person_thumbnails(index); self._refresh_pieces(); self._persist_state()
+            self.people[index][kind]=str(saved)
+            self._refresh_person_thumbnails(index)
+            if kind=="identity": self._refresh_person_traits(index)
+            self._refresh_pieces(); self._persist_state()
         except Exception as exc: messagebox.showerror("No se pudo cargar la fotografía",str(exc),parent=self)
 
     def toggle_mirrors(self):
