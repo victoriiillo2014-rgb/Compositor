@@ -1,4 +1,4 @@
-TRANSFORMADOR CHROMA - como conseguir el .exe sin instalar nada
+COMPOSITOR 0.8d - INDEPENDIENTE - como conseguir el .exe sin instalar nada
 
 1. Crea una cuenta gratis en github.com (si no tienes).
 2. Pulsa "+" arriba a la derecha > New repository. Ponle un nombre (ej. transformador-chroma), dejalo en Private y pulsa Create repository.
@@ -9,3 +9,6 @@ TRANSFORMADOR CHROMA - como conseguir el .exe sin instalar nada
 
 Cada vez que cambies app.py y lo subas, se vuelve a crear el exe solo.
 Si no ves la carpeta .github al arrastrar, activa "Mostrar elementos ocultos" en el Explorador de Windows (Vista > Mostrar).
+
+
+Antes de generar, puedes recortar el fondo y configurar «Rasgos a respetar» con una sola palabra por rasgo. La fotografía final se adjunta desde archivo o se pega desde el portapapeles. El resumen de recuperación no muestra el prompt; el prompt completo sigue dentro del archivo .compositor.

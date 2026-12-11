@@ -47,7 +47,7 @@ class Compositor08SaveAndLayoutTests(unittest.TestCase):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "compositor" / "app.py").read_text(encoding="utf-8")
         self.assertIn('text="Precargar montaje"', source)
-        self.assertIn('text="Guardar montaje"', source)
+        self.assertIn('text="Guardar como"', source)
         self.assertIn('text="Borrar proyecto"', source)
         self.assertIn('text="Elegir estilo"', source)
         self.assertIn('row.pack(anchor="center"', source)
@@ -60,6 +60,14 @@ class Compositor08SaveAndLayoutTests(unittest.TestCase):
         self.assertIn('z.writestr("resumen.txt"', source)
         self.assertIn('archive.writestr("comentarios_adicionales.txt"', source)
 
+
+
+    def test_composition_capture_includes_grid_and_reference_thumbnails(self):
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[1] / "compositor" / "app.py").read_text(encoding="utf-8")
+        self.assertIn("Capturar el modo Componer completo", source)
+        self.assertIn("x,y=self.winfo_rootx(),self.winfo_rooty()", source)
+        self.assertIn("w,h=self.winfo_width(),self.winfo_height()", source)
 
 if __name__ == "__main__":
     unittest.main()

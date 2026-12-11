@@ -35,6 +35,7 @@ class Compositor08cTests(unittest.TestCase):
     def test_final_photo_paste_is_embedded(self):
         self.assertIn("ImageGrab.grabclipboard()", APP)
         self.assertIn("Pegar desde portapapeles", APP)
+        self.assertIn('photo_label=ttk.Label(frame,text="No has seleccionado la fotografía final.")', APP)
         self.assertIn('z.writestr("final_photo.webp",buf.getvalue())', APP)
         self.assertIn("isinstance(final_photo,Image.Image)", APP)
 
@@ -58,10 +59,68 @@ class Compositor08cTests(unittest.TestCase):
         ):
             self.assertIn(heading, RULES)
 
-    def test_version_is_08c(self):
-        self.assertIn('"version": "0.8c - Vic"', VERSION)
-        self.assertIn("0.8c - Vic", VERSION_INFO)
+    def test_visual_integrity_rules_check_real_failure_modes(self):
+        required_phrases = (
+            "qué brazo, mano, pierna o dedo pertenece a cada persona",
+            "Mantén límites visuales claros",
+            "origen, recorrido, unión y terminación",
+            "perspectiva y continuidad espacial",
+            "anatomía reconocible y completa",
+            "realiza una revisión global por zonas",
+            "línea de nacimiento",
+            "longitud, forma, acabado y estilo deben ser consistentes",
+            "sin uñas deformes, artificiales o excesivamente perfectas",
+        )
+        for phrase in required_phrases:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, RULES)
 
+    def test_global_review_preserves_legitimate_photographic_characteristics(self):
+        review = RULES.split("## 26. Revisión física y visual de toda la fotografía", 1)[1]
+        review = review.split("## 27.", 1)[0]
+        self.assertIn("Corrige solo anomalías claras", review)
+        self.assertIn("características fotográficas legítimas", review)
+        self.assertIn("reflejos", review)
+        self.assertIn("geometría", review)
+
+    def test_version_is_08d(self):
+        self.assertIn('"version": "0.8d - Independiente"', VERSION)
+        self.assertIn("0.8d - Independiente", VERSION_INFO)
+
+
+
+    def test_background_can_be_cropped_and_has_one_word_preservation_traits(self):
+        self.assertIn('allow_full_image=True', APP)
+        self.assertIn('self.resources_dir/f"fondo_', APP)
+        self.assertIn('format="WEBP",lossless=True,method=6', APP)
+        self.assertIn('BACKGROUND_TRAIT_LABELS', APP)
+        self.assertIn('len(value.split())!=1', APP)
+        self.assertIn('RASGOS DEL FONDO QUE DEBES RESPETAR', APP)
+        self.assertIn('"background_traits":self.background_traits', APP)
+
+    def test_save_as_does_not_inherit_unchanged_project_instructions(self):
+        self.assertIn('baseline_instructions=self._loaded_project_instructions.strip()', APP)
+        self.assertIn('payload["instructions"]=current_instructions if current_instructions!=baseline_instructions else ""', APP)
+        self.assertIn('self._loaded_project_instructions=self._saved_instructions', APP)
+        self.assertIn('Path(destination).resolve()==Path(self._loaded_project_path).resolve()', APP)
+        self.assertIn('El archivo original no se puede sobrescribir', APP)
+
+    def test_saved_project_keeps_person_trait_choices(self):
+        self.assertIn('"traits":{key:bool(p.get("traits",{}).get(key,True)) for key,_label in PERSON_TRAIT_LABELS}', APP)
+
+    def test_design_summary_does_not_display_prompt_instructions(self):
+        self.assertNotIn('"INSTRUCCIONES ADICIONALES\\n" + instructions', APP)
+        self.assertNotIn('"style":self._saved_style,"instructions":self._saved_instructions,', APP)
+        self.assertIn('"instructions":self._saved_instructions,"additional_comments":self._saved_additional_comments', APP)
+        self.assertIn('payload["instructions"]=current_instructions if current_instructions!=baseline_instructions else ""', APP)
+
+
+    def test_design_preview_only_shows_images_that_exist(self):
+        self.assertIn('if key not in images: continue', APP)
+        self.assertNotIn('Fotografía no adjuntada', APP)
+
+    def test_changing_background_clears_previous_background_traits(self):
+        self.assertIn('self.background_traits={key:"" for key,_label in BACKGROUND_TRAIT_LABELS}', APP)
 
 if __name__ == "__main__":
     unittest.main()

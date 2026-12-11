@@ -13,16 +13,24 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageGrab, ImageOps, ImageTk
 
-APP_VERSION = "0.8c - Vic"
+APP_VERSION = "0.8d - Independiente"
 IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff"), ("Todos los archivos", "*.*"))
 PERSON_TRAIT_LABELS = (("makeup", "Maquillaje"), ("clothing", "Ropa"), ("footwear", "Calzado"), ("nails", "Uñas"), ("accessories", "Accesorios"))
+BACKGROUND_TRAIT_LABELS = (
+    ("architecture", "Arquitectura"), ("walls", "Paredes"), ("floor", "Suelo"),
+    ("ceiling", "Techo"), ("doors_windows", "Puertas y ventanas"),
+    ("furniture", "Mobiliario"), ("decoration", "Decoración"), ("objects", "Objetos"),
+    ("lighting", "Iluminación"), ("colors", "Colores"), ("materials", "Materiales"),
+    ("layout", "Distribución"), ("perspective", "Perspectiva"),
+    ("shadows_reflections", "Sombras y reflejos"), ("framing", "Encuadre"),
+)
 
 def _default_person_traits():
     return {key: True for key, _label in PERSON_TRAIT_LABELS}
 
 class HairCropDialog:
     """Recorte con zoom y selección rectangular, siguiendo el comportamiento de Cambiador."""
-    def __init__(self,parent,image,slot_label="referencia"):
+    def __init__(self,parent,image,slot_label="referencia",allow_full_image=False):
         self.image=image.copy(); self.result=None; self.scale=min(850/image.width,570/image.height,1.0)
         self.start=None; self.rect=None; self.photo=None
         self.win=tk.Toplevel(parent); self.win.title(f"Seleccionar zona de {slot_label}")
@@ -35,6 +43,8 @@ class HairCropDialog:
         ttk.Button(tools,text="−",width=4,command=lambda:self.zoom(0.8)).pack(side="left")
         ttk.Button(tools,text="+",width=4,command=lambda:self.zoom(1.25)).pack(side="left",padx=4)
         ttk.Button(tools,text="Ajustar",command=self.fit).pack(side="left",padx=4)
+        if allow_full_image:
+            ttk.Button(tools,text="Usar imagen completa",command=self.accept_full).pack(side="left",padx=8)
         ttk.Button(tools,text="ACEPTAR SELECCIÓN",command=self.accept).pack(side="right",padx=6)
         buttons=ttk.Frame(self.win); buttons.pack(side="bottom",fill="x",pady=(4,12))
         ttk.Button(buttons,text="Cancelar",command=self.win.destroy).pack(side="left",padx=5)
@@ -64,6 +74,10 @@ class HairCropDialog:
         if self.start and self.rect:
             x,y=self.canvas.canvasx(event.x),self.canvas.canvasy(event.y); self.canvas.coords(self.rect,self.start[0],self.start[1],x,y)
     def finish(self,_event): pass
+    def accept_full(self):
+        self.result=self.image.copy()
+        self.win.destroy()
+
     def accept(self):
         if not self.rect:
             messagebox.showinfo("Selecciona el recorte","Arrastra sobre la imagen para marcar la zona que quieres recortar.",parent=self.win); return
@@ -99,6 +113,9 @@ class App(tk.Tk):
             self.geometry("1200x800")
         self.people = [{"identity": None, "pose": None, "instruction": "", "traits": _default_person_traits()} for _ in range(4)]
         self.background = None
+        self.background_traits = {key:"" for key,_label in BACKGROUND_TRAIT_LABELS}
+        self._loaded_project_instructions = ""
+        self._loaded_project_path = None
         self.components = []
         self.component_ids = []
         self.component_instructions = {}
@@ -170,7 +187,7 @@ class App(tk.Tk):
         if self._valid_cambiador_installation(self.cambiador_exe): self.cambiador_button.configure(text="Cambiador OK")
         ttk.Button(bar,text="Ajustes de carpetas",command=self.configure_folders).pack(side="left",padx=3)
         ttk.Button(bar,text="Precargar montaje",command=self.load_project_file).pack(side="left",padx=(10,3))
-        ttk.Button(bar,text="Guardar montaje",command=self.save_project_file).pack(side="left",padx=3)
+        ttk.Button(bar,text="Guardar como",command=self.save_project_file).pack(side="left",padx=3)
         ttk.Button(bar,text="Borrar proyecto",command=self.clear_project).pack(side="left",padx=3)
         self.style=tk.StringVar(value=self._saved_style)
         self.style_button=ttk.Button(bar,text="Elegir estilo",command=self.choose_style)
@@ -179,7 +196,8 @@ class App(tk.Tk):
         refs=ttk.LabelFrame(content_frame,text="Referencias de la escena",padding=7); refs.grid(row=0,column=0,sticky="ew",padx=2,pady=3)
         for c in range(5): refs.columnconfigure(c,weight=1)
         bgbox=ttk.LabelFrame(refs,text="Fondo / ambientación",padding=5); bgbox.grid(row=0,column=0,sticky="nsew",padx=4)
-        ttk.Button(bgbox,text="Seleccionar fotografía",command=self.choose_background).pack(fill="x",pady=(0,5))
+        ttk.Button(bgbox,text="Seleccionar fotografía",command=self.choose_background).pack(fill="x",pady=(0,4))
+        ttk.Button(bgbox,text="Rasgos a respetar",command=self.edit_background_traits).pack(fill="x",pady=(0,4))
         self.background_thumb=ttk.Label(bgbox,text="Sin fondo seleccionado",anchor="center")
         self.background_thumb.pack(fill="both",expand=True,pady=3)
         ttk.Label(bgbox,text="Resolución de referencia").pack(anchor="w")
@@ -370,6 +388,13 @@ class App(tk.Tk):
                 self.people=[{"identity":p.get("identity"),"pose":p.get("pose"),"instruction":p.get("instruction",""),
                     "traits":{key:bool(p.get("traits",{}).get(key,True)) for key,_label in PERSON_TRAIT_LABELS}} for p in people]
             self.background=data.get("background")
+            raw_background_traits=data.get("background_traits",{})
+            if isinstance(raw_background_traits,dict):
+                self.background_traits={key:str(raw_background_traits.get(key,"")) for key,_label in BACKGROUND_TRAIT_LABELS}
+            raw_loaded_instructions=data.get("loaded_project_instructions","")
+            self._loaded_project_instructions=raw_loaded_instructions if isinstance(raw_loaded_instructions,str) else ""
+            raw_loaded_path=data.get("loaded_project_path")
+            self._loaded_project_path=raw_loaded_path if isinstance(raw_loaded_path,str) and raw_loaded_path else None
             self.grid_resolution=data.get("grid_resolution","1920 × 1080")
             self.grid_divisor=int(data.get("grid_divisor",3))
             if self.grid_resolution not in ("640 × 360","1280 × 720","1920 × 1080"): self.grid_resolution="1920 × 1080"
@@ -422,7 +447,9 @@ class App(tk.Tk):
                 self.people[i]["traits"]={key:bool(var.get()) for key,var in trait_vars.items()}
             frame_var=getattr(self,"respect_original_frame_var",None)
             if frame_var is not None: self._respect_original_frame=bool(frame_var.get())
-            data={"people":self.people,"background":self.background,"components":self.components,
+            data={"people":self.people,"background":self.background,"background_traits":self.background_traits,
+                  "loaded_project_instructions":self._loaded_project_instructions,
+                  "loaded_project_path":self._loaded_project_path,"components":self.components,
                   "component_ids":self.component_ids,"component_instructions":self.component_instructions,
                   "component_names":self.component_names,"saved_layout":self.saved_layout,"grid_resolution":self.grid_resolution,"grid_divisor":self.grid_divisor,
                   "instructions":self._saved_instructions,"additional_comments":self._saved_additional_comments,
@@ -442,7 +469,8 @@ class App(tk.Tk):
     def _project_payload(self):
         self._persist_state()
         payload={"format":"compositor-project","format_version":1,
-            "people":self.people,"background":self.background,"components":self.components,
+            "people":self.people,"background":self.background,"background_traits":self.background_traits,
+            "components":self.components,
             "component_ids":self.component_ids,"component_instructions":self.component_instructions,
             "component_names":self.component_names,"saved_layout":self.saved_layout,
             "grid_resolution":self.grid_resolution,"grid_divisor":self.grid_divisor,
@@ -549,7 +577,7 @@ class App(tk.Tk):
         ttk.Label(frame,text="Texto adicional para el nombre (opcional):").pack(anchor="w")
         name=tk.StringVar(); ttk.Entry(frame,textvariable=name).pack(fill="x",pady=(3,10))
         selected={"path":None,"image":None}
-        photo_label=ttk.Label(win,text="No has seleccionado la fotografía final.")
+        photo_label=ttk.Label(frame,text="No has seleccionado la fotografía final.")
         photo_label.pack(anchor="w",pady=(0,6))
         def choose():
             path=filedialog.askopenfilename(parent=win,title="Seleccionar fotografía final",
@@ -635,13 +663,15 @@ class App(tk.Tk):
                 mapped=lambda value:asset_map.get(value) if value else None
                 payload["background"]=mapped(payload.get("background"))
                 payload["people"]=[{"identity":mapped(p.get("identity")),"pose":mapped(p.get("pose")),
-                    "instruction":p.get("instruction","")} for p in payload.get("people",[])]
+                    "instruction":p.get("instruction",""),
+                    "traits":{key:bool(p.get("traits",{}).get(key,True)) for key,_label in PERSON_TRAIT_LABELS}}
+                    for p in payload.get("people",[])]
                 payload["components"]=[mapped(p) for p in payload.get("components",[])]
                 payload["component_instructions"]={mapped(k):v for k,v in payload.get("component_instructions",{}).items() if mapped(k)}
                 payload["composition_capture"]=mapped(payload.get("composition_capture"))
                 z.writestr("project.json",json.dumps(payload,ensure_ascii=False,indent=2))
                 metadata={"format":"compositor-generated-design","version":1,"created_at":stamp,
-                    "style":self._saved_style,"instructions":self._saved_instructions,
+                    "style":self._saved_style,
                     "additional_comments":additional_comments,
                     "components":[self.component_names.get(pid,pid) for pid in self.component_ids],
                     "phase_count":len(getattr(self,"_last_generation_phases",[]))}
@@ -699,7 +729,6 @@ class App(tk.Tk):
                 f"ancho={item.get('w',1)}, alto={item.get('h',1)}, giro={item.get('rotation',0)}°"
             )
         comments=metadata.get("additional_comments",payload.get("additional_comments","")) or "No se añadieron comentarios adicionales."
-        instructions=metadata.get("instructions",payload.get("instructions","")) or "Ninguna."
         sections=[
             "RESUMEN DEL DISEÑO\n"
             f"Fecha: {metadata.get('created_at','No indicada')}\n"
@@ -710,7 +739,6 @@ class App(tk.Tk):
             "PERSONAS\n" + ("\n".join(people_lines) if people_lines else "No se añadieron personas."),
             "COMPONENTES\n" + ("\n".join(component_lines) if component_lines else "No se añadieron componentes."),
             "DISTRIBUCIÓN DE LA ESCENA\n" + "\n".join(placement_lines),
-            "INSTRUCCIONES ADICIONALES\n" + instructions,
             "COMENTARIOS ADICIONALES PARA LA FOTO FINAL\n" + comments,
         ]
         return "\n\n".join(sections)
@@ -726,15 +754,14 @@ class App(tk.Tk):
         images_row=ttk.Frame(outer); images_row.pack(fill="x",pady=(0,12))
         thumbs=[]
         final_photo_key="final_photo.webp" if "final_photo.webp" in images else "final_photo.png"
-        for key,label in (("background.png","Fondo original"),("composition.png","Composición enviada"),(final_photo_key,"Resultado final")):
+        preview_items=(("background.png","Fondo original"),("composition.png","Composición enviada"),(final_photo_key,"Resultado final"))
+        for key,label in preview_items:
+            if key not in images: continue
             tile=ttk.LabelFrame(images_row,text=label,padding=5); tile.pack(side="left",fill="both",expand=True,padx=4)
-            if key in images:
-                with Image.open(__import__("io").BytesIO(images[key])) as im:
-                    preview=im.convert("RGB"); preview.thumbnail((330,205),Image.Resampling.LANCZOS)
-                    photo=ImageTk.PhotoImage(preview.copy())
-                thumbs.append(photo); ttk.Label(tile,image=photo).pack(fill="both",expand=True)
-            else:
-                ttk.Label(tile,text="Fotografía no adjuntada",anchor="center").pack(fill="both",expand=True,pady=70)
+            with Image.open(__import__("io").BytesIO(images[key])) as im:
+                preview=im.convert("RGB"); preview.thumbnail((330,205),Image.Resampling.LANCZOS)
+                photo=ImageTk.PhotoImage(preview.copy())
+            thumbs.append(photo); ttk.Label(tile,image=photo).pack(fill="both",expand=True)
         # Mantener referencias Python vivas: si no, Tkinter libera las PhotoImage
         # al salir de esta función y las tres vistas previas desaparecen.
         win._preview_images=thumbs
@@ -772,6 +799,8 @@ class App(tk.Tk):
             people=payload.get("people",[])
             if not isinstance(people,list) or len(people)!=4: raise ValueError("El proyecto debe contener cuatro fichas de persona.")
             self.background=restore(payload.get("background"))
+            raw_background_traits=payload.get("background_traits",{})
+            self.background_traits={key:str(raw_background_traits.get(key,"")) for key,_label in BACKGROUND_TRAIT_LABELS}
             self.people=[{"identity":restore(p.get("identity")),"pose":restore(p.get("pose")),"instruction":p.get("instruction",""),
                 "traits":{key:bool(p.get("traits",{}).get(key,True)) for key,_label in PERSON_TRAIT_LABELS}} for p in people]
             self.components=[restore(p) for p in payload.get("components",[])]
@@ -783,6 +812,10 @@ class App(tk.Tk):
             self.grid_resolution=payload.get("grid_resolution","1920 × 1080")
             self.grid_divisor=int(payload.get("grid_divisor",3))
             self._saved_instructions=payload.get("instructions","")
+            self._loaded_project_instructions=self._saved_instructions
+            self._loaded_project_path=str(Path(source).resolve())
+            raw_background_traits=payload.get("background_traits",{})
+            self.background_traits={key:str(raw_background_traits.get(key,"")) for key,_label in BACKGROUND_TRAIT_LABELS}
             self._saved_additional_comments=payload.get("additional_comments","")
             self._saved_style=payload.get("style","Fotorealista")
             self._respect_original_frame=payload.get("respect_original_frame",True)
@@ -791,12 +824,24 @@ class App(tk.Tk):
 
     def save_project_file(self):
         payload,paths=self._project_payload()
+        current_instructions=self._saved_instructions.strip()
+        baseline_instructions=self._loaded_project_instructions.strip()
+        # Guardar como crea una configuración independiente: el texto heredado
+        # sin cambios no se copia automáticamente al nuevo proyecto.
+        payload["instructions"]=current_instructions if current_instructions!=baseline_instructions else ""
         if not paths:
-            messagebox.showwarning("Guardar fotomontaje","Añade al menos una fotografía antes de guardar.",parent=self); return
-        destination=filedialog.asksaveasfilename(parent=self,title="Guardar fotomontaje",
+            messagebox.showwarning("Guardar como","Añade al menos una fotografía antes de guardar.",parent=self); return
+        destination=filedialog.asksaveasfilename(parent=self,title="Guardar como",
             initialdir=self.folder_settings.get("save",str(self.designs_dir)),
             defaultextension=".compositor",filetypes=[("Proyecto Compositor","*.compositor")])
         if not destination:return
+        if self._loaded_project_path:
+            try:
+                if Path(destination).resolve()==Path(self._loaded_project_path).resolve():
+                    messagebox.showwarning("Guardar como","El archivo original no se puede sobrescribir desde «Guardar como». Elige otro nombre para mantenerlo intacto.",parent=self)
+                    return
+            except OSError:
+                pass
         additional_comments=self._ask_additional_comments()
         if additional_comments is None: return
         self._saved_additional_comments=additional_comments
@@ -813,7 +858,9 @@ class App(tk.Tk):
                 mapped=lambda value: asset_map.get(value) if value else None
                 payload["background"]=mapped(payload.get("background"))
                 payload["people"]=[{"identity":mapped(p.get("identity")),"pose":mapped(p.get("pose")),
-                    "instruction":p.get("instruction","")} for p in payload.get("people",[])]
+                    "instruction":p.get("instruction",""),
+                    "traits":{key:bool(p.get("traits",{}).get(key,True)) for key,_label in PERSON_TRAIT_LABELS}}
+                    for p in payload.get("people",[])]
                 payload["components"]=[mapped(p) for p in payload.get("components",[])]
                 payload["component_instructions"]={mapped(k):v for k,v in payload.get("component_instructions",{}).items() if mapped(k)}
                 payload["composition_capture"]=mapped(payload.get("composition_capture"))
@@ -877,6 +924,9 @@ class App(tk.Tk):
             return
         self.people=[{"identity":None,"pose":None,"instruction":"","traits":_default_person_traits()} for _ in range(4)]
         self.background=None
+        self.background_traits={key:"" for key,_label in BACKGROUND_TRAIT_LABELS}
+        self._loaded_project_instructions=""
+        self._loaded_project_path=None
         self.components=[]
         self.component_ids=[]
         self.component_instructions={}
@@ -1048,11 +1098,51 @@ class App(tk.Tk):
     def choose_background(self):
         selected=self._choose_image_paths("Seleccionar fondo de referencia")
         path=selected[0] if selected else None
-        if path:
-            self.background=path
+        if not path:return
+        try:
+            image=self._load_reference(path).convert("RGB")
+            crop=HairCropDialog(self,image,"fondo / ambientación",allow_full_image=True)
+            if crop.result is None:return
+            self.resources_dir.mkdir(parents=True,exist_ok=True)
+            saved=self.resources_dir/f"fondo_{uuid.uuid4().hex[:10]}.webp"
+            crop.result.save(saved,format="WEBP",lossless=True,method=6)
+            self.background=str(saved)
+            self.background_traits={key:"" for key,_label in BACKGROUND_TRAIT_LABELS}
             self._refresh_background_thumbnail()
-            self.status.configure(text=f"Fondo: {Path(path).name}")
+            self.status.configure(text=f"Fondo preparado: {Path(path).name}")
             self._persist_state()
+        except Exception as exc:
+            messagebox.showerror("No se pudo preparar el fondo",str(exc),parent=self)
+
+    def edit_background_traits(self):
+        win=tk.Toplevel(self); win.title("Rasgos a respetar del fondo")
+        win.geometry("520x590"); win.minsize(460,480); win.transient(self)
+        outer=ttk.Frame(win,padding=14); outer.pack(fill="both",expand=True)
+        ttk.Label(outer,text="Describe cada rasgo con una sola palabra. "
+            "La IA utilizará estas indicaciones para conservar las características del fondo original.",
+            wraplength=480,justify="left").pack(anchor="w",pady=(0,10))
+        fields={}
+        for key,label in BACKGROUND_TRAIT_LABELS:
+            row=ttk.Frame(outer); row.pack(fill="x",pady=2)
+            ttk.Label(row,text=label,width=23).pack(side="left")
+            value=tk.StringVar(value=self.background_traits.get(key,""))
+            ttk.Entry(row,textvariable=value).pack(side="left",fill="x",expand=True)
+            fields[key]=value
+        buttons=ttk.Frame(outer); buttons.pack(fill="x",pady=(12,0))
+        def accept():
+            values={}
+            for key,label in BACKGROUND_TRAIT_LABELS:
+                value=fields[key].get().strip()
+                if value and len(value.split())!=1:
+                    messagebox.showwarning("Una sola palabra",f"El rasgo «{label}» debe describirse con una sola palabra.",parent=win)
+                    return
+                values[key]=value
+            self.background_traits=values
+            self._persist_state()
+            win.destroy()
+        ttk.Button(buttons,text="Cancelar",command=win.destroy).pack(side="right",padx=(6,0))
+        ttk.Button(buttons,text="Aceptar",command=accept).pack(side="right")
+        self._center_window(win,self); win.grab_set()
 
     def _refresh_background_thumbnail(self):
         label=getattr(self,"background_thumb",None)
@@ -1284,6 +1374,16 @@ class App(tk.Tk):
                 "el contenido exterior."
                 if self._respect_original_frame else ""
             )
+            background_trait_lines=[
+                f"- {label}: {value}" for key,label in BACKGROUND_TRAIT_LABELS
+                if (value:=self.background_traits.get(key,"").strip())
+            ]
+            background_traits_instruction=(
+                "\n\nRASGOS DEL FONDO QUE DEBES RESPETAR (indicaciones de una sola palabra):\n"
+                + "\n".join(background_trait_lines)
+                + "\nConserva estos rasgos en la fotografía de fondo. No los sustituyas ni los reinterpretes."
+                if background_trait_lines else ""
+            )
             quality_rules=(
                 f"\n\nRESOLUCIÓN Y ENCUADRE: conserva exactamente la orientación, proporción y encuadre "
                 f"de la fotografía BASE de fondo ({base_width} × {base_height} píxeles). "
@@ -1300,7 +1400,7 @@ class App(tk.Tk):
                 "de rostros, ojos, cabello, piel, ropa, uñas, materiales y escenario. Los detalles deben seguir "
                 "siendo definidos al ampliar la imagen; evita desenfoque, suavizado excesivo, pixelación, artefactos "
                 "de compresión, sobreenfoque artificial y aspecto CGI."
-                + frame_modifier
+                + frame_modifier + background_traits_instruction
             )
             phases=[]
             for phase_index,group in enumerate(phase_groups,1):
@@ -2124,8 +2224,10 @@ class CompositionWindow(tk.Frame):
         try:
             from PIL import ImageGrab
             self.update_idletasks()
-            x,y=self.canvas.winfo_rootx(),self.canvas.winfo_rooty()
-            w,h=self.canvas.winfo_width(),self.canvas.winfo_height()
+            # Capturar el modo Componer completo: lienzo con cuadrícula,
+            # panel de miniaturas/recortes y controles visibles.
+            x,y=self.winfo_rootx(),self.winfo_rooty()
+            w,h=self.winfo_width(),self.winfo_height()
             if w>1 and h>1:
                 captured=ImageGrab.grab(bbox=(x,y,x+w,y+h)).convert("RGB")
                 capture_path=self.app.resources_dir/"ultima_composicion_editor.webp"

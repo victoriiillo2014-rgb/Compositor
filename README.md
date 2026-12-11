@@ -40,3 +40,6 @@ Los botones actuales abren las páginas oficiales en el navegador predeterminado
 ## Seguridad
 
 No publiques claves API en GitHub. La aplicación las guarda localmente en el ordenador; no las escribas en el código ni en archivos que vayas a subir al repositorio.
+
+
+El fondo puede recortarse antes de incorporarlo. En «Rasgos a respetar» puedes describir con una sola palabra los rasgos del escenario que la IA debe conservar. «Guardar como» crea un archivo .compositor independiente; las instrucciones adicionales heredadas sin cambios no se copian automáticamente.
