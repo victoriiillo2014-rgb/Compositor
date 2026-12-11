@@ -1890,7 +1890,7 @@ class App(tk.Tk):
                     "2. EXAMINAR REFLEJOS ORIGINALES: si hay espejos marcados, memoriza los reflejos originales y su correspondencia con las personas reales. Si no hay espejos marcados, omite este paso.\n"
                     "3. ANALIZAR LA FOTOGRAFÍA COMPLETA: estudia personas, objetos, distribución espacial, perspectiva, iluminación, sombras, apoyos y oclusiones. De las personas originales registra únicamente la ubicación y el espacio que ocupan; no transfieras a las sustitutas sus caras, piel, tono de piel, morfología ni apariencia personal.\n"
                     "4. VERIFICAR REFLEJOS: si hay espejos marcados, coteja cada reflejo original con su persona real antes de editar. Si no los hay, omite este paso.\n"
-                    "5. PREPARAR IDENTIDADES: la fotografía de identidad aporta la apariencia personal completa de cada sustituta, incluidos rostro, rasgos, tono y características de piel, cabello y demás rasgos personales. No heredes la piel ni la apariencia física de la persona original.\n"
+                    "5. PREPARAR IDENTIDADES: cuando exista foto de identidad, aporta la apariencia personal completa de la sustituta, incluidos rostro, rasgos, tono y características de piel, cabello y demás rasgos personales. No heredes la piel ni la apariencia física de la persona original. Si no existe foto de identidad, no inventes identidad ni apariencia nueva; conserva la apariencia original.\n"
                     "6. ANALIZAR TODAS LAS REFERENCIAS: identifica por separado qué aporta cada imagen y a qué persona, componente, categoría o detalle corresponde. No mezcles las funciones de las referencias.\n"
                     "7. RESOLVER POSES Y ANATOMÍA: la foto de POSE determina la postura cuando exista; la figura original determina ubicación, escala y espacio ocupado. Sin foto de POSE, usa la postura original. Analiza las zonas de manos y pies recuadradas y, si está activada, resuelve cada interacción física marcada: propiedad de extremidades, dedos, uñas, contactos, cruces y relaciones delante/detrás.\n"
                     "8. ACTUALIZAR REFLEJOS: solo si hay espejos marcados, actualiza primero los reflejos dentro de esas zonas, respetando identidad, pose, lateralidad, perspectiva, oclusiones y correspondencia con las personas nuevas. No modifiques superficies no marcadas.\n"
@@ -1902,7 +1902,7 @@ class App(tk.Tk):
                 if phase_index==1:
                     sequence_rules=(
                         "\n\nSECUENCIA OBLIGATORIA — UNA ÚNICA COMPOSICIÓN FINAL, NO UN COLLAGE.\n"
-                        "PASO 1 — REVISAR CASILLAS ANTES DEL FONDO: revisa por separado las cinco casillas de las cuatro personas. "
+                        PASO 1 — REVISAR CASILLAS ANTES DEL FONDO: revisa por separado solo las casillas visibles de cada persona que tenga foto de IDENTIDAD. Si no hay foto de identidad, no supongas casillas ni rasgos nuevos. 
                         "Determina primero, para cada persona activa, qué aporta su propia fotografía de IDENTIDAD y qué rasgos deben conservarse de su figura original. No compartas decisiones ni elementos entre fichas.\n"
                         "PASO 2 — ANALIZAR Y MEMORIZAR EL FONDO COMPLETO: identifica las figuras originales y establece la "
                         "correspondencia Persona 1 → original 1, Persona 2 → original 2, Persona 3 → original 3 y Persona 4 → original 4, "
