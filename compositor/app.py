@@ -1805,18 +1805,18 @@ class App(tk.Tk):
                 ]
                 zone_protocol_rules=""
                 if self.hand_foot_zones or self.interactions_enabled:
-                    zone_protocol_rules="\\n\\nPROTOCOLO ESPECIAL DE ZONAS ANATÓMICAS E INTERACCIONES — PRIORIDAD Y ALCANCE:\\n"
+                    zone_protocol_rules="\n\nPROTOCOLO ESPECIAL DE ZONAS ANATÓMICAS E INTERACCIONES — PRIORIDAD Y ALCANCE:\n"
                     if self.hand_foot_zones:
                         zone_protocol_rules += (
-                            "ZONAS DE MANOS Y PIES DESCALZOS MARCADAS POR EL USUARIO:\\n"
-                            + "\\n".join(hand_foot_zone_lines) + "\\n"
-                            + "Cada recuadro delimita una zona de atención que contiene una mano o un pie descalzo; no es una máscara de edición ni una instrucción para modificar todo su interior. Analiza la extremidad completa visible dentro de cada recuadro y relaciónala con la persona correcta usando la fotografía base, la identidad y las referencias individuales. Revisa dedos visibles, pulgar, articulaciones, nudillos, orientación, perspectiva, proporciones y continuidad con muñeca o tobillo y resto del cuerpo. En cada dedo visible, comprueba que la uña correspondiente está unida a ese dedo y que cutícula, lámina ungueal, borde libre y piel forman una transición natural. Conserva el color, diseño, forma, longitud y acabado de uñas según las casillas y referencias de esa persona; nunca intercambies uñas o colores entre personas, dedos, manos o pies. No inventes dedos ni uñas ocultos; respeta guantes, calzado, oclusiones y límites del encuadre.\\n"
+                            "ZONAS DE MANOS Y PIES DESCALZOS MARCADAS POR EL USUARIO:\n"
+                            + "\n".join(hand_foot_zone_lines) + "\n"
+                            + "Cada recuadro delimita una zona de atención que contiene una mano o un pie descalzo; no es una máscara de edición ni una instrucción para modificar todo su interior. Analiza la extremidad completa visible dentro de cada recuadro y relaciónala con la persona correcta usando la fotografía base, la identidad y las referencias individuales. Revisa dedos visibles, pulgar, articulaciones, nudillos, orientación, perspectiva, proporciones y continuidad con muñeca o tobillo y resto del cuerpo. En cada dedo visible, comprueba que la uña correspondiente está unida a ese dedo y que cutícula, lámina ungueal, borde libre y piel forman una transición natural. Conserva el color, diseño, forma, longitud y acabado de uñas según las casillas y referencias de esa persona; nunca intercambies uñas o colores entre personas, dedos, manos o pies. No inventes dedos ni uñas ocultos; respeta guantes, calzado, oclusiones y límites del encuadre.\n"
                         )
                     if self.interactions_enabled:
                         zone_protocol_rules += (
-                            "ZONAS DE INTERACCIÓN FÍSICA MARCADAS POR EL USUARIO:\\n"
-                            + "\\n".join(interaction_zone_lines) + "\\n"
-                            + "La casilla está activada. Cada recuadro señala una interacción completa entre personas, no una extremidad aislada. Identifica todas las personas implicadas y asigna cada brazo, mano, pierna, pie y dedo a su propietario anatómico. Analiza abrazos, manos que se sujetan o apoyan, brazos entrelazados, piernas cruzadas, contactos y superposiciones; determina qué parte pasa delante y cuál detrás, los puntos de contacto, la continuidad desde el hombro o la cadera y las oclusiones. Mantén la pose y la acción previstas; no intercambies, dupliques, fusiones ni desconectes extremidades. No cambies elementos fuera de los recuadros salvo los ajustes mínimos imprescindibles para mantener continuidad anatómica.\\n"
+                            "ZONAS DE INTERACCIÓN FÍSICA MARCADAS POR EL USUARIO:\n"
+                            + "\n".join(interaction_zone_lines) + "\n"
+                            + "La casilla está activada. Cada recuadro señala una interacción completa entre personas, no una extremidad aislada. Identifica todas las personas implicadas y asigna cada brazo, mano, pierna, pie y dedo a su propietario anatómico. Analiza abrazos, manos que se sujetan o apoyan, brazos entrelazados, piernas cruzadas, contactos y superposiciones; determina qué parte pasa delante y cuál detrás, los puntos de contacto, la continuidad desde el hombro o la cadera y las oclusiones. Mantén la pose y la acción previstas; no intercambies, dupliques, fusiones ni desconectes extremidades. No cambies elementos fuera de los recuadros salvo los ajustes mínimos imprescindibles para mantener continuidad anatómica.\n"
                         )
                     zone_protocol_rules += (
                         "ORDEN DE TRABAJO: primero analiza las zonas anatómicas de manos y pies marcadas y establece la correspondencia de dedos y uñas; después analiza las interacciones marcadas y resuelve la propiedad de cada extremidad, los contactos y las relaciones delante/detrás. Solo después ejecuta el procedimiento de espejos, si está activado. Si hay espejos marcados, conserva íntegra la secuencia especializada ya establecida: memoriza y coteja los reflejos originales, actualiza después los reflejos de las personas nuevas dentro de los espejos señalados y, a continuación, incorpora las personas reales; vuelve a cotejarlo todo al final. Si no hay espejos marcados, no inventes ni actualices reflejos. En continuaciones, aplica estas mismas reglas sobre la imagen acumulada, conservando los aciertos anteriores y sin rehacer zonas correctas."
@@ -1894,7 +1894,7 @@ class App(tk.Tk):
                             "estilo elegido, integración física y fotográfica, conservación del fondo y comprobaciones finales."
                         )
                     if zone_protocol_rules:
-                        sequence_rules=zone_protocol_rules+"\\n\\n"+sequence_rules
+                        sequence_rules=zone_protocol_rules+"\n\n"+sequence_rules
                     role_rules=sequence_rules+role_rules
                 else:
                     role_rules=(
