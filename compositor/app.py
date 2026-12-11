@@ -115,8 +115,9 @@ class HairCropDialog:
 
 class MirrorSelectionDialog:
     """Permite marcar varias zonas de espejo sobre la fotografía completa."""
-    def __init__(self,parent,image,initial_zones=None,zone_label="Espejo",window_title=None,help_text=None):
+    def __init__(self,parent,image,initial_zones=None,zone_label="Espejo",window_title=None,help_text=None,allow_empty=False):
         self.zone_label=zone_label
+        self.allow_empty=allow_empty
         self.image=image.convert("RGB").copy()
         self.zones=[dict(zone) for zone in (initial_zones or [])]
         self.result=None
@@ -200,7 +201,7 @@ class MirrorSelectionDialog:
     def clear(self):
         self.zones=[]; self.draw()
     def accept(self):
-        if not self.zones:
+        if not self.zones and not self.allow_empty:
             messagebox.showinfo("No hay zonas marcadas",f"Marca al menos una zona de {self.zone_label.lower()} antes de aceptar.",parent=self.win)
             return
         self.result=[dict(zone) for zone in self.zones]
@@ -1333,10 +1334,10 @@ class App(tk.Tk):
             image=self._load_reference(self.background).convert("RGB")
             dialog=MirrorSelectionDialog(self,image,self.hand_foot_zones,
                 zone_label="Mano/pie descalzo",window_title="Marcar manos y pies descalzos",
-                help_text="Dibuja un recuadro alrededor de cada mano y de cada pie descalzo que quieras que Gemini examine. Un recuadro por zona; no hace falta marcar dedos ni uñas por separado.")
+                help_text="Dibuja un recuadro alrededor de cada mano y de cada pie descalzo que quieras que Gemini examine. Un recuadro por zona; no hace falta marcar dedos ni uñas por separado.",allow_empty=True)
             if dialog.result is None:return
             self.hand_foot_zones=dialog.result
-            self.hand_foot_zones_status_var.set(f"{len(self.hand_foot_zones)} zona(s) marcada(s)")
+            self.hand_foot_zones_status_var.set(f"{len(self.hand_foot_zones)} zona(s) marcada(s)" if self.hand_foot_zones else "Sin zonas marcadas")
             self._persist_state()
         except Exception as exc:
             messagebox.showerror("No se pudieron marcar las manos y los pies",str(exc),parent=self)
@@ -1365,7 +1366,7 @@ class App(tk.Tk):
             image=self._load_reference(self.background).convert("RGB")
             dialog=MirrorSelectionDialog(self,image,self.interaction_zones,
                 zone_label="Interacción",window_title="Marcar interacciones físicas",
-                help_text="Dibuja un recuadro alrededor de cada zona donde dos o más personas se tocan, se abrazan, se sujetan o cruzan extremidades. Marca la zona completa de la interacción; no hace falta dibujar cada brazo, pierna o dedo.")
+                help_text="Dibuja un recuadro alrededor de cada zona donde dos o más personas se tocan, se abrazan, se sujetan o cruzan extremidades. Marca la zona completa de la interacción; no hace falta dibujar cada brazo, pierna o dedo.",allow_empty=True)
             if dialog.result is None:
                 if not self.interaction_zones:
                     self.interactions_enabled=False
@@ -1374,7 +1375,13 @@ class App(tk.Tk):
                 self._persist_state()
                 return
             self.interaction_zones=dialog.result
-            self.interaction_zones_status_var.set(f"{len(self.interaction_zones)} zona(s) marcada(s)")
+            if not self.interaction_zones:
+                self.interactions_enabled=False
+                self.interactions_enabled_var.set(False)
+                self.interaction_zones_button.configure(state="disabled")
+                self.interaction_zones_status_var.set("Sin zonas marcadas")
+            else:
+                self.interaction_zones_status_var.set(f"{len(self.interaction_zones)} zona(s) marcada(s)")
             self._persist_state()
         except Exception as exc:
             messagebox.showerror("No se pudieron marcar las interacciones",str(exc),parent=self)
