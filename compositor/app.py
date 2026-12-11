@@ -1956,7 +1956,7 @@ class App(tk.Tk):
                             "y los rasgos de la persona nueva que corresponda; no conserves siluetas, rostros ni partes de los reflejos "
                             "originales.\n"
                             "PASO 6 — INSERTAR DESPUÉS LAS PERSONAS REALES: una vez colocados los nuevos reflejos, incorpora las personas "
-                            "reales en la escena, respetando la ubicación, escala y orientación espacial de sus figuras originales. Cuando exista foto de POSE, utiliza esa referencia para la postura y las extremidades; sin ella, utiliza la postura original. Aplica las decisiones de las casillas y las referencias de identidad y pose de la forma habitual de Compositor. No desplaces a las personas de su ubicación correspondiente.\n"
+                            "reales en la escena, respetando la ubicación, escala y orientación espacial de sus figuras originales. Cuando exista foto de POSE, utiliza esa referencia para la postura y las extremidades; sin ella, utiliza la postura original. Aplica las casillas únicamente a las personas con foto de IDENTIDAD; si no hay identidad, conserva la apariencia original. Usa las referencias de pose disponibles y no desplaces a las personas de su ubicación correspondiente.\n"
                             "PASO 7 — COMPROBAR DE NUEVO LOS REFLEJOS: coteja cada reflejo nuevo con la persona real recién insertada. "
                             "Comprueba que ambos corresponden en identidad, anatomía, postura, orientación, lateralidad, ropa, accesorios, "
                             "partes visibles y ubicación; verifica además que el reflejo encaja dentro de su espejo y respeta su perspectiva, "
