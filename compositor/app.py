@@ -332,11 +332,12 @@ class App(tk.Tk):
         self.mirror_zones_button.pack(side="left",fill="x",expand=True)
         self.mirror_zones_status_var=tk.StringVar(value=(f"{len(self.mirror_zones)} zona(s) marcada(s)" if self.mirror_zones else "Sin zonas marcadas"))
         ttk.Label(mirror_controls,textvariable=self.mirror_zones_status_var).pack(side="left",padx=(5,0))
-        self.hand_foot_zones_button=ttk.Button(bgbox,text="Marcar manos y pies descalzos",
+        hand_foot_controls=ttk.Frame(bgbox); hand_foot_controls.pack(fill="x",pady=(0,3))
+        self.hand_foot_zones_button=ttk.Button(hand_foot_controls,text="Marcar manos y pies descalzos",
             command=self.select_hand_foot_zones,state="normal" if self.background else "disabled")
-        self.hand_foot_zones_button.pack(fill="x",pady=(0,2))
+        self.hand_foot_zones_button.pack(side="left",fill="x",expand=True)
         self.hand_foot_zones_status_var=tk.StringVar(value=(f"{len(self.hand_foot_zones)} zona(s) marcada(s)" if self.hand_foot_zones else "Sin zonas marcadas"))
-        ttk.Label(bgbox,textvariable=self.hand_foot_zones_status_var).pack(anchor="w",pady=(0,3))
+        ttk.Label(hand_foot_controls,textvariable=self.hand_foot_zones_status_var).pack(side="left",padx=(5,0))
         self.interactions_enabled_var=tk.BooleanVar(value=self.interactions_enabled)
         ttk.Checkbutton(bgbox,text="Interacciones físicas entre personas",variable=self.interactions_enabled_var,
             command=self.toggle_interactions).pack(anchor="w",pady=(1,2))
