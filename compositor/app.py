@@ -1898,7 +1898,7 @@ class App(tk.Tk):
                         "Determina primero, para cada persona activa, qué aporta su propia fotografía de IDENTIDAD y qué rasgos deben conservarse de su figura original. No compartas decisiones ni elementos entre fichas.\n"
                         "PASO 2 — ANALIZAR Y MEMORIZAR EL FONDO COMPLETO: identifica las figuras originales y establece la "
                         "correspondencia Persona 1 → original 1, Persona 2 → original 2, Persona 3 → original 3 y Persona 4 → original 4, "
-                        sin intercambiar personas. Para CADA figura memoriza siempre ubicación exacta, escala, orientación espacial y espacio ocupado, además de acciones, apoyos y relación con muebles, objetos, herramientas y otras personas. Registra la postura original únicamente como alternativa cuando no exista una fotografía de POSE; si existe, la fotografía de POSE determina la postura y las extremidades. Memoriza además ÚNICAMENTE las categorías desmarcadas de 
+                        "sin intercambiar personas. Para CADA figura memoriza siempre ubicación exacta, escala, orientación espacial y espacio ocupado, además de acciones, apoyos y relación con muebles, objetos, herramientas y otras personas. Registra la postura original únicamente como alternativa cuando no exista una fotografía de POSE; si existe, la fotografía de POSE determina la postura y las extremidades. Memoriza además ÚNICAMENTE las categorías desmarcadas de "
                         "la ficha de la persona que la sustituirá. No memorices las categorías marcadas: las aporta la persona nueva. "
                         "Mantén cada análisis separado, sin transferir rasgos entre figuras.\n"
                         "DECISIONES INDIVIDUALES:\n"+individual_memory_text+"\n"
@@ -1930,8 +1930,8 @@ class App(tk.Tk):
                             "PASO 2 — MEMORIZAR EL RESTO DE LA FOTOGRAFÍA COMPLETA: una vez memorizados los reflejos, analiza y memoriza "
                             "toda la fotografía original y todos sus elementos, incluidas las personas reales que corresponden a esos "
                             "reflejos, su identidad, ubicación, escala, orientación, pose, anatomía, ropa, accesorios, acciones y relación "
-                            con el entorno. Registra la postura original solo como alternativa cuando no exista foto de POSE; si existe, la foto de POSE determina la postura y las extremidades. Memoriza también el resto del escenario, mobiliario, objetos, arquitectura, encuadre, cámara, "
-                            "perspectiva, iluminación, sombras y oclusiones. Revisa las casillas individuales de cada persona y determina 
+                            "con el entorno. Registra la postura original solo como alternativa cuando no exista foto de POSE; si existe, la foto de POSE determina la postura y las extremidades. Memoriza también el resto del escenario, mobiliario, objetos, arquitectura, encuadre, cámara, ""
+                            "perspectiva, iluminación, sombras y oclusiones. Revisa las casillas individuales de cada persona y determina "
                             "qué rasgos aporta su fotografía de identidad y cuáles deben conservarse de la figura original. "
                             + individual_memory_text + "\n"
                             + "PASO 3 — COMPROBAR LOS REFLEJOS ORIGINALES: con la fotografía completa ya memorizada, coteja cada reflejo "
