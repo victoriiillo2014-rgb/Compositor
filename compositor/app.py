@@ -1856,6 +1856,7 @@ class App(tk.Tk):
                     "EDICIÓN INCREMENTAL: si se trabaja sobre una imagen anterior, conserva intactos todos los elementos correctos "
                     "y aplica solo los cambios solicitados. No rehagas innecesariamente la composición ni reviertas correcciones.\n\n"
                     "Cada persona y cada componente son independientes. Nunca mezcles identidades, rasgos ni referencias."
+                    "REALISMO BIOLÓGICO GENERAL Y PERMANENTE: aplica a cada persona visible, incluso cuando solo aparezca una, todas las reglas anatómicas, cutáneas y fotográficas detalladas en el Texto 1 adjunto. No depende de casillas, recuadros, espejos ni funciones especiales. Revisa individualmente piel, articulaciones, pliegues de flexión y tensión de extensión, manos, dedos, uñas, pies, músculos, equilibrio, cuello, hombros, rostro, ojos, orejas, labios, cabello, contacto entre piel y ropa, iluminación, asimetrías e integración fotográfica. Cada detalle debe responder a la anatomía, postura, referencias, resolución e iluminación reales; no añadas imperfecciones decorativas ni inventes rasgos ocultos. En la comprobación final, examina cada zona corporal visible por separado, corrige solo defectos confirmados y conserva los aciertos."
                 )
                 hand_foot_zone_lines=[
                     f"- MANO/PIE {index}: X {zone['x']*100:.2f}–{(zone['x']+zone['w'])*100:.2f}%; "
