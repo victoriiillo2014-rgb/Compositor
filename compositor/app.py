@@ -1135,6 +1135,7 @@ class App(tk.Tk):
         self._refresh_background_thumbnail()
         for i in range(4):
             self._refresh_person_thumbnails(i)
+            self._refresh_person_traits(i)
         self._refresh_pieces()
         self.compose_button.configure(text="Crear escena",command=self.open_composition)
         self.delete_comp_button.pack_forget()
