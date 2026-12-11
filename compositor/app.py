@@ -1827,10 +1827,7 @@ class App(tk.Tk):
                     + individual_memory_text
                     + "\n\nCABELLO Y PEINADO: para cada persona, la única referencia válida para determinar su cabello es su propia "
                     "fotografía de IDENTIDAD. No transfieras cabello ni accesorios capilares de las figuras originales.\n\n"
-                    "POSE, UBICACIÓN Y EXTREMIDADES: conserva para cada sustitución la ubicación, escala, orientación, postura y pose "
-                    "de la figura original correspondiente. Reproduce cabeza, torso, brazos, manos, dedos, piernas, rodillas y pies, "
-                    "sus gestos, acciones y apoyos. La fotografía de POSE solo aporta información compatible; nunca debe contradecir "
-                    "la pose original ni desplazar a la persona.\n\n"
+                    "POSE, UBICACIÓN Y EXTREMIDADES: la figura original de la fotografía base determina exclusivamente la ubicación, escala, orientación espacial y espacio ocupado por la persona sustituida. Si existe una fotografía de POSE para esa persona, esta determina su postura, pose, colocación de extremidades, gestos y apoyos; no copies la pose de la figura original cuando haya una referencia de pose. Si no existe fotografía de POSE, utiliza la postura original como alternativa. Reproduce cabeza, torso, brazos, manos, dedos, piernas, rodillas y pies con continuidad anatómica, sin desplazar a la persona de su ubicación correspondiente.\n\n"
                     "MAQUILLAJE, ROPA, CALZADO, UÑAS Y ACCESORIOS: obedece la casilla de cada persona. Si está marcada, reproduce "
                     "el rasgo visible en SU fotografía de IDENTIDAD y no lo copies de la figura original ni de otra persona. Si está "
                     "desmarcada, reproduce el rasgo memorizado de SU figura original. ROPA incluye parte superior e inferior, capas, "
@@ -1878,6 +1875,21 @@ class App(tk.Tk):
                     zone_protocol_rules += (
                         "ORDEN DE TRABAJO: primero analiza las zonas anatómicas de manos y pies marcadas y establece la correspondencia de dedos y uñas; después analiza las interacciones marcadas y resuelve la propiedad de cada extremidad, los contactos y las relaciones delante/detrás. Solo después ejecuta el procedimiento de espejos, si está activado. Si hay espejos marcados, conserva íntegra la secuencia especializada ya establecida: memoriza y coteja los reflejos originales, actualiza después los reflejos de las personas nuevas dentro de los espejos señalados y, a continuación, incorpora las personas reales; vuelve a cotejarlo todo al final. Si no hay espejos marcados, no inventes ni actualices reflejos. En continuaciones, aplica estas mismas reglas sobre la imagen acumulada, conservando los aciertos anteriores y sin rehacer zonas correctas."
                     )
+                global_sequence_rules=(
+                    "\\n\\nPROTOCOLO GLOBAL OBLIGATORIO DE 11 PASOS — APLÍCALO EN TODAS LAS GENERACIONES Y CONTINUACIONES:\\n"
+                    "1. EXAMINAR LA BASE: identifica las personas originales, su correspondencia individual con las personas nuevas, ubicación, escala, orientación y espacio ocupado.\\n"
+                    "2. EXAMINAR REFLEJOS ORIGINALES: si hay espejos marcados, memoriza los reflejos originales y su correspondencia con las personas reales. Si no hay espejos marcados, omite este paso.\\n"
+                    "3. ANALIZAR LA FOTOGRAFÍA COMPLETA: estudia personas, objetos, distribución espacial, perspectiva, iluminación, sombras, apoyos y oclusiones. De las personas originales registra únicamente la ubicación y el espacio que ocupan; no transfieras a las sustitutas sus caras, piel, tono de piel, morfología ni apariencia personal.\\n"
+                    "4. VERIFICAR REFLEJOS: si hay espejos marcados, coteja cada reflejo original con su persona real antes de editar. Si no los hay, omite este paso.\\n"
+                    "5. PREPARAR IDENTIDADES: la fotografía de identidad aporta la apariencia personal completa de cada sustituta, incluidos rostro, rasgos, tono y características de piel, cabello y demás rasgos personales. No heredes la piel ni la apariencia física de la persona original.\\n"
+                    "6. ANALIZAR TODAS LAS REFERENCIAS: identifica por separado qué aporta cada imagen y a qué persona, componente, categoría o detalle corresponde. No mezcles las funciones de las referencias.\\n"
+                    "7. RESOLVER POSES Y ANATOMÍA: la foto de POSE determina la postura cuando exista; la figura original determina ubicación, escala y espacio ocupado. Sin foto de POSE, usa la postura original. Analiza las zonas de manos y pies recuadradas y, si está activada, resuelve cada interacción física marcada: propiedad de extremidades, dedos, uñas, contactos, cruces y relaciones delante/detrás.\\n"
+                    "8. ACTUALIZAR REFLEJOS: solo si hay espejos marcados, actualiza primero los reflejos dentro de esas zonas, respetando identidad, pose, lateralidad, perspectiva, oclusiones y correspondencia con las personas nuevas. No modifiques superficies no marcadas.\\n"
+                    "9. INCORPORAR PERSONAS REALES: después de resolver los reflejos marcados, incorpora las personas reales en sus posiciones correspondientes, con identidad y pose correctas. Si no hay espejos marcados, continúa directamente con la incorporación.\\n"
+                    "10. INTEGRAR LA COMPOSICIÓN: armoniza anatomía, proporciones, perspectiva, iluminación, sombras, apoyos, contactos y oclusiones sin alterar elementos no solicitados.\\n"
+                    "11. COMPROBAR TODO: revisa identidades, piel, poses, extremidades, manos, dedos, uñas, pies, ropa, accesorios, objetos, acciones, interacciones y reflejos cuando existan. Corrige defectos reales sin estropear los aciertos.\\n"
+                    "En continuaciones, aplica el mismo protocolo a la imagen acumulada y a las nuevas referencias; conserva todos los elementos correctos y las instrucciones previas vigentes, sin limpiar ni revertir correcciones anteriores."
+                )
                 if phase_index==1:
                     sequence_rules=(
                         "\n\nSECUENCIA OBLIGATORIA — UNA ÚNICA COMPOSICIÓN FINAL, NO UN COLLAGE.\n"
@@ -1952,13 +1964,13 @@ class App(tk.Tk):
                         )
                     if zone_protocol_rules:
                         sequence_rules=zone_protocol_rules+"\n\n"+sequence_rules
-                    role_rules=sequence_rules+role_rules
+                    role_rules=global_sequence_rules+sequence_rules+role_rules
                 else:
                     role_rules=(
                         "\n\nCONTINUACIÓN: utiliza la última imagen generada como base acumulada. No repitas la limpieza ni elimines "
                         "personas o elementos ya incorporados. Conserva el Fondo y todos los aciertos anteriores. Incorpora únicamente "
                         "las referencias nuevas, aplicando las mismas decisiones individuales y correspondencias."
-                    )+zone_protocol_rules+role_rules
+                    )+global_sequence_rules+zone_protocol_rules+role_rules
                 grid_rules=("\n\n"+grid_text+"\nEl origen de coordenadas está en la esquina superior izquierda. "
                     "Respeta exactamente el rectángulo de celdas, centro, anchura, altura, giro y posición indicados "
                     "para cada pieza. No desplaces las piezas para hacerlas caber: pueden sobresalir del lienzo y el "
