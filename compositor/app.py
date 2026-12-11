@@ -1915,7 +1915,7 @@ class App(tk.Tk):
                         "quedaba oculto sin borrar, mover ni alterar mobiliario, herramientas, objetos, decoración, arquitectura, "
                         "iluminación, sombras, distribución, perspectiva o encuadre.\n"
                         "PASO 4 — INSERTAR LAS PERSONAS NUEVAS: solo después de completar toda la memorización, incorpora cada "
-                        "persona desde su identidad en la misma ubicación, escala y orientación espacial de su figura original. Si existe foto de POSE, utiliza esa referencia para determinar postura, gestos y colocación de extremidades; si no existe, utiliza la postura original. Aplica cada rasgo "
+                        "persona usando su fotografía de IDENTIDAD cuando exista; si no existe, conserva la apariencia original y no inventes una identidad nueva. Mantén la misma ubicación, escala y orientación espacial de su figura original. Si existe foto de POSE, utiliza esa referencia para determinar postura, gestos y colocación de extremidades; si no existe, utiliza la postura original. Aplica cada rasgo "
                         "según su casilla: marcada = identidad nueva; desmarcada = rasgo memorizado de la figura original. Mantén joyas, complementos y tatuajes vinculados a su persona correspondiente, sin transferencias entre figuras. No desplaces a la persona ni mezcles identidades o rasgos.\n"
                         "PASO 5 — REVISAR LA COMPOSICIÓN: comprueba que las personas editadas encajan con el Fondo original, "
                         "respetando la distribución de personas, mobiliario, objetos, apoyos, sombras, iluminación y oclusiones. "
