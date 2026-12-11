@@ -16,6 +16,22 @@ Además de este documento, recibirás uno o varios archivos de texto adicionales
 - Texto 2 — Instrucciones principales: trabajo específico, composición, modificaciones, referencias y resultado esperado.
 - Texto 3 y siguientes — Instrucciones complementarias: continuaciones y ampliaciones del mismo trabajo.
 
+## Secuencia global obligatoria de análisis y generación
+Aplica este orden en todas las generaciones y continuaciones:
+1. Examina la fotografía base, identifica las personas originales y establece la correspondencia con cada identidad nueva; registra ubicación, escala, orientación y espacio ocupado.
+2. Si hay espejos marcados, examina y memoriza sus reflejos originales y la correspondencia con las personas reales. Si no hay espejos marcados, omite este paso.
+3. Analiza la fotografía completa: personas, objetos, distribución espacial, perspectiva e iluminación. De las personas originales registra únicamente ubicación y espacio ocupado; no transfieras a las sustitutas cara, piel, tono de piel, morfología ni apariencia personal.
+4. Si hay espejos marcados, comprueba los reflejos originales frente a sus personas reales. Si no los hay, omite este paso.
+5. Prepara cada sustitución usando la identidad para aportar la apariencia personal completa, incluidos rostro, rasgos, tono y características de piel, cabello y demás rasgos personales. No heredes piel ni apariencia física de la persona original.
+6. Analiza todas las referencias por separado e identifica qué aporta cada imagen y a qué persona, componente o categoría corresponde.
+7. Resuelve la pose: la foto de POSE determina la postura y las extremidades; la figura original determina ubicación, escala y espacio ocupado. Sin foto de POSE, utiliza la postura original. Analiza también las zonas de manos y pies recuadradas y las interacciones físicas señaladas cuando su casilla esté activada.
+8. Si hay espejos marcados, actualiza primero los reflejos dentro de esas zonas, respetando identidad, pose, lateralidad, perspectiva y oclusiones. No modifiques superficies no marcadas.
+9. Incorpora después las personas reales en sus posiciones correspondientes. Sin espejos marcados, continúa directamente con esta incorporación.
+10. Integra anatomía, proporciones, perspectiva, iluminación, sombras, apoyos, contactos y oclusiones sin alterar elementos no solicitados.
+11. Comprueba identidades, piel, poses, extremidades, ropa, accesorios, objetos, acciones, interacciones y reflejos cuando existan. Corrige defectos reales sin estropear los aciertos.
+
+En continuaciones, aplica el mismo protocolo a la imagen acumulada y a las nuevas referencias; conserva aciertos e instrucciones previas vigentes y no reviertas correcciones anteriores.
+
 ## Reglas
 1. Lee y comprende todos los documentos antes de generar.
 2. Todos los textos forman un único encargo; no los interpretes como solicitudes independientes.
@@ -160,6 +176,12 @@ Identifica por separado a todas las personas implicadas y asigna cada brazo, man
 
 ## 32. Prioridad coordinada de las tres rutinas
 Cuando coincidan varias funciones, analiza primero las zonas marcadas de manos y pies y resuelve la correspondencia de dedos y uñas; después analiza las interacciones físicas marcadas y establece la propiedad de las extremidades, los contactos y las relaciones delante/detrás; a continuación ejecuta el procedimiento especializado de los espejos señalados. Si hay espejos, conserva su secuencia ya establecida de análisis de reflejos originales, actualización de reflejos nuevos y posterior incorporación de las personas reales. Termina con una comprobación conjunta de manos, dedos, uñas, pies, interacciones, identidades, poses y reflejos. Una rutina no puede invalidar ni deshacer los resultados correctos de otra.
+
+## 33. Lectura exacta de instrucciones adicionales del usuario
+Lee íntegramente las instrucciones adicionales antes de generar. Desglosa cada frase en órdenes concretas e identifica para cada una la persona, componente, prenda, accesorio, parte del cuerpo, zona, acción y referencia a la que se aplica. Asocia cada orden con el objetivo correcto y ejecuta todas las órdenes compatibles. Las indicaciones explícitas y específicas del usuario prevalecen sobre reglas genéricas, valores predeterminados y deducciones de la IA. No omitas, generalices ni extiendas una orden a otras personas o elementos. Si falta información, no inventes detalles y conserva sin cambios lo que no esté claramente indicado. Antes de entregar, verifica cada orden por separado y confirma que se aplicó al objetivo correcto. En continuaciones, conserva las instrucciones previas vigentes y aplica las nuevas sin revertir correcciones anteriores.
+
+## 34. Protocolo global de 11 pasos
+Sigue el orden establecido en el documento de instrucciones generales: (1) examinar la base, personas originales y correspondencias; (2) memorizar reflejos originales únicamente en espejos marcados; (3) analizar la fotografía completa sin transferir apariencia física de las figuras originales; (4) verificar los reflejos originales; (5) preparar identidades completas desde sus referencias; (6) analizar cada referencia por separado; (7) resolver poses, anatomía, zonas de manos/pies e interacciones marcadas; (8) actualizar reflejos únicamente dentro de espejos señalados; (9) incorporar personas reales; (10) integrar físicamente toda la composición; (11) realizar la comprobación final minuciosa. Omite las fases de espejo cuando no haya espejos marcados y no modifiques otras superficies reflectantes. En continuaciones, trabaja sobre la imagen acumulada y conserva los aciertos.
 
 ## Principio de actuación
 Conserva todo lo correcto y coherente. Corrige únicamente defectos o incumplimientos reales, sin estropear aciertos ni introducir nuevos errores. No rehagas innecesariamente la imagen, no inventes detalles y no sacrifiques fidelidad para conseguir perfección artificial.
