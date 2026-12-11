@@ -1806,30 +1806,39 @@ class App(tk.Tk):
                 individual_memory=[]
                 for person_index,person in enumerate(self.people,1):
                     if not (person.get("identity") or person.get("pose")): continue
+                    has_identity=bool(person.get("identity"))
                     traits=person.get("traits",_default_person_traits())
-                    supplied=[trait_names[key] for key,_label in PERSON_TRAIT_LABELS if traits.get(key,True)]
-                    preserved=[trait_names[key] for key,_label in PERSON_TRAIT_LABELS if not traits.get(key,True)]
+                    supplied=[trait_names[key] for key,_label in PERSON_TRAIT_LABELS if has_identity and traits.get(key,True)]
+                    preserved=[trait_names[key] for key,_label in PERSON_TRAIT_LABELS if (not has_identity) or not traits.get(key,True)]
                     active_people.append(person_index)
-                    individual_memory.append(
-                        f"PERSONA NUEVA {person_index} — FIGURA ORIGINAL {person_index}: "
-                        f"la persona nueva aporta: {', '.join(supplied) if supplied else 'ninguno de los cinco rasgos configurables'}. "
-                        f"Debes memorizar de la figura original y conservar: {', '.join(preserved) if preserved else 'ninguno de los cinco rasgos configurables'}. "
-                        "Esta decisión solo corresponde a esta persona y no se comparte con las demás."
-                    )
+                    if has_identity:
+                        individual_memory.append(
+                            f"PERSONA NUEVA {person_index} — FIGURA ORIGINAL {person_index}: "
+                            f"la persona nueva aporta: {', '.join(supplied) if supplied else 'ninguno de los cinco rasgos configurables'}. "
+                            f"Debes memorizar de la figura original y conservar: {', '.join(preserved) if preserved else 'ninguno de los cinco rasgos configurables'}. "
+                            "Esta decisión solo corresponde a esta persona y no se comparte con las demás."
+                        )
+                    else:
+                        individual_memory.append(
+                            f"PERSONA {person_index} — SIN FOTO DE IDENTIDAD: solo hay referencias de pose u otras referencias disponibles. "
+                            "No inventes ni deduzcas una identidad, rostro, piel, cabello ni rasgos personales a partir de la foto de POSE. "
+                            "Conserva la apariencia original de la figura correspondiente y no atribuyas rasgos a una foto de identidad inexistente. "
+                            "La foto de POSE solo determina la postura y las extremidades."
+                        )
                 individual_memory_text="\n".join(individual_memory) if individual_memory else "No hay personas nuevas seleccionadas."
                 role_rules=(
                     "\n\nIDENTIDAD INDIVIDUAL: cada fotografía de IDENTIDAD determina exclusivamente quién es esa persona. "
                     "Conserva su rostro, rasgos faciales, piel, gafas y características reconocibles. Correspondencia fija: "
                     "PERSONA 1 usa persona_1_identidad; PERSONA 2 usa persona_2_identidad; PERSONA 3 usa persona_3_identidad; "
-                    "PERSONA 4 usa persona_4_identidad. Nunca mezcles ni transfieras rasgos entre personas.\n\n"
-                    "PROCEDENCIA INDIVIDUAL DE LOS CINCO RASGOS: cada casilla pertenece exclusivamente a la persona de su ficha. Casilla marcada = ese rasgo lo aporta la persona nueva y NO debes "
+                    "PERSONA 4 usa persona_4_identidad. Nunca mezcles ni transfieras rasgos entre personas. Si una persona no tiene fotografía de IDENTIDAD, no inventes su identidad ni deduzcas su apariencia desde la foto de POSE: conserva la apariencia original y utiliza la foto de POSE únicamente para la postura.\n\n"
+                    "PROCEDENCIA INDIVIDUAL DE LOS CINCO RASGOS: cada casilla visible pertenece exclusivamente a la persona de su ficha y solo aparece cuando existe foto de IDENTIDAD. Si no hay foto de IDENTIDAD, no hay rasgos nuevos que aportar y debes conservar los rasgos originales. Casilla marcada = ese rasgo lo aporta la persona nueva y NO debes 
                     "memorizarlo ni copiarlo de la figura original. Casilla desmarcada = analiza y memoriza ese rasgo de la figura "
                     "original correspondiente para conservarlo en la sustitución. Aplica la decisión de cada ficha por separado.\n"
                     + individual_memory_text
                     + "\n\nCABELLO Y PEINADO: para cada persona, la única referencia válida para determinar su cabello es su propia "
                     "fotografía de IDENTIDAD. No transfieras cabello ni accesorios capilares de las figuras originales.\n\n"
                     "POSE, UBICACIÓN Y EXTREMIDADES: la figura original de la fotografía base determina exclusivamente la ubicación, escala, orientación espacial y espacio ocupado por la persona sustituida. Si existe una fotografía de POSE para esa persona, esta determina su postura, pose, colocación de extremidades, gestos y apoyos; no copies la pose de la figura original cuando haya una referencia de pose. Si no existe fotografía de POSE, utiliza la postura original como alternativa. Reproduce cabeza, torso, brazos, manos, dedos, piernas, rodillas y pies con continuidad anatómica, sin desplazar a la persona de su ubicación correspondiente.\n\n"
-                    "MAQUILLAJE, ROPA, CALZADO, UÑAS Y ACCESORIOS: obedece la casilla de cada persona. Si está marcada, reproduce "
+                    "MAQUILLAJE, ROPA, CALZADO, UÑAS Y ACCESORIOS: si no existe foto de IDENTIDAD para una persona, conserva sus rasgos originales y no inventes aportaciones nuevas. Cuando exista foto de IDENTIDAD, obedece las casillas visibles de esa persona. Si una casilla está marcada, reproduce 
                     "el rasgo visible en SU fotografía de IDENTIDAD y no lo copies de la figura original ni de otra persona. Si está "
                     "desmarcada, reproduce el rasgo memorizado de SU figura original. ROPA incluye parte superior e inferior, capas, "
                     "corte, longitud, ajuste, colores, tejidos, estampados, costuras y cierres. CALZADO incluye zapatos, botas, "
