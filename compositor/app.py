@@ -1957,6 +1957,7 @@ class App(tk.Tk):
                         "NO autoriza a modificarlos. Solo puedes crear, eliminar, reconstruir o actualizar reflejos dentro de los "
                         "espejos marcados. En cualquier otra superficie reflectante, conserva exactamente el contenido de la "
                         "fotografía original, aunque incluya reflejos de figuras que se sustituyan; no los edites ni los reconstruyas. "
+                        "Cada reflejo nuevo debe ser ópticamente coherente con la escena editada, la perspectiva del espejo y la persona real correspondiente. "
                         "En las partes de continuación, si se incorporan personas nuevas, actualiza primero sus reflejos en "
                         "los espejos marcados y después incorpora las personas reales; vuelve a cotejarlos al terminar. "
                         "Conserva los espejos, marcos y el resto de la fotografía."
