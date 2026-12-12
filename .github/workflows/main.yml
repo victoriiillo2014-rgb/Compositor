@@ -2,7 +2,7 @@ name: Compositor · compilación independiente (0.8e)
 
 on:
   push:
-    branches: [main, compositor-08-ajustes-guardar-montaje, compositor-08b-webp-encuadre-carpetas, compositor-08b1-reglas-generales, compositor-08b2-realismo-cambiador-110c3, compositor-08c, compositor-08d-completo, compositor-08e-textos]
+    branches: [main, compositor-08-ajustes-guardar-montaje, compositor-08b-webp-encuadre-carpetas, compositor-08b1-reglas-generales, compositor-08b2-realismo-cambiador-110c3, compositor-08c, compositor-08d-completo, compositor-08e-textos, compositor-08e-identidades-y-reconstruccion]
     paths:
       - "app.py"
       - "compositor/**"
@@ -38,7 +38,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
       - name: Comprobar sintaxis
-        run: python -m compileall -q app.py compositor actualizador.py tests
+        run: python -m compileall -q app.py compositor tests
       - name: Ejecutar pruebas
         run: python -m unittest discover -s tests -p "test_compositor_08*.py" -v
       - name: Generar icono propio de Compositor
@@ -53,7 +53,7 @@ jobs:
 
           1. Descomprime todo el contenido del ZIP en una carpeta.
           2. Ejecuta Compositor.exe.
-          3. Selecciona el fondo, las fotos de identidad y pose, y los componentes. En cada ficha de persona, marca los rasgos que debe aportar la persona nueva (maquillaje, ropa, calzado, uñas y accesorios); deja desmarcados los que deben conservarse de la figura original.
+          3. Selecciona el fondo y, para cada identidad, carga una foto principal y una foto alternativa. Procura que entre ambas se aprecie la mayor parte posible del cuerpo, mostrando zonas o perspectivas complementarias. Las casillas de rasgos aparecen al cargar una identidad. La ropa se conserva de la persona original salvo que marques «¿Cogemos la ropa de las fotos de identidad?» y elijas Foto 1 o Foto 2. Ya no se utiliza una foto de pose independiente.
           4. Pulsa Crear escena para distribuir las piezas sobre la cuadrícula.
           5. Recorta el fondo si lo necesitas y configura «Rasgos a respetar» con una sola palabra por rasgo. Usa Guardar como para crear un archivo .compositor independiente con todas las imágenes y la composición editable.
           6. Usa Precargar montaje para abrir ese archivo y continuar editándolo.
