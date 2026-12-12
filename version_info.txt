@@ -17,11 +17,11 @@ VSVersionInfo(
         [
           StringStruct('CompanyName', 'Vic & ChatGPT'),
           StringStruct('FileDescription', 'Compositor'),
-          StringStruct('ProductName', 'Compositor 0.9b'),
-          StringStruct('FileVersion', '0.9b'),
-          StringStruct('ProductVersion', '0.9b'),
+          StringStruct('ProductName', 'Compositor 0.9b2'),
+          StringStruct('FileVersion', '0.9b2'),
+          StringStruct('ProductVersion', '0.9b2'),
           StringStruct('OriginalFilename', 'Compositor.exe'),
-          StringStruct('InternalName', 'Compositor 0.9b'),
+          StringStruct('InternalName', 'Compositor 0.9b2'),
           StringStruct('LegalCopyright', 'Creado por Vic & ChatGPT'),
           StringStruct('Comments', 'Vic & ChatGPT'),
           StringStruct('Authors', 'Vic & ChatGPT')
