@@ -848,7 +848,7 @@ class App(tk.Tk):
                     z.write(src,internal); asset_map[p]=internal
                 mapped=lambda value:asset_map.get(value) if value else None
                 payload["background"]=mapped(payload.get("background"))
-                payload["people"]=[{"identity":mapped(p.get("identity")),"pose":mapped(p.get("pose")),
+                payload["people"]=[{"identity":mapped(p.get("identity")),"identity_alt":mapped(p.get("identity_alt")),
                     "instruction":p.get("instruction",""),
                     "traits":{key:bool(p.get("traits",{}).get(key,True)) for key,_label in PERSON_TRAIT_LABELS}}
                     for p in payload.get("people",[])]
@@ -1057,7 +1057,7 @@ class App(tk.Tk):
                     archive.write(source,internal); asset_map[path]=internal
                 mapped=lambda value: asset_map.get(value) if value else None
                 payload["background"]=mapped(payload.get("background"))
-                payload["people"]=[{"identity":mapped(p.get("identity")),"pose":mapped(p.get("pose")),
+                payload["people"]=[{"identity":mapped(p.get("identity")),"identity_alt":mapped(p.get("identity_alt")),
                     "instruction":p.get("instruction",""),
                     "traits":{key:bool(p.get("traits",{}).get(key,True)) for key,_label in PERSON_TRAIT_LABELS}}
                     for p in payload.get("people",[])]
@@ -1662,7 +1662,7 @@ class App(tk.Tk):
             for i,p in enumerate(self.people,1):
                 person_note=p.get("instruction","").strip()
                 if p.get("identity"): refs.append((f"persona_{i}_identidad.webp",p["identity"],f"PERSONA {i} · IDENTIDAD",person_note))
-                if p.get("pose"): refs.append((f"persona_{i}_pose.webp",p["pose"],f"PERSONA {i} · POSE",person_note))
+                if p.get("identity_alt"): refs.append((f"persona_{i}_foto_alternativa.webp",p["identity_alt"],f"PERSONA {i} · FOTO ALTERNATIVA 2",person_note))
             for i,path in enumerate(self.components,1):
                 piece_id=self.component_ids[i-1] if i-1<len(self.component_ids) else ""
                 component_name=self.component_names.get(piece_id,f"COMPONENTE {i}")
@@ -1861,14 +1861,14 @@ class App(tk.Tk):
                     "\n\nIDENTIDAD INDIVIDUAL: cada fotografía de IDENTIDAD determina exclusivamente quién es esa persona. "
                     "Conserva su rostro, rasgos faciales, piel, gafas y características reconocibles. Correspondencia fija: "
                     "PERSONA 1 usa persona_1_identidad; PERSONA 2 usa persona_2_identidad; PERSONA 3 usa persona_3_identidad; "
-                    "PERSONA 4 usa persona_4_identidad. Nunca mezcles ni transfieras rasgos entre personas. Si una persona no tiene fotografía de IDENTIDAD, no inventes su identidad ni deduzcas su apariencia desde la foto de POSE: conserva la apariencia original y utiliza la foto de POSE únicamente para la postura.\n\n"
-                    "PROCEDENCIA INDIVIDUAL DE LOS CINCO RASGOS: cada casilla visible pertenece exclusivamente a la persona de su ficha y solo aparece cuando existe foto de IDENTIDAD. Si no hay foto de IDENTIDAD, no hay rasgos nuevos que aportar y debes conservar los rasgos originales. Casilla marcada = ese rasgo lo aporta la persona nueva y NO debes "
+                    "PERSONA 4 usa persona_4_identidad y persona_4_foto_alternativa. Las dos fotografías de cada persona son referencias complementarias de la misma identidad. Procura que entre ambas se aprecie la mayor parte posible del cuerpo, mostrando zonas y perspectivas complementarias; utiliza ambas para reconstruir anatomía, proporciones y apariencia sin inventar detalles que no estén respaldados por las referencias. Nunca mezcles rasgos entre personas. Si no existe ninguna foto de identidad, conserva la apariencia original.\n\n"
+                    "PROCEDENCIA INDIVIDUAL DE LOS CUATRO RASGOS: cada casilla visible pertenece exclusivamente a la persona de su ficha y solo aparece cuando existe foto de IDENTIDAD. Si no hay foto de IDENTIDAD, no hay rasgos nuevos que aportar y debes conservar los rasgos originales. Casilla marcada = ese rasgo lo aporta la persona nueva y NO debes "
                     "memorizarlo ni copiarlo de la figura original. Casilla desmarcada = analiza y memoriza ese rasgo de la figura "
                     "original correspondiente para conservarlo en la sustitución. Aplica la decisión de cada ficha por separado.\n"
                     + individual_memory_text
                     + "\n\nCABELLO Y PEINADO: cuando exista foto de IDENTIDAD, esa es la única referencia válida para determinar el cabello nuevo. Si no existe, conserva el cabello de la figura original. No transfieras cabello ni accesorios capilares entre personas.\n\n"
-                    "POSE, UBICACIÓN Y EXTREMIDADES: la figura original de la fotografía base determina exclusivamente la ubicación, escala, orientación espacial y espacio ocupado por la persona sustituida. Si existe una fotografía de POSE para esa persona, esta determina su postura, pose, colocación de extremidades, gestos y apoyos; no copies la pose de la figura original cuando haya una referencia de pose. Si no existe fotografía de POSE, utiliza la postura original como alternativa. Reproduce cabeza, torso, brazos, manos, dedos, piernas, rodillas y pies con continuidad anatómica, sin desplazar a la persona de su ubicación correspondiente.\n\n"
-                    "MAQUILLAJE, ROPA, CALZADO, UÑAS Y ACCESORIOS: si no existe foto de IDENTIDAD para una persona, conserva sus rasgos originales y no inventes aportaciones nuevas. Cuando exista foto de IDENTIDAD, obedece las casillas visibles de esa persona. Si una casilla está marcada, reproduce "
+                    "UBICACIÓN, POSTURA Y EXTREMIDADES: la figura original determina la ubicación, escala, orientación espacial, postura, acción y espacio ocupado. No existe una referencia independiente de pose: conserva la postura y acción originales. Utiliza las dos fotografías de identidad de forma complementaria para reconstruir fielmente la anatomía y las proporciones de la persona nueva, sin desplazarla de su ubicación.\n\n"
+                    "MAQUILLAJE, CALZADO, UÑAS Y ACCESORIOS: si no existe foto de IDENTIDAD para una persona, conserva sus rasgos originales y no inventes aportaciones nuevas. Cuando exista foto de IDENTIDAD, obedece las casillas visibles de esa persona. Si una casilla está marcada, reproduce "
                     "el rasgo visible en SU fotografía de IDENTIDAD y no lo copies de la figura original ni de otra persona. Si está "
                     "desmarcada, reproduce el rasgo memorizado de SU figura original. ROPA incluye parte superior e inferior, capas, "
                     "corte, longitud, ajuste, colores, tejidos, estampados, costuras y cierres. CALZADO incluye zapatos, botas, "
@@ -1917,19 +1917,19 @@ class App(tk.Tk):
                         "ORDEN DE TRABAJO: primero analiza las zonas anatómicas de manos y pies marcadas y establece la correspondencia de dedos y uñas; después analiza las interacciones marcadas y resuelve la propiedad de cada extremidad, los contactos y las relaciones delante/detrás. Solo después ejecuta el procedimiento de espejos, si está activado. Si hay espejos marcados, conserva íntegra la secuencia especializada ya establecida: memoriza y coteja los reflejos originales, actualiza después los reflejos de las personas nuevas dentro de los espejos señalados y, a continuación, incorpora las personas reales; vuelve a cotejarlo todo al final. Si no hay espejos marcados, no inventes ni actualices reflejos. En continuaciones, aplica estas mismas reglas sobre la imagen acumulada, conservando los aciertos anteriores y sin rehacer zonas correctas."
                     )
                 global_sequence_rules=(
-                    "\n\nPROTOCOLO GLOBAL OBLIGATORIO DE 11 PASOS — APLÍCALO EN TODAS LAS GENERACIONES Y CONTINUACIONES:\n"
-                    "1. EXAMINAR LA BASE: identifica las personas originales, su correspondencia individual con las personas nuevas, ubicación, escala, orientación y espacio ocupado.\n"
-                    "2. EXAMINAR REFLEJOS ORIGINALES: si hay espejos marcados, memoriza los reflejos originales y su correspondencia con las personas reales. Si no hay espejos marcados, omite este paso.\n"
-                    "3. ANALIZAR LA FOTOGRAFÍA COMPLETA: estudia personas, objetos, distribución espacial, perspectiva, iluminación, sombras, apoyos y oclusiones. De las personas originales registra únicamente la ubicación y el espacio que ocupan; no transfieras a las sustitutas sus caras, piel, tono de piel, morfología ni apariencia personal.\n"
-                    "4. VERIFICAR REFLEJOS: si hay espejos marcados, coteja cada reflejo original con su persona real antes de editar. Si no los hay, omite este paso.\n"
-                    "5. PREPARAR IDENTIDADES: cuando exista foto de identidad, aporta la apariencia personal completa de la sustituta, incluidos rostro, rasgos, tono y características de piel, cabello y demás rasgos personales. No heredes la piel ni la apariencia física de la persona original. Si no existe foto de identidad, no inventes identidad ni apariencia nueva; conserva la apariencia original.\n"
-                    "6. ANALIZAR TODAS LAS REFERENCIAS: identifica por separado qué aporta cada imagen y a qué persona, componente, categoría o detalle corresponde. No mezcles las funciones de las referencias.\n"
-                    "7. RESOLVER POSES Y ANATOMÍA: la foto de POSE determina la postura cuando exista; la figura original determina ubicación, escala y espacio ocupado. Sin foto de POSE, usa la postura original. Analiza las zonas de manos y pies recuadradas y, si está activada, resuelve cada interacción física marcada: propiedad de extremidades, dedos, uñas, contactos, cruces y relaciones delante/detrás.\n"
-                    "8. ACTUALIZAR REFLEJOS: solo si hay espejos marcados, actualiza primero los reflejos dentro de esas zonas, respetando identidad, pose, lateralidad, perspectiva, oclusiones y correspondencia con las personas nuevas. No modifiques superficies no marcadas.\n"
-                    "9. INCORPORAR PERSONAS REALES: después de resolver los reflejos marcados, incorpora las personas reales en sus posiciones correspondientes, con identidad y pose correctas. Si no hay espejos marcados, continúa directamente con la incorporación.\n"
-                    "10. INTEGRAR LA COMPOSICIÓN: armoniza anatomía, proporciones, perspectiva, iluminación, sombras, apoyos, contactos y oclusiones sin alterar elementos no solicitados.\n"
-                    "11. COMPROBAR TODO: revisa identidades, piel, poses, extremidades, manos, dedos, uñas, pies, ropa, accesorios, objetos, acciones, interacciones y reflejos cuando existan. Corrige defectos reales sin estropear los aciertos.\n"
-                    "En continuaciones, aplica el mismo protocolo a la imagen acumulada y a las nuevas referencias; conserva todos los elementos correctos y las instrucciones previas vigentes, sin limpiar ni revertir correcciones anteriores."
+                    "\\n\\nPROTOCOLO GLOBAL UNIFICADO OBLIGATORIO DE 11 PASOS — RESPETA ESTE ORDEN EN TODAS LAS GENERACIONES Y CONTINUACIONES:\\n"
+                    "1. ANALIZAR LOS ESPEJOS MARCADOS: localiza únicamente los espejos seleccionados, examina sus superficies y memoriza sus reflejos originales y la correspondencia con las personas reales. Si no hay espejos marcados, omite la tarea de modificación de espejos.\\n"
+                    "2. ANALIZAR LAS INTERACCIONES MARCADAS: examina cada zona seleccionada donde se juntan, sujetan o cruzan extremidades humanas. Identifica personas implicadas, propietario de cada extremidad, puntos de contacto, continuidad anatómica y qué elemento queda delante o detrás. Si no hay zonas marcadas, omite esta tarea.\\n"
+                    "3. ANALIZAR LA FOTOGRAFÍA COMPLETA: estudia escenario, personas, objetos, distribución, perspectiva, iluminación, sombras, apoyos y oclusiones. De cada persona original registra ubicación, escala, orientación, postura, acción y espacio ocupado, sin transferir su identidad ni apariencia personal a la sustituta.\\n"
+                    "4. COMPROBAR LOS REFLEJOS ORIGINALES: coteja cada reflejo de los espejos marcados con la persona real, su postura, lateralidad, accesorios y relación espacial. No modifiques superficies no seleccionadas.\\n"
+                    "5. COMPROBAR LAS INTERACCIONES ORIGINALES: sigue cada extremidad desde su hombro o cadera hasta la mano o el pie; confirma propiedad, articulaciones, agarres, apoyos, contactos, oclusiones y orden delante/detrás. No confundas ni intercambies extremidades entre personas.\\n"
+                    "6. PREPARAR LAS SUSTITUCIONES: combina las dos fotografías de identidad de cada persona como referencias complementarias. Procura reconstruir la mayor parte posible del cuerpo con la información visible entre ambas, respetando anatomía y proporciones y sin inventar detalles ausentes. Si no hay identidad, conserva la apariencia original. Determina también de dónde procede la ropa según la casilla individual: foto seleccionada o figura original.\\n"
+                    "7. ANALIZAR TODAS LAS REFERENCIAS Y DECISIONES: estudia por separado cada foto de identidad, los rasgos marcados, las instrucciones individuales, los componentes y las zonas señaladas. Mantén la postura y la acción de la figura original; no existe una foto de pose independiente.\\n"
+                    "8. ACTUALIZAR LOS REFLEJOS: reconstruye primero las personas nuevas dentro de los espejos marcados, respetando identidad, postura, lateralidad, ropa, perspectiva, oclusiones y correspondencia con la escena real. No alteres reflejos fuera de las zonas autorizadas.\\n"
+                    "9. RECONSTRUIR LAS INTERACCIONES: adapta los contactos y cruces de extremidades a las nuevas identidades, manteniendo los mismos puntos de contacto, propietarios anatómicos, agarres, apoyos y orden delante/detrás.\\n"
+                    "10. INCORPORAR E INTEGRAR LAS PERSONAS: sustituye las figuras originales en sus ubicaciones, escalas y orientaciones, integrando anatomía, ropa, perspectiva, iluminación, sombras, apoyos, contactos y oclusiones.\\n"
+                    "11. COMPROBACIÓN FINAL CONJUNTA: revisa minuciosamente identidades, cuerpo, piel, postura, ropa, accesorios, objetos, espejos, reflejos e interacciones. Sigue visualmente cada extremidad y cada reflejo hasta confirmar que todo encaja. Corrige solo defectos reales y conserva los aciertos.\\n"
+                    "En continuaciones, aplica el mismo protocolo a la imagen acumulada y a las nuevas referencias; conserva todos los elementos correctos y las instrucciones previas vigentes.\\n"
                 )
                 if phase_index==1:
                     sequence_rules=(
