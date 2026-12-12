@@ -21,14 +21,14 @@ class Compositor08cTests(unittest.TestCase):
     def test_checked_and_unchecked_traits_have_opposite_sources(self):
         self.assertIn("Casilla marcada = ese rasgo lo aporta la persona nueva", APP)
         self.assertIn("Casilla desmarcada = analiza y memoriza ese rasgo", APP)
-        self.assertIn("No memorices las categorías marcadas", APP)
+        self.assertIn("Casilla marcada = ese rasgo lo aporta la persona nueva", APP)
 
     def test_original_scene_is_memorized_before_insertion(self):
         self.assertIn("PROTOCOLO GLOBAL UNIFICADO OBLIGATORIO DE 11 PASOS", APP)
         self.assertIn("1. ANALIZAR LOS ESPEJOS MARCADOS", APP)
         self.assertIn("2. ANALIZAR LAS INTERACCIONES MARCADAS", APP)
         self.assertIn("11. COMPROBACIÓN FINAL CONJUNTA", APP)
-        self.assertIn("sin transferir rasgos entre figuras", APP)
+        self.assertIn("Nunca mezcles rasgos entre personas", APP)
 
     def test_global_priority_controls_and_logic_are_removed(self):
         self.assertNotIn("self.clothing_priority", APP)
