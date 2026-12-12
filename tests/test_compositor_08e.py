@@ -1,0 +1,74 @@
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+APP = (ROOT / "compositor" / "app.py").read_text(encoding="utf-8")
+RULES = (ROOT / "compositor" / "image_instructions.py").read_text(encoding="utf-8")
+VERSION = (ROOT / "version.json").read_text(encoding="utf-8")
+VERSION_INFO = (ROOT / "version_info.txt").read_text(encoding="utf-8")
+
+
+class Compositor08eIdentityTests(unittest.TestCase):
+    def test_two_identity_photos_are_available_for_each_person(self):
+        self.assertIn('self.choose_person(n,"identity")', APP)
+        self.assertIn('self.choose_person(n,"identity_alt")', APP)
+        self.assertIn('("identity","FOTO 1"),("identity_alt","FOTO 2")', APP)
+        self.assertIn('"identity_alt":restore(p.get("identity_alt"))', APP)
+        self.assertIn('collect(person.get("identity")); collect(person.get("identity_alt"))', APP)
+
+    def test_no_independent_pose_photo_control_remains(self):
+        self.assertNotIn('text="Foto de pose"', APP)
+        self.assertNotIn('self.choose_person(n,"pose")', APP)
+        self.assertNotIn('if p.get("pose"): refs.append', APP)
+        self.assertIn("no existe una foto de pose independiente", APP)
+
+    def test_identity_traits_and_clothing_control_are_hidden_without_identity(self):
+        self.assertIn('if not (self.people[index].get("identity") or self.people[index].get("identity_alt")):', APP)
+        self.assertIn('trait_box.pack_forget()', APP)
+        self.assertIn('self.person_clothing_rows.append(clothing_row)', APP)
+        self.assertIn('¿Cogemos la ropa de las fotos de identidad?', APP)
+        self.assertIn('Extraer ropa de:', APP)
+
+    def test_clothing_defaults_to_original_and_can_use_selected_identity_photo(self):
+        self.assertIn('"use_identity_clothing": False, "clothing_photo": 1', APP)
+        self.assertIn('ropa de la figura original sustituida', APP)
+        self.assertIn('ropa de su foto de identidad', APP)
+        self.assertIn('selected_identity=person.get("identity") if clothing_photo==1 else person.get("identity_alt")', APP)
+
+    def test_complementary_photos_should_cover_as_much_body_as_possible(self):
+        self.assertIn('entre ambas se aprecie la mayor parte posible del cuerpo', APP)
+        self.assertIn('referencias complementarias de la misma identidad', APP)
+        self.assertIn('sin inventar detalles que no estén respaldados por las referencias', APP)
+
+    def test_global_sequence_has_one_unified_order_of_eleven_steps(self):
+        ordered = (
+            "1. ANALIZAR LOS ESPEJOS MARCADOS",
+            "2. ANALIZAR LAS INTERACCIONES MARCADAS",
+            "3. ANALIZAR LA FOTOGRAFÍA COMPLETA",
+            "4. COMPROBAR LOS REFLEJOS ORIGINALES",
+            "5. COMPROBAR LAS INTERACCIONES ORIGINALES",
+            "6. PREPARAR LAS SUSTITUCIONES",
+            "7. ANALIZAR TODAS LAS REFERENCIAS Y DECISIONES",
+            "8. ACTUALIZAR LOS REFLEJOS",
+            "9. RECONSTRUIR LAS INTERACCIONES",
+            "10. INCORPORAR E INTEGRAR LAS PERSONAS",
+            "11. COMPROBACIÓN FINAL CONJUNTA",
+        )
+        positions = [APP.index(item) for item in ordered]
+        self.assertEqual(positions, sorted(positions))
+        self.assertIn("La secuencia global de 11 pasos es la única secuencia de trabajo", APP)
+
+    def test_instruction_documents_share_the_same_unified_sequence(self):
+        self.assertIn("## Secuencia global obligatoria de análisis y generación", RULES)
+        self.assertIn("No crees secuencias paralelas", RULES)
+        self.assertIn("## 32. Coordinación de las zonas marcadas con la secuencia global", RULES)
+        self.assertIn("## Tratamiento de espejos señalados manualmente", RULES)
+
+    def test_version_is_08e(self):
+        self.assertIn('APP_VERSION = "0.8e - Independiente"', APP)
+        self.assertIn('"version": "0.8e - Independiente"', VERSION)
+        self.assertIn("0.8e - Independiente", VERSION_INFO)
+
+
+if __name__ == "__main__":
+    unittest.main()
