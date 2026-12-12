@@ -73,6 +73,17 @@ class Compositor08eIdentityTests(unittest.TestCase):
         self.assertIn("Casilla CALZADO desmarcada", APP)
         self.assertIn("Casilla CALZADO marcada", APP)
 
+    def test_09a_has_both_animated_loading_screens_and_own_gif(self):
+        self.assertIn("class AnimatedLoadingWindow", APP)
+        self.assertIn("VickIA está organizando todo. Ve pensando cuál será tu próximo proyecto", APP)
+        self.assertIn("Procesando tus últimos clics", APP)
+        self.assertIn('with_name("precarga.gif")', APP)
+        self.assertIn("ImageSequence.Iterator(source)", APP)
+
+    def test_09a_component_gallery_uses_lower_right_area(self):
+        self.assertIn("refs.rowconfigure(1,weight=1)", APP)
+        self.assertIn('comp.grid(row=1,column=1,columnspan=4,sticky="nsew"', APP)
+
     def test_version_is_09a(self):
         self.assertIn('APP_VERSION = "0.9a"', APP)
         self.assertIn('"version": "0.9a"', VERSION)
