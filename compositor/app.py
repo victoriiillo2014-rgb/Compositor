@@ -484,7 +484,7 @@ class App(tk.Tk):
                 setattr(self,f"person_thumb_{i}_{kind}",label)
                 ttk.Label(tile,text=caption,font=("Segoe UI",7,"bold")).pack()
             self._refresh_person_thumbnails(i)
-            ttk.Label(box,text="Procura que entre las dos fotos se aprecie la mayor parte posible del cuerpo, mostrando zonas o perspectivas complementarias.",wraplength=210,justify="left",font=("Segoe UI",7)).pack(anchor="w",pady=(2,0))
+            ttk.Label(box,text="Procura que entre las dos fotos se aprecie la mayor parte posible del cuerpo, mostrando zonas o perspectivas complementarias.",wraplength=210,justify="center",font=("Segoe UI",7)).pack(anchor="center",pady=(2,0))
             clothing_var=tk.BooleanVar(value=bool(self.people[i].get("use_identity_clothing",False)))
             clothing_photo_var=tk.StringVar(value=str(self.people[i].get("clothing_photo",1)))
             self.person_clothing_vars.append(clothing_var)
