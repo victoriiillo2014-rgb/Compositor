@@ -382,6 +382,18 @@ class App(tk.Tk):
             if self.winfo_exists(): self.state("zoomed")
         except tk.TclError: pass
 
+    def _show_busy(self):
+        if self._busy_loading is not None:
+            return
+        self._busy_loading = AnimatedLoadingWindow(self, "Procesando tus últimos clics…")
+        self.update_idletasks()
+        self.update()
+
+    def _hide_busy(self):
+        if self._busy_loading is not None:
+            self._busy_loading.close()
+            self._busy_loading = None
+
     def _build(self):
         self._active_screen="main"
         self.title("Compositor")
@@ -1700,6 +1712,7 @@ class App(tk.Tk):
         self.editor.pack(fill="both",expand=True)
         self.after(100,lambda: self.state("zoomed") if self.winfo_exists() else None)
 
+    @_busy_action
     def generate(self):
         self._persist_state()
         if not self.background:
@@ -1843,11 +1856,15 @@ class App(tk.Tk):
             )
             phases=[]
             for phase_index,group in enumerate(phase_groups,1):
+                self.update_idletasks()
+                self.update()
                 phase_folder=package/f"parte_{phase_index:02d}"
                 phase_folder.mkdir(parents=True,exist_ok=True)
                 mapping=[]
                 phase_files=[]
                 for filename,path,label,note in group:
+                    self.update_idletasks()
+                    self.update()
                     image=self._load_reference(path)
                     image.save(phase_folder/filename,format="WEBP",lossless=True,method=6)
                     mapping.append((filename,label,note))
