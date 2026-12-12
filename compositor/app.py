@@ -15,7 +15,7 @@ from PIL import Image, ImageGrab, ImageOps, ImageTk
 
 APP_VERSION = "0.8e - Independiente"
 IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff"), ("Todos los archivos", "*.*"))
-PERSON_TRAIT_LABELS = (("makeup", "Maquillaje"), ("clothing", "Ropa"), ("footwear", "Calzado"), ("nails", "Uñas"), ("accessories", "Accesorios"))
+PERSON_TRAIT_LABELS = (("makeup", "Maquillaje"), ("footwear", "Calzado"), ("nails", "Uñas"), ("accessories", "Accesorios"))
 BACKGROUND_TRAIT_LABELS = (
     ("architecture", "Arquitectura"), ("walls", "Paredes"), ("floor", "Suelo"),
     ("ceiling", "Techo"), ("doors_windows", "Puertas y ventanas"),
@@ -293,6 +293,7 @@ class App(tk.Tk):
         self.person_clothing_vars=[]
         self.person_clothing_photo_vars=[]
         self.person_clothing_photo_boxes=[]
+        self.person_clothing_rows=[]
         self._component_thumbs=[]
         # La pantalla se reconstruye al entrar/salir del editor; evitar conservar
         # una referencia al selector de vestuario de la pantalla anterior.
@@ -378,7 +379,8 @@ class App(tk.Tk):
             clothing_photo_var=tk.StringVar(value=str(self.people[i].get("clothing_photo",1)))
             self.person_clothing_vars.append(clothing_var)
             self.person_clothing_photo_vars.append(clothing_photo_var)
-            clothing_row=ttk.Frame(box); clothing_row.pack(fill="x",pady=(3,0))
+            clothing_row=ttk.Frame(box)
+            self.person_clothing_rows.append(clothing_row)
             ttk.Checkbutton(clothing_row,text="¿Cogemos la ropa de las fotos de identidad?",
                 variable=clothing_var,command=lambda n=i:self._refresh_person_clothing(n)).pack(anchor="w")
             clothing_choice=ttk.Frame(box)
@@ -1214,7 +1216,11 @@ class App(tk.Tk):
     def _refresh_person_clothing(self,index):
         if index>=len(getattr(self,"person_clothing_photo_boxes",[])): return
         box=self.person_clothing_photo_boxes[index]
-        if self.person_clothing_vars[index].get() and (self.people[index].get("identity") or self.people[index].get("identity_alt")):
+        has_identity=bool(self.people[index].get("identity") or self.people[index].get("identity_alt"))
+        row=self.person_clothing_rows[index]
+        if has_identity: row.pack(fill="x",pady=(3,0))
+        else: row.pack_forget()
+        if self.person_clothing_vars[index].get() and has_identity:
             box.pack(fill="x",pady=(1,2))
         else:
             box.pack_forget()
