@@ -342,7 +342,7 @@ class App(tk.Tk):
         self.hand_foot_zones_status_var=tk.StringVar(value=(f"{len(self.hand_foot_zones)} zona(s) marcada(s)" if self.hand_foot_zones else "Sin zonas marcadas"))
         ttk.Label(hand_foot_controls,textvariable=self.hand_foot_zones_status_var).pack(side="left",padx=(5,0))
         self.interactions_enabled_var=tk.BooleanVar(value=self.interactions_enabled)
-        ttk.Checkbutton(bgbox,text="Interacciones físicas entre personas",variable=self.interactions_enabled_var,
+        ttk.Checkbutton(bgbox,text="Interacciones entre extremidades humanas",variable=self.interactions_enabled_var,
             command=self.toggle_interactions).pack(anchor="w",pady=(1,2))
         interaction_controls=ttk.Frame(bgbox); interaction_controls.pack(fill="x",pady=(0,3))
         self.interaction_zones_button=ttk.Button(interaction_controls,text="Marcar zonas de interacción",
@@ -894,8 +894,8 @@ class App(tk.Tk):
                 traits=person.get("traits",_default_person_traits())
                 supplied=[label for key,label in PERSON_TRAIT_LABELS if traits.get(key,True)]
                 preserved=[label for key,label in PERSON_TRAIT_LABELS if not traits.get(key,True)]
-                people_lines.append("  Aporta persona nueva: "+(", ".join(supplied) if supplied else "ninguno de los cinco rasgos"))
-                people_lines.append("  Conservar de persona original: "+(", ".join(preserved) if preserved else "ninguno de los cinco rasgos"))
+                people_lines.append("  Aporta persona nueva: "+(", ".join(supplied) if supplied else "ninguno de los cuatro rasgos"))
+                people_lines.append("  Conservar de persona original: "+(", ".join(preserved) if preserved else "ninguno de los cuatro rasgos"))
                 if person.get("instruction"):
                     people_lines.append(f"  Instrucción: {person['instruction']}")
         names=payload.get("component_names",{})
@@ -1323,27 +1323,6 @@ class App(tk.Tk):
         if multiple: return filedialog.askopenfilenames(**kwargs)
         path=filedialog.askopenfilename(**kwargs)
         return (path,) if path else ()
-
-    def _ask_existing_pose_action(self,index):
-        win=tk.Toplevel(self)
-        win.title(f"Foto de pose · Persona {index+1}")
-        win.transient(self)
-        win.resizable(False,False)
-        ttk.Label(win,text="Esta persona ya tiene una foto de pose cargada. ¿Qué quieres hacer?",
-            wraplength=360,justify="left").pack(padx=18,pady=(18,12))
-        result={"value":None}
-        buttons=ttk.Frame(win); buttons.pack(fill="x",padx=14,pady=(0,14))
-        def choose(value):
-            result["value"]=value
-            win.destroy()
-        ttk.Button(buttons,text="Sustituir",command=lambda:choose("replace")).pack(side="left",expand=True,fill="x",padx=3)
-        ttk.Button(buttons,text="Eliminar",command=lambda:choose("delete")).pack(side="left",expand=True,fill="x",padx=3)
-        ttk.Button(buttons,text="Cancelar",command=lambda:choose(None)).pack(side="left",expand=True,fill="x",padx=3)
-        win.protocol("WM_DELETE_WINDOW",lambda:choose(None))
-        self._center_window(win,self)
-        win.grab_set()
-        self.wait_window(win)
-        return result["value"]
 
     def choose_person(self,index,kind):
         if kind not in ("identity","identity_alt"): return
@@ -1828,7 +1807,6 @@ class App(tk.Tk):
                 reference_list="\n".join(image_map)
                 trait_names={
                     "makeup":"maquillaje y tratamientos cosméticos faciales",
-                    "clothing":"ropa completa, parte superior e inferior",
                     "footwear":"calzado",
                     "nails":"uñas de ambas manos y ambos pies",
                     "accessories":"accesorios personales y tatuajes: joyas, pendientes, collares, pulseras, relojes, anillos, piercings, gafas, bolsos, cadenas y otros complementos personales"
@@ -1856,10 +1834,9 @@ class App(tk.Tk):
                         )
                     else:
                         individual_memory.append(
-                            f"PERSONA {person_index} — SIN FOTO DE IDENTIDAD: solo hay referencias de pose u otras referencias disponibles. "
-                            "No inventes ni deduzcas una identidad, rostro, piel, cabello ni rasgos personales a partir de la foto de POSE. "
-                            "Conserva la apariencia original de la figura correspondiente y no atribuyas rasgos a una foto de identidad inexistente. "
-                            "La foto de POSE solo determina la postura y las extremidades."
+                            f"PERSONA {person_index} — SIN FOTO DE IDENTIDAD: no hay referencias de identidad para esta persona. "
+                            "No inventes ni deduzcas un rostro, piel, cabello ni rasgos personales. "
+                            "Conserva la apariencia original de la figura correspondiente y no atribuyas características de otra identidad."
                         )
                 individual_memory_text="\n".join(individual_memory) if individual_memory else "No hay personas nuevas seleccionadas."
                 role_rules=(
@@ -1873,7 +1850,7 @@ class App(tk.Tk):
                     "UBICACIÓN, POSTURA Y EXTREMIDADES: la figura original determina la ubicación, escala, orientación espacial, postura, acción y espacio ocupado. No existe una referencia independiente de pose: conserva la postura y acción originales. Utiliza las dos fotografías de identidad de forma complementaria para reconstruir fielmente la anatomía y las proporciones de la persona nueva, sin desplazarla de su ubicación.\n\n"
                     "MAQUILLAJE, CALZADO, UÑAS Y ACCESORIOS: si no existe foto de IDENTIDAD para una persona, conserva sus rasgos originales y no inventes aportaciones nuevas. Cuando exista foto de IDENTIDAD, obedece las casillas visibles de esa persona. Si una casilla está marcada, reproduce "
                     "el rasgo visible en SU fotografía de IDENTIDAD y no lo copies de la figura original ni de otra persona. Si está "
-                    "desmarcada, reproduce el rasgo memorizado de SU figura original. ROPA incluye parte superior e inferior, capas, "
+                    "desmarcada, reproduce el rasgo memorizado de SU figura original. "
                     "corte, longitud, ajuste, colores, tejidos, estampados, costuras y cierres. CALZADO incluye zapatos, botas, "
                     "zapatillas y sandalias. UÑAS incluye ambas manos y ambos pies, respetando longitud, forma, diseño y acabado. "
                     "ACCESORIOS incluye joyas y complementos personales: pendientes, collares, pulseras, relojes, anillos, piercings, tatuajes, gafas, bolsos, cadenas y otros accesorios. "
@@ -1913,9 +1890,9 @@ class App(tk.Tk):
                         )
                     if self.interactions_enabled:
                         zone_protocol_rules += (
-                            "ZONAS DE INTERACCIÓN FÍSICA MARCADAS POR EL USUARIO:\n"
+                            "ZONAS DE INTERACCIÓN ENTRE EXTREMIDADES HUMANAS MARCADAS POR EL USUARIO:\n"
                             + "\n".join(interaction_zone_lines) + "\n"
-                            + "La casilla está activada. Cada recuadro señala una interacción completa entre personas, no una extremidad aislada. Identifica todas las personas implicadas y asigna cada brazo, mano, pierna, pie y dedo a su propietario anatómico. Analiza abrazos, manos que se sujetan o apoyan, brazos entrelazados, piernas cruzadas, contactos y superposiciones; determina qué parte pasa delante y cuál detrás, los puntos de contacto, la continuidad desde el hombro o la cadera y las oclusiones. Mantén la pose y la acción previstas; no intercambies, dupliques, fusiones ni desconectes extremidades. No cambies elementos fuera de los recuadros salvo los ajustes mínimos imprescindibles para mantener continuidad anatómica.\n"
+                            + "La casilla está activada. Cada recuadro señala una interacción completa entre dos o más extremidades humanas, que pueden pertenecer a una o varias personas; no es una extremidad aislada. Identifica el propietario anatómico de cada brazo, mano, pierna, pie y dedo. Analiza abrazos, manos que se sujetan o apoyan, brazos entrelazados, piernas cruzadas, contactos y superposiciones; determina qué parte pasa delante y cuál detrás, los puntos de contacto, la continuidad desde el hombro o la cadera y las oclusiones. Mantén la pose y la acción previstas; no intercambies, dupliques, fusiones ni desconectes extremidades. No cambies elementos fuera de los recuadros salvo los ajustes mínimos imprescindibles para mantener continuidad anatómica.\n"
                         )
                     zone_protocol_rules += (
                         "Estas coordenadas son referencias de las zonas seleccionadas y deben incorporarse dentro de los pasos 1, 2, 4, 5, 8, 9 y 11 de la secuencia global unificada. No constituyen una secuencia adicional ni modifican el orden de los 11 pasos. En continuaciones, aplica las mismas referencias sobre la imagen acumulada y conserva los aciertos anteriores."
