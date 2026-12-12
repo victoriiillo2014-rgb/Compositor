@@ -71,6 +71,10 @@ class Compositor08eIdentityTests(unittest.TestCase):
         self.assertIn('self.canvas.bind("<MouseWheel>",self._wheel_zoom)', APP)
         self.assertIn("def zoom_at(self,factor,event):", APP)
         self.assertIn("def _pan_drag(self,event):", APP)
+        self.assertIn('self.canvas.bind("<Shift-B1-Motion>",self._pan_drag)', APP)
+        self.assertIn("self.canvas.scan_dragto(event.x,event.y,gain=1)", APP)
+        self.assertIn("Elige solo los espejos, no las partes reales que reflejan.", APP)
+        self.assertIn('self.instructions.pack(fill="both",expand=True)', APP)
         self.assertIn("Casilla CALZADO desmarcada", APP)
         self.assertIn("Casilla CALZADO marcada", APP)
 
@@ -96,9 +100,9 @@ class Compositor08eIdentityTests(unittest.TestCase):
         self.assertIn('comp.grid(row=1,column=1,columnspan=4,sticky="nsew"', APP)
 
     def test_version_is_09a(self):
-        self.assertIn('APP_VERSION = "0.9a"', APP)
-        self.assertIn('"version": "0.9a"', VERSION)
-        self.assertIn("0.9a", VERSION_INFO)
+        self.assertIn('APP_VERSION = "0.9b"', APP)
+        self.assertIn('"version": "0.9b"', VERSION)
+        self.assertIn("0.9b", VERSION_INFO)
 
 
 if __name__ == "__main__":
