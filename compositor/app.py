@@ -857,7 +857,7 @@ class App(tk.Tk):
         def tick():
             if not win.winfo_exists(): self._final_photo_wait_active=False; return
             n=state["seconds"]
-            label.configure(text=f"Esperando a que termines de generar la imagen…\n\n{n} segundos")
+            label.configure(text=f"Esperando a que termines de generar la imagen…\\n\\n{n} segundos")
             if n<=0: question(); return
             state["seconds"]-=1; win.after(1000,tick)
         self._center_window(win,self); win.grab_set()
@@ -924,7 +924,7 @@ class App(tk.Tk):
                 win.destroy()
                 self.status.configure(text=f"Diseño guardado: {path.name}")
                 self._cleanup_generation_package()
-                messagebox.showinfo("Diseño guardado correctamente",f"Se ha guardado el archivo completo:\n{path}",parent=self)
+                messagebox.showinfo("Diseño guardado correctamente",f"Se ha guardado el archivo completo:\\n{path}",parent=self)
                 generation_window=getattr(self,"_generation_window",None)
                 if generation_window is not None:
                     try:
@@ -1238,7 +1238,7 @@ class App(tk.Tk):
     def clear_project(self):
         if not messagebox.askyesno(
             "Borrar proyecto",
-            "¿Quieres borrar el proyecto actual y empezar uno nuevo?\n\n"
+            "¿Quieres borrar el proyecto actual y empezar uno nuevo?\\n\\n"
             "Se quitarán el fondo, las fotos de personas, los componentes, las instrucciones "
             "y la composición guardada. Los paquetes de generación anteriores no se borrarán.",
             parent=self
