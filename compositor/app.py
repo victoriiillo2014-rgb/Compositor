@@ -13,7 +13,7 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageGrab, ImageOps, ImageTk
 
-APP_VERSION = "0.8e - Independiente"
+APP_VERSION = "0.9a"
 IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff"), ("Todos los archivos", "*.*"))
 PERSON_TRAIT_LABELS = (("makeup", "Maquillaje"), ("footwear", "Calzado"), ("nails", "Uñas"), ("accessories", "Accesorios"))
 BACKGROUND_TRAIT_LABELS = (
@@ -56,7 +56,7 @@ class HairCropDialog:
     """Recorte con zoom y selección rectangular, siguiendo el comportamiento de Cambiador."""
     def __init__(self,parent,image,slot_label="referencia",allow_full_image=False):
         self.image=image.copy(); self.result=None; self.scale=min(850/image.width,570/image.height,1.0)
-        self.start=None; self.rect=None; self.photo=None
+        self.start=None; self.rect=None; self.photo=None; self._pan_origin=None
         self.win=tk.Toplevel(parent); self.win.title(f"Seleccionar zona de {slot_label}")
         self.win.geometry("1000x760"); self.win.minsize(600,450); self.win.transient(parent)
         try: self.win.state("zoomed")
@@ -152,6 +152,15 @@ class MirrorSelectionDialog:
         self.canvas.bind("<ButtonPress-1>",self.begin)
         self.canvas.bind("<B1-Motion>",self.drag)
         self.canvas.bind("<ButtonRelease-1>",self.finish)
+        self.canvas.bind("<MouseWheel>",self._wheel_zoom)
+        self.canvas.bind("<Button-4>",lambda _e:self.zoom_at(1.2,_e))
+        self.canvas.bind("<Button-5>",lambda _e:self.zoom_at(1/1.2,_e))
+        self.canvas.bind("<ButtonPress-2>",self._pan_begin)
+        self.canvas.bind("<B2-Motion>",self._pan_drag)
+        self.canvas.bind("<ButtonRelease-2>",self._pan_end)
+        self.canvas.bind("<ButtonPress-3>",self._pan_begin)
+        self.canvas.bind("<B3-Motion>",self._pan_drag)
+        self.canvas.bind("<ButtonRelease-3>",self._pan_end)
         self.draw()
         self.win.bind("<Escape>",lambda _e:self.win.destroy())
         parent.wait_window(self.win)
@@ -173,8 +182,30 @@ class MirrorSelectionDialog:
         self.counter.set(self._count_text())
     def fit(self):
         self.scale=min(900/self.image.width,570/self.image.height,1.0); self.draw()
+        self.canvas.xview_moveto(0); self.canvas.yview_moveto(0)
     def zoom(self,factor):
         self.scale=max(.1,min(5.0,self.scale*factor)); self.draw()
+    def _wheel_zoom(self,event):
+        self.zoom_at(1.2 if event.delta>0 else 1/1.2,event)
+        return "break"
+    def zoom_at(self,factor,event):
+        old_w=max(1,int(self.image.width*self.scale)); old_h=max(1,int(self.image.height*self.scale))
+        image_x=self.canvas.canvasx(event.x)/old_w; image_y=self.canvas.canvasy(event.y)/old_h
+        self.scale=max(.1,min(5.0,self.scale*factor)); self.draw()
+        new_w=max(1,int(self.image.width*self.scale)); new_h=max(1,int(self.image.height*self.scale))
+        self.canvas.xview_moveto(max(0,min(1,(image_x*new_w-event.x)/new_w)))
+        self.canvas.yview_moveto(max(0,min(1,(image_y*new_h-event.y)/new_h)))
+    def _pan_begin(self,event):
+        self._pan_origin=(event.x,event.y,self.canvas.canvasx(event.x),self.canvas.canvasy(event.y))
+        self.canvas.configure(cursor="fleur")
+    def _pan_drag(self,event):
+        if not self._pan_origin:return
+        sx,sy,cx,cy=self._pan_origin
+        self.canvas.xview_moveto(max(0,(cx-(event.x-sx))/max(1,int(self.image.width*self.scale))))
+        self.canvas.yview_moveto(max(0,(cy-(event.y-sy))/max(1,int(self.image.height*self.scale))))
+    def _pan_end(self,_event):
+        self._pan_origin=None
+        self.canvas.configure(cursor="")
     def begin(self,event):
         x,y=self.canvas.canvasx(event.x),self.canvas.canvasy(event.y)
         self.start=(x,y)
@@ -352,7 +383,6 @@ class App(tk.Tk):
         self.interaction_zones_button.pack(side="left",fill="x",expand=True)
         self.interaction_zones_status_var=tk.StringVar(value=(f"{len(self.interaction_zones)} zona(s) marcada(s)" if self.interaction_zones else "Sin zonas marcadas"))
         ttk.Label(interaction_controls,textvariable=self.interaction_zones_status_var).pack(side="left",padx=(5,0))
-        ttk.Button(bgbox,text="Rasgos a respetar",command=self.edit_background_traits).pack(fill="x",pady=(0,4))
         self.background_thumb=ttk.Label(bgbox,text="Sin fondo seleccionado",anchor="center")
         self.background_thumb.pack(fill="both",expand=True,pady=3)
         ttk.Label(bgbox,text="Resolución de referencia").pack(anchor="w")
@@ -1488,36 +1518,6 @@ class App(tk.Tk):
         except Exception as exc:
             messagebox.showerror("No se pudo preparar el fondo",str(exc),parent=self)
 
-    def edit_background_traits(self):
-        win=tk.Toplevel(self); win.title("Rasgos a respetar del fondo")
-        win.geometry("520x590"); win.minsize(460,480); win.transient(self)
-        outer=ttk.Frame(win,padding=14); outer.pack(fill="both",expand=True)
-        ttk.Label(outer,text="Describe cada rasgo con una sola palabra. "
-            "La IA utilizará estas indicaciones para conservar las características del fondo original.",
-            wraplength=480,justify="left").pack(anchor="w",pady=(0,10))
-        fields={}
-        for key,label in BACKGROUND_TRAIT_LABELS:
-            row=ttk.Frame(outer); row.pack(fill="x",pady=2)
-            ttk.Label(row,text=label,width=23).pack(side="left")
-            value=tk.StringVar(value=self.background_traits.get(key,""))
-            ttk.Entry(row,textvariable=value).pack(side="left",fill="x",expand=True)
-            fields[key]=value
-        buttons=ttk.Frame(outer); buttons.pack(fill="x",pady=(12,0))
-        def accept():
-            values={}
-            for key,label in BACKGROUND_TRAIT_LABELS:
-                value=fields[key].get().strip()
-                if value and len(value.split())!=1:
-                    messagebox.showwarning("Una sola palabra",f"El rasgo «{label}» debe describirse con una sola palabra.",parent=win)
-                    return
-                values[key]=value
-            self.background_traits=values
-            self._persist_state()
-            win.destroy()
-        ttk.Button(buttons,text="Cancelar",command=win.destroy).pack(side="right",padx=(6,0))
-        ttk.Button(buttons,text="Aceptar",command=accept).pack(side="right")
-        self._center_window(win,self); win.grab_set()
-
     def _refresh_background_thumbnail(self):
         label=getattr(self,"background_thumb",None)
         if label is None: return
@@ -1754,16 +1754,6 @@ class App(tk.Tk):
                 "el contenido exterior."
                 if self._respect_original_frame else ""
             )
-            background_trait_lines=[
-                f"- {label}: {value}" for key,label in BACKGROUND_TRAIT_LABELS
-                if (value:=self.background_traits.get(key,"").strip())
-            ]
-            background_traits_instruction=(
-                "\n\nRASGOS DEL FONDO QUE DEBES RESPETAR (indicaciones de una sola palabra):\n"
-                + "\n".join(background_trait_lines)
-                + "\nConserva estos rasgos en la fotografía de fondo. No los sustituyas ni los reinterpretes."
-                if background_trait_lines else ""
-            )
             quality_rules=(
                 f"\n\nRESOLUCIÓN Y ENCUADRE: conserva exactamente la orientación, proporción y encuadre "
                 f"de la fotografía BASE de fondo ({base_width} × {base_height} píxeles). "
@@ -1780,7 +1770,7 @@ class App(tk.Tk):
                 "de rostros, ojos, cabello, piel, ropa, uñas, materiales y escenario. Los detalles deben seguir "
                 "siendo definidos al ampliar la imagen; evita desenfoque, suavizado excesivo, pixelación, artefactos "
                 "de compresión, sobreenfoque artificial y aspecto CGI."
-                + frame_modifier + background_traits_instruction
+                + frame_modifier
             )
             phases=[]
             for phase_index,group in enumerate(phase_groups,1):
@@ -1860,7 +1850,7 @@ class App(tk.Tk):
                     "MAQUILLAJE, CALZADO, UÑAS Y ACCESORIOS: si no existe foto de IDENTIDAD para una persona, conserva sus rasgos originales y no inventes aportaciones nuevas. Cuando exista foto de IDENTIDAD, obedece las casillas visibles de esa persona. Si una casilla está marcada, reproduce "
                     "el rasgo visible en SU fotografía de IDENTIDAD y no lo copies de la figura original ni de otra persona. Si está "
                     "desmarcada, reproduce el rasgo memorizado de SU figura original. "
-                    "CALZADO incluye zapatos, botas, "
+                    "CALZADO incluye zapatos, botas, zapatillas y sandalias. Casilla CALZADO desmarcada: conserva exactamente el calzado de la figura original de la fotografía BASE y no lo sustituyas por el de las referencias de identidad. Casilla CALZADO marcada: sustitúyelo por el calzado visible de las fotos de identidad de esa misma persona. No intercambies calzado entre personas ni inventes un modelo que no se distinga. "
                     "zapatillas y sandalias. UÑAS incluye ambas manos y ambos pies, respetando longitud, forma, diseño y acabado. "
                     "ACCESORIOS incluye joyas y complementos personales: pendientes, collares, pulseras, relojes, anillos, piercings, tatuajes, gafas, bolsos, cadenas y otros accesorios. "
                     "MAQUILLAJE incluye cosméticos, pintura facial, cremas, mascarillas, geles, lociones y tratamientos visibles. "
