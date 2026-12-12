@@ -13,7 +13,7 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageGrab, ImageOps, ImageTk, ImageSequence
 
-APP_VERSION = "0.9a"
+APP_VERSION = "0.9b"
 IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff"), ("Todos los archivos", "*.*"))
 PERSON_TRAIT_LABELS = (("makeup", "Maquillaje"), ("footwear", "Calzado"), ("nails", "Uñas"), ("accessories", "Accesorios"))
 BACKGROUND_TRAIT_LABELS = (
@@ -128,6 +128,9 @@ class MirrorSelectionDialog:
         try: self.win.state("zoomed")
         except tk.TclError: pass
         selection_help=(help_text or "Marca con el ratón cada espejo o superficie de espejo. Puedes señalar varias zonas en la misma fotografía.") + "\nRueda del ratón: acercar/alejar. Arrastra con el botón derecho o la rueda pulsada para desplazar la fotografía."
+        if zone_label.lower()=="espejo":
+            selection_help += "\\nIMPORTANTE: Elige solo los espejos, no las partes reales que reflejan."
+        selection_help += "\\nPara desplazar: Mayús + botón izquierdo y arrastrar. También puedes usar el botón derecho o la rueda pulsada."
         ttk.Label(self.win,text=selection_help,wraplength=900,justify="center").pack(pady=(10,5))
         tools=ttk.Frame(self.win); tools.pack(fill="x",padx=10)
         ttk.Button(tools,text="−",width=4,command=lambda:self.zoom(0.8)).pack(side="left")
@@ -155,6 +158,9 @@ class MirrorSelectionDialog:
         self.canvas.bind("<MouseWheel>",self._wheel_zoom)
         self.canvas.bind("<Button-4>",lambda _e:self.zoom_at(1.2,_e))
         self.canvas.bind("<Button-5>",lambda _e:self.zoom_at(1/1.2,_e))
+        self.canvas.bind("<Shift-ButtonPress-1>",self._pan_begin)
+        self.canvas.bind("<Shift-B1-Motion>",self._pan_drag)
+        self.canvas.bind("<Shift-ButtonRelease-1>",self._pan_end)
         self.canvas.bind("<ButtonPress-2>",self._pan_begin)
         self.canvas.bind("<B2-Motion>",self._pan_drag)
         self.canvas.bind("<ButtonRelease-2>",self._pan_end)
@@ -196,16 +202,18 @@ class MirrorSelectionDialog:
         self.canvas.xview_moveto(max(0,min(1,(image_x*new_w-event.x)/new_w)))
         self.canvas.yview_moveto(max(0,min(1,(image_y*new_h-event.y)/new_h)))
     def _pan_begin(self,event):
-        self._pan_origin=(event.x,event.y,self.canvas.canvasx(event.x),self.canvas.canvasy(event.y))
+        self.canvas.scan_mark(event.x,event.y)
+        self._pan_origin=True
         self.canvas.configure(cursor="fleur")
+        return "break"
     def _pan_drag(self,event):
-        if not self._pan_origin:return
-        sx,sy,cx,cy=self._pan_origin
-        self.canvas.xview_moveto(max(0,(cx-(event.x-sx))/max(1,int(self.image.width*self.scale))))
-        self.canvas.yview_moveto(max(0,(cy-(event.y-sy))/max(1,int(self.image.height*self.scale))))
+        if not self._pan_origin:return "break"
+        self.canvas.scan_dragto(event.x,event.y,gain=1)
+        return "break"
     def _pan_end(self,_event):
         self._pan_origin=None
         self.canvas.configure(cursor="")
+        return "break"
     def begin(self,event):
         x,y=self.canvas.canvasx(event.x),self.canvas.canvasy(event.y)
         self.start=(x,y)
@@ -399,7 +407,8 @@ class App(tk.Tk):
         # una referencia al selector de vestuario de la pantalla anterior.
         # Pantalla principal compacta: todo el contenido cabe sin barra vertical.
         self.columnconfigure(0, weight=1)
-        self.rowconfigure(1, weight=1)
+        self.rowconfigure(1, weight=3)
+        self.rowconfigure(2, weight=1)
         bar=ttk.Frame(self,padding=(8,5)); bar.grid(row=0,column=0,sticky="ew")
         workspace=ttk.Frame(self,padding=(8,0,8,2))
         workspace.grid(row=1,column=0,sticky="nsew")
@@ -408,10 +417,11 @@ class App(tk.Tk):
         content_frame=ttk.Frame(workspace)
         content_frame.grid(row=0,column=0,sticky="nsew")
         content_frame.columnconfigure(0,weight=1)
-        ttk.Button(bar,text="📋 Generar",command=self.generate).pack(side="left",padx=3)
+        ttk.Style().configure("Generate.TButton",font=("Segoe UI",10,"bold"),padding=(10,5))
+        ttk.Button(bar,text="📋 Generar",command=self.generate,style="Generate.TButton").pack(side="left",padx=3)
         ttk.Button(bar,text="🌐 Abrir Gemini",command=lambda:self.open_url("https://gemini.google.com/")).pack(side="left",padx=3)
-        ttk.Button(bar,text="🔎 Abrir Google IA",command=lambda:self.open_url("https://www.google.com/webhp?hl=es")).pack(side="left",padx=3)
         ttk.Button(bar,text="🤖 Abrir ChatGPT",command=lambda:self.open_url("https://chatgpt.com/")).pack(side="left",padx=3)
+        ttk.Button(bar,text="🔎 Abrir Google IA",command=lambda:self.open_url("https://www.google.com/webhp?hl=es")).pack(side="left",padx=3)
         self.cambiador_button=ttk.Button(bar,text="Cambiador",command=self.configure_cambiador)
         self.cambiador_button.pack(side="left",padx=3)
         if self._valid_cambiador_installation(self.cambiador_exe): self.cambiador_button.configure(text="Cambiador OK")
@@ -512,13 +522,13 @@ class App(tk.Tk):
         ttk.Button(action_top,text="Instrucción",command=self.edit_component_instruction).pack(side="left",padx=(3,0))
         ttk.Button(actions,text="Quitar seleccionado",command=self.remove_components).pack(fill="x",pady=(4,0))
         self._refresh_pieces()
-        lower=ttk.Frame(self,padding=(8,2)); lower.grid(row=2,column=0,sticky="ew")
+        lower=ttk.Frame(self,padding=(8,2)); lower.grid(row=2,column=0,sticky="nsew")
         instruction_header=ttk.Frame(lower); instruction_header.pack(fill="x")
         ttk.Label(instruction_header,text="Instrucciones adicionales:").pack(side="left")
         self.respect_original_frame_var=tk.BooleanVar(value=self._respect_original_frame)
         ttk.Checkbutton(instruction_header,text="Respetar escena y encuadre original",
             variable=self.respect_original_frame_var,command=self._persist_state).pack(side="right")
-        self.instructions=tk.Text(lower,height=2,wrap="word"); self.instructions.pack(fill="x")
+        self.instructions=tk.Text(lower,height=3,wrap="word"); self.instructions.pack(fill="both",expand=True)
         row=ttk.Frame(lower); row.pack(anchor="center",pady=3)
         self.delete_comp_button=ttk.Button(row,text="Borrar escena",command=self.delete_composition)
         self.compose_button=ttk.Button(row,text="Editar escena" if self.saved_layout else "Crear escena",command=self.open_composition)
