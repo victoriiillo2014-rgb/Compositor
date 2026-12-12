@@ -285,24 +285,6 @@ class AnimatedLoadingWindow:
             pass
 
 
-def _busy_action(method):
-    def wrapped(self, *args, **kwargs):
-        # No mostrar la espera mientras se solicitan referencias o confirmaciones.
-        if (not getattr(self, "background", None)
-                or (getattr(self, "contains_mirrors", False) and not getattr(self, "mirror_zones", []))
-                or (getattr(self, "interactions_enabled", False) and not getattr(self, "interaction_zones", []))
-                or not getattr(self, "saved_layout", None)):
-            return method(self, *args, **kwargs)
-        self._show_busy()
-        try:
-            return method(self, *args, **kwargs)
-        finally:
-            self._hide_busy()
-    wrapped.__name__ = method.__name__
-    wrapped.__doc__ = method.__doc__
-    return wrapped
-
-
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -1725,7 +1707,6 @@ class App(tk.Tk):
         self.editor.pack(fill="both",expand=True)
         self.after(100,lambda: self.state("zoomed") if self.winfo_exists() else None)
 
-    @_busy_action
     def generate(self):
         self._persist_state()
         if not self.background:
@@ -1740,6 +1721,7 @@ class App(tk.Tk):
         if not self.saved_layout:
             if not messagebox.askyesno("Composición sin guardar","Todavía no has guardado la distribución del lienzo. ¿Quieres generar igualmente usando las referencias y la cuadrícula completa?",parent=self):
                 return
+        self._show_busy()
         try:
             refs=[("fondo_escena.webp",self.background,"FONDO / AMBIENTACIÓN","")]
             for i,p in enumerate(self.people,1):
@@ -2104,6 +2086,8 @@ class App(tk.Tk):
             self._show_generation_window(package,phases)
         except Exception as exc:
             messagebox.showerror("No se pudo preparar la composición",str(exc),parent=self)
+        finally:
+            self._hide_busy()
 
     @staticmethod
     def _load_reference(path):
