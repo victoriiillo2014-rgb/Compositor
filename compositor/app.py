@@ -373,6 +373,7 @@ class App(tk.Tk):
                 setattr(self,f"person_thumb_{i}_{kind}",label)
                 ttk.Label(tile,text=caption,font=("Segoe UI",7,"bold")).pack()
             self._refresh_person_thumbnails(i)
+            ttk.Label(box,text="Procura que entre las dos fotos se aprecie la mayor parte posible del cuerpo, mostrando zonas o perspectivas complementarias.",wraplength=210,justify="left",font=("Segoe UI",7)).pack(anchor="w",pady=(2,0))
             clothing_var=tk.BooleanVar(value=bool(self.people[i].get("use_identity_clothing",False)))
             clothing_photo_var=tk.StringVar(value=str(self.people[i].get("clothing_photo",1)))
             self.person_clothing_vars.append(clothing_var)
@@ -1851,7 +1852,7 @@ class App(tk.Tk):
                     "MAQUILLAJE, CALZADO, UÑAS Y ACCESORIOS: si no existe foto de IDENTIDAD para una persona, conserva sus rasgos originales y no inventes aportaciones nuevas. Cuando exista foto de IDENTIDAD, obedece las casillas visibles de esa persona. Si una casilla está marcada, reproduce "
                     "el rasgo visible en SU fotografía de IDENTIDAD y no lo copies de la figura original ni de otra persona. Si está "
                     "desmarcada, reproduce el rasgo memorizado de SU figura original. "
-                    "corte, longitud, ajuste, colores, tejidos, estampados, costuras y cierres. CALZADO incluye zapatos, botas, "
+                    "CALZADO incluye zapatos, botas, "
                     "zapatillas y sandalias. UÑAS incluye ambas manos y ambos pies, respetando longitud, forma, diseño y acabado. "
                     "ACCESORIOS incluye joyas y complementos personales: pendientes, collares, pulseras, relojes, anillos, piercings, tatuajes, gafas, bolsos, cadenas y otros accesorios. "
                     "MAQUILLAJE incluye cosméticos, pintura facial, cremas, mascarillas, geles, lociones y tratamientos visibles. "
