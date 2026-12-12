@@ -6,6 +6,7 @@ APP = (ROOT / "compositor" / "app.py").read_text(encoding="utf-8")
 RULES = (ROOT / "compositor" / "image_instructions.py").read_text(encoding="utf-8")
 VERSION = (ROOT / "version.json").read_text(encoding="utf-8")
 VERSION_INFO = (ROOT / "version_info.txt").read_text(encoding="utf-8")
+GENERATOR = (ROOT / "generar_icono.py").read_text(encoding="utf-8")
 
 
 class Compositor08eIdentityTests(unittest.TestCase):
@@ -79,6 +80,16 @@ class Compositor08eIdentityTests(unittest.TestCase):
         self.assertIn("Procesando tus últimos clics", APP)
         self.assertIn('with_name("precarga.gif")', APP)
         self.assertIn("ImageSequence.Iterator(source)", APP)
+
+    def test_09a_style_rules_preserve_nail_colors_and_leg_anatomy(self):
+        self.assertIn("Fidelidad de los estilos artísticos y control de defectos", RULES)
+        self.assertIn("No inventes colores, no mezcles tonos", RULES)
+        self.assertIn("Cada pie debe pertenecer a la pierna correcta", RULES)
+        self.assertIn("No alteres un estilo que ya represente correctamente", RULES)
+
+    def test_09a_icon_generator_creates_compositor_gif(self):
+        self.assertIn('gif_path = Path("compositor") / "precarga.gif"', GENERATOR)
+        self.assertIn('duration=75, loop=0', GENERATOR)
 
     def test_09a_component_gallery_uses_lower_right_area(self):
         self.assertIn("refs.rowconfigure(1,weight=1)", APP)
