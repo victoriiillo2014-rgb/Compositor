@@ -54,7 +54,7 @@ jobs:
           2. Ejecuta Compositor.exe.
           3. Selecciona el fondo y, para cada identidad, carga una foto principal y una foto alternativa. Procura que entre ambas se aprecie la mayor parte posible del cuerpo, mostrando zonas o perspectivas complementarias. Las casillas de rasgos aparecen al cargar una identidad. La ropa se conserva de la persona original salvo que marques «¿Cogemos la ropa de las fotos de identidad?» y elijas Foto 1 o Foto 2. Ya no se utiliza una foto de pose independiente.
           4. Pulsa Crear escena para distribuir las piezas sobre la cuadrícula.
-          5. Recorta el fondo si lo necesitas y configura «(eliminado en 0.9a)» con una sola palabra por rasgo. Usa Guardar como para crear un archivo .compositor independiente con todas las imágenes y la composición editable.
+          5. Usa Guardar como para crear un archivo .compositor independiente con todas las imágenes y la composición editable.
           6. Usa Precargar montaje para abrir ese archivo y continuar editándolo.
           7. Pulsa Generar para preparar cada parte con la cabecera general, Texto 1 completo, instrucciones específicas y hasta 7 imágenes (máximo 10 archivos). Envía las partes en orden en una misma conversación. La generación única y la parte 1 se revisan al final; desde la parte 2 se revisa primero la imagen anterior y después el nuevo resultado.
 
@@ -67,5 +67,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Compositor-0.9a-independiente
-          path: Compositor-0.8e-independiente.zip
+          path: Compositor-0.9a-independiente.zip
           if-no-files-found: error
