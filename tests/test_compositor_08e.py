@@ -100,13 +100,13 @@ class Compositor08eIdentityTests(unittest.TestCase):
         self.assertIn('comp.grid(row=1,column=1,columnspan=4,sticky="nsew"', APP)
 
     def test_version_is_09a(self):
-        self.assertIn('APP_VERSION = "0.9b"', APP)
+        self.assertIn('APP_VERSION = "0.9b3"', APP)
         self.assertIn("ESTILO VISUAL GTA ÚNICAMENTE", APP)
         self.assertIn("sombreado pictórico mediante bloques de color tipo cel-shading", APP)
         self.assertIn("identidad diferenciada de cada una", APP)
         self.assertIn("SIN TEXTOS NI LOGOTIPOS", APP)
         self.assertIn('justify="center",font=("Segoe UI",7)).pack(anchor="center",pady=(2,0))', APP)
-        self.assertIn('"version": "0.9b"', VERSION)
+        self.assertIn('"version": "0.9b3"', VERSION)
         self.assertIn("0.9b", VERSION_INFO)
 
 
