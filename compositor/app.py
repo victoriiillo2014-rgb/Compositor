@@ -287,6 +287,12 @@ class AnimatedLoadingWindow:
 
 def _busy_action(method):
     def wrapped(self, *args, **kwargs):
+        # No mostrar la espera mientras se solicitan referencias o confirmaciones.
+        if (not getattr(self, "background", None)
+                or (getattr(self, "contains_mirrors", False) and not getattr(self, "mirror_zones", []))
+                or (getattr(self, "interactions_enabled", False) and not getattr(self, "interaction_zones", []))
+                or not getattr(self, "saved_layout", None)):
+            return method(self, *args, **kwargs)
         self._show_busy()
         try:
             return method(self, *args, **kwargs)
