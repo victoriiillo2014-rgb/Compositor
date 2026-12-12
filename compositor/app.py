@@ -1168,11 +1168,13 @@ class App(tk.Tk):
         if additional_comments is None: return
         self._saved_additional_comments=additional_comments
         payload["additional_comments"]=additional_comments
+        self._show_busy()
         temp_path=Path(destination).with_name(Path(destination).name+".tmp")
         try:
             asset_map={}
             with zipfile.ZipFile(temp_path,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as archive:
                 for index,path in enumerate(paths,1):
+                    self.update_idletasks(); self.update()
                     source=Path(path)
                     if not source.is_file(): raise FileNotFoundError(f"No se encuentra una fotografía: {source}")
                     internal=f"assets/recurso_{index:04d}{source.suffix.lower() or '.img'}"
@@ -1199,12 +1201,15 @@ class App(tk.Tk):
             try: temp_path.unlink(missing_ok=True)
             except Exception: pass
             messagebox.showerror("No se pudo guardar",str(exc),parent=self)
+        finally:
+            self._hide_busy()
 
     def load_project_file(self):
         source=filedialog.askopenfilename(parent=self,title="Recuperar fotomontaje",
             initialdir=self.folder_settings.get("preload",str(self.designs_dir)),
             filetypes=[("Proyecto Compositor","*.compositor"),("Todos los archivos","*.*")])
         if not source:return
+        self._show_busy()
         try:
             with zipfile.ZipFile(source,"r") as archive:
                 if archive.testzip(): raise ValueError("El archivo comprimido está dañado.")
@@ -1234,6 +1239,8 @@ class App(tk.Tk):
                     self.status.configure(text=f"Fotomontaje recuperado: {Path(source).name}. Puedes seguir editándolo.")
         except Exception as exc:
             messagebox.showerror("No se pudo recuperar",str(exc),parent=self)
+        finally:
+            self._hide_busy()
 
     def clear_project(self):
         if not messagebox.askyesno(
