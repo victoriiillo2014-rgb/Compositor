@@ -13,7 +13,7 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageGrab, ImageOps, ImageTk, ImageSequence
 
-APP_VERSION = "0.9a"
+APP_VERSION = "0.9b"
 IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff"), ("Todos los archivos", "*.*"))
 PERSON_TRAIT_LABELS = (("makeup", "Maquillaje"), ("footwear", "Calzado"), ("nails", "Uñas"), ("accessories", "Accesorios"))
 BACKGROUND_TRAIT_LABELS = (
@@ -128,6 +128,9 @@ class MirrorSelectionDialog:
         try: self.win.state("zoomed")
         except tk.TclError: pass
         selection_help=(help_text or "Marca con el ratón cada espejo o superficie de espejo. Puedes señalar varias zonas en la misma fotografía.") + "\nRueda del ratón: acercar/alejar. Arrastra con el botón derecho o la rueda pulsada para desplazar la fotografía."
+        if zone_label.lower()=="espejo":
+            selection_help += "\nIMPORTANTE: Elige solo los espejos, no las partes reales que reflejan."
+        selection_help += "\nPara desplazar: Mayús + botón izquierdo y arrastrar. También puedes usar el botón derecho o la rueda pulsada."
         ttk.Label(self.win,text=selection_help,wraplength=900,justify="center").pack(pady=(10,5))
         tools=ttk.Frame(self.win); tools.pack(fill="x",padx=10)
         ttk.Button(tools,text="−",width=4,command=lambda:self.zoom(0.8)).pack(side="left")
@@ -155,6 +158,9 @@ class MirrorSelectionDialog:
         self.canvas.bind("<MouseWheel>",self._wheel_zoom)
         self.canvas.bind("<Button-4>",lambda _e:self.zoom_at(1.2,_e))
         self.canvas.bind("<Button-5>",lambda _e:self.zoom_at(1/1.2,_e))
+        self.canvas.bind("<Shift-ButtonPress-1>",self._pan_begin)
+        self.canvas.bind("<Shift-B1-Motion>",self._pan_drag)
+        self.canvas.bind("<Shift-ButtonRelease-1>",self._pan_end)
         self.canvas.bind("<ButtonPress-2>",self._pan_begin)
         self.canvas.bind("<B2-Motion>",self._pan_drag)
         self.canvas.bind("<ButtonRelease-2>",self._pan_end)
@@ -196,16 +202,18 @@ class MirrorSelectionDialog:
         self.canvas.xview_moveto(max(0,min(1,(image_x*new_w-event.x)/new_w)))
         self.canvas.yview_moveto(max(0,min(1,(image_y*new_h-event.y)/new_h)))
     def _pan_begin(self,event):
-        self._pan_origin=(event.x,event.y,self.canvas.canvasx(event.x),self.canvas.canvasy(event.y))
+        self.canvas.scan_mark(event.x,event.y)
+        self._pan_origin=True
         self.canvas.configure(cursor="fleur")
+        return "break"
     def _pan_drag(self,event):
-        if not self._pan_origin:return
-        sx,sy,cx,cy=self._pan_origin
-        self.canvas.xview_moveto(max(0,(cx-(event.x-sx))/max(1,int(self.image.width*self.scale))))
-        self.canvas.yview_moveto(max(0,(cy-(event.y-sy))/max(1,int(self.image.height*self.scale))))
+        if not self._pan_origin:return "break"
+        self.canvas.scan_dragto(event.x,event.y,gain=1)
+        return "break"
     def _pan_end(self,_event):
         self._pan_origin=None
         self.canvas.configure(cursor="")
+        return "break"
     def begin(self,event):
         x,y=self.canvas.canvasx(event.x),self.canvas.canvasy(event.y)
         self.start=(x,y)
@@ -399,7 +407,8 @@ class App(tk.Tk):
         # una referencia al selector de vestuario de la pantalla anterior.
         # Pantalla principal compacta: todo el contenido cabe sin barra vertical.
         self.columnconfigure(0, weight=1)
-        self.rowconfigure(1, weight=1)
+        self.rowconfigure(1, weight=3)
+        self.rowconfigure(2, weight=1)
         bar=ttk.Frame(self,padding=(8,5)); bar.grid(row=0,column=0,sticky="ew")
         workspace=ttk.Frame(self,padding=(8,0,8,2))
         workspace.grid(row=1,column=0,sticky="nsew")
@@ -408,10 +417,11 @@ class App(tk.Tk):
         content_frame=ttk.Frame(workspace)
         content_frame.grid(row=0,column=0,sticky="nsew")
         content_frame.columnconfigure(0,weight=1)
-        ttk.Button(bar,text="📋 Generar",command=self.generate).pack(side="left",padx=3)
+        ttk.Style().configure("Generate.TButton",font=("Segoe UI",10,"bold"),padding=(10,5))
+        ttk.Button(bar,text="📋 Generar",command=self.generate,style="Generate.TButton").pack(side="left",padx=3)
         ttk.Button(bar,text="🌐 Abrir Gemini",command=lambda:self.open_url("https://gemini.google.com/")).pack(side="left",padx=3)
-        ttk.Button(bar,text="🔎 Abrir Google IA",command=lambda:self.open_url("https://www.google.com/webhp?hl=es")).pack(side="left",padx=3)
         ttk.Button(bar,text="🤖 Abrir ChatGPT",command=lambda:self.open_url("https://chatgpt.com/")).pack(side="left",padx=3)
+        ttk.Button(bar,text="🔎 Abrir Google IA",command=lambda:self.open_url("https://www.google.com/webhp?hl=es")).pack(side="left",padx=3)
         self.cambiador_button=ttk.Button(bar,text="Cambiador",command=self.configure_cambiador)
         self.cambiador_button.pack(side="left",padx=3)
         if self._valid_cambiador_installation(self.cambiador_exe): self.cambiador_button.configure(text="Cambiador OK")
@@ -474,7 +484,7 @@ class App(tk.Tk):
                 setattr(self,f"person_thumb_{i}_{kind}",label)
                 ttk.Label(tile,text=caption,font=("Segoe UI",7,"bold")).pack()
             self._refresh_person_thumbnails(i)
-            ttk.Label(box,text="Procura que entre las dos fotos se aprecie la mayor parte posible del cuerpo, mostrando zonas o perspectivas complementarias.",wraplength=210,justify="left",font=("Segoe UI",7)).pack(anchor="w",pady=(2,0))
+            ttk.Label(box,text="Procura que entre las dos fotos se aprecie la mayor parte posible del cuerpo, mostrando zonas o perspectivas complementarias.",wraplength=210,justify="center",font=("Segoe UI",7)).pack(anchor="center",pady=(2,0))
             clothing_var=tk.BooleanVar(value=bool(self.people[i].get("use_identity_clothing",False)))
             clothing_photo_var=tk.StringVar(value=str(self.people[i].get("clothing_photo",1)))
             self.person_clothing_vars.append(clothing_var)
@@ -512,13 +522,13 @@ class App(tk.Tk):
         ttk.Button(action_top,text="Instrucción",command=self.edit_component_instruction).pack(side="left",padx=(3,0))
         ttk.Button(actions,text="Quitar seleccionado",command=self.remove_components).pack(fill="x",pady=(4,0))
         self._refresh_pieces()
-        lower=ttk.Frame(self,padding=(8,2)); lower.grid(row=2,column=0,sticky="ew")
+        lower=ttk.Frame(self,padding=(8,2)); lower.grid(row=2,column=0,sticky="nsew")
         instruction_header=ttk.Frame(lower); instruction_header.pack(fill="x")
         ttk.Label(instruction_header,text="Instrucciones adicionales:").pack(side="left")
         self.respect_original_frame_var=tk.BooleanVar(value=self._respect_original_frame)
         ttk.Checkbutton(instruction_header,text="Respetar escena y encuadre original",
             variable=self.respect_original_frame_var,command=self._persist_state).pack(side="right")
-        self.instructions=tk.Text(lower,height=2,wrap="word"); self.instructions.pack(fill="x")
+        self.instructions=tk.Text(lower,height=3,wrap="word"); self.instructions.pack(fill="both",expand=True)
         row=ttk.Frame(lower); row.pack(anchor="center",pady=3)
         self.delete_comp_button=ttk.Button(row,text="Borrar escena",command=self.delete_composition)
         self.compose_button=ttk.Button(row,text="Editar escena" if self.saved_layout else "Crear escena",command=self.open_composition)
@@ -1807,14 +1817,26 @@ class App(tk.Tk):
                     "el número de personas, la identidad reconocible de cada una, sus poses, gestos, ropa y colores "
                     "adaptados al formato de minifigura, así como la composición, perspectiva, encuadre y distribución "
                     "originales. No aísles a las figuras sobre un fondo genérico ni cambies el encuadre a vertical."),
-                "GTA": ("ESTILO VISUAL GTA: representa toda la escena con la estética artística de las ilustraciones "
-                    "promocionales de Grand Theft Auto / arte conceptual de Rockstar Games. Aplica acabado ilustrado "
-                    "semirrealista, contornos negros limpios y definidos, bloques pictóricos de color tipo cel-shading, "
-                    "alto contraste, reflejos marcados y paleta cálida, vibrante y saturada. Conserva exactamente la "
-                    "identidad y rasgos de cada persona, anatomía, proporciones, poses, lateralidad, ropa, peinados, "
-                    "colores, accesorios, objetos, vehículos, mobiliario, fondo, encuadre, perspectiva y referencias. "
-                    "No añadas logotipos, títulos, marcas de agua, textos de interfaz, barras de carga ni palabras "
-                    "como LOADING o Grand Theft Auto.")
+                "GTA": ("ESTILO VISUAL GTA ÚNICAMENTE: representa TODA la imagen como una ilustración promocional "
+                    "semirrealista de Grand Theft Auto, con la estética de arte conceptual de Rockstar Games. Cambia "
+                    "EXCLUSIVAMENTE el lenguaje visual; no rediseñes ni reinterpretes el contenido. Conserva exactamente "
+                    "el número de personas y la identidad diferenciada de cada una, sus rasgos faciales reconocibles, "
+                    "expresiones, anatomía, proporciones, manos, dedos, pies, poses, gestos y lateralidad izquierda/"
+                    "derecha. Mantén sin cambios ropa, peinados, colores, accesorios, gafas, maquillaje, uñas y todos "
+                    "los detalles visibles. Conserva también cada objeto, componente, vehículo, animal, mueble, elemento "
+                    "arquitectónico y decorativo, así como el fondo completo, la distribución espacial, las distancias "
+                    "entre elementos, el encuadre, la perspectiva, el punto de vista y la cámara de la imagen original. "
+                    "Aplica un acabado ilustrado semirrealista, contornos negros limpios, nítidos y bien definidos, "
+                    "sombreado pictórico mediante bloques de color tipo cel-shading, volúmenes claros, contraste alto, "
+                    "luces y reflejos marcados, sombras con intención y una paleta cálida, vibrante y saturada, "
+                    "manteniendo los colores propios de cada elemento. Da a los rostros, cabello, piel, prendas y "
+                    "materiales un acabado gráfico cuidado y detallado, sin volverlos fotográficos ni excesivamente "
+                    "cartoon. La estética GTA debe aplicarse de forma uniforme a TODA la escena, no solo a las personas. "
+                    "Devuelve una única imagen final continua: nunca collage, viñetas, paneles, versiones múltiples ni "
+                    "composiciones insertadas. No añadas, elimines, dupliques, mezcles ni inventes personas u objetos. "
+                    "SIN TEXTOS NI LOGOTIPOS: no añadas logotipos de videojuegos, títulos, marcas de agua, textos de "
+                    "interfaz, barras de carga ni palabras como LOADING o Grand Theft Auto. La imagen "
+                    "debe quedar completamente limpia de textos y logotipos añadidos.")
             }
             style_instruction=style_modifiers.get(style,"")
             # La resolución de salida se ancla a las dimensiones reales del fondo,
@@ -1979,31 +2001,31 @@ class App(tk.Tk):
                         "Estas coordenadas son referencias de las zonas seleccionadas y deben incorporarse dentro de los pasos 1, 2, 4, 5, 8, 9 y 11 de la secuencia global unificada. No constituyen una secuencia adicional ni modifican el orden de los 11 pasos. En continuaciones, aplica las mismas referencias sobre la imagen acumulada y conserva los aciertos anteriores."
                     )
                 global_sequence_rules=(
-                    "\\n\\nPROTOCOLO GLOBAL UNIFICADO OBLIGATORIO DE 11 PASOS — RESPETA ESTE ORDEN EN TODAS LAS GENERACIONES Y CONTINUACIONES:\\n"
-                    "1. ANALIZAR LOS ESPEJOS MARCADOS: localiza únicamente los espejos seleccionados, examina sus superficies y memoriza sus reflejos originales y la correspondencia con las personas reales. Si no hay espejos marcados, omite la tarea de modificación de espejos.\\n"
-                    "2. ANALIZAR LAS INTERACCIONES MARCADAS: examina cada zona seleccionada donde se juntan, sujetan o cruzan extremidades humanas. Identifica personas implicadas, propietario de cada extremidad, puntos de contacto, continuidad anatómica y qué elemento queda delante o detrás. Si no hay zonas marcadas, omite esta tarea.\\n"
-                    "3. ANALIZAR LA FOTOGRAFÍA COMPLETA: estudia escenario, personas, objetos, distribución, perspectiva, iluminación, sombras, apoyos y oclusiones. De cada persona original registra ubicación, escala, orientación, postura, acción y espacio ocupado, sin transferir su identidad ni apariencia personal a la sustituta.\\n"
-                    "4. COMPROBAR LOS REFLEJOS ORIGINALES: coteja cada reflejo de los espejos marcados con la persona real, su postura, lateralidad, accesorios y relación espacial. No modifiques superficies no seleccionadas.\\n"
-                    "5. COMPROBAR LAS INTERACCIONES ORIGINALES: sigue cada extremidad desde su hombro o cadera hasta la mano o el pie; confirma propiedad, articulaciones, agarres, apoyos, contactos, oclusiones y orden delante/detrás. No confundas ni intercambies extremidades entre personas.\\n"
-                    "6. PREPARAR LAS SUSTITUCIONES: combina las dos fotografías de identidad de cada persona como referencias complementarias. Procura reconstruir la mayor parte posible del cuerpo con la información visible entre ambas, respetando anatomía y proporciones y sin inventar detalles ausentes. Si no hay identidad, conserva la apariencia original. Determina también de dónde procede la ropa según la casilla individual: foto seleccionada o figura original.\\n"
-                    "7. ANALIZAR TODAS LAS REFERENCIAS Y DECISIONES: estudia por separado cada foto de identidad, los rasgos marcados, las instrucciones individuales, los componentes y las zonas señaladas. Mantén la postura y la acción de la figura original; no existe una foto de pose independiente.\\n"
-                    "8. ACTUALIZAR LOS REFLEJOS: reconstruye primero las personas nuevas dentro de los espejos marcados, respetando identidad, postura, lateralidad, ropa, perspectiva, oclusiones y correspondencia con la escena real. No alteres reflejos fuera de las zonas autorizadas.\\n"
-                    "9. RECONSTRUIR LAS INTERACCIONES: adapta los contactos y cruces de extremidades a las nuevas identidades, manteniendo los mismos puntos de contacto, propietarios anatómicos, agarres, apoyos y orden delante/detrás.\\n"
-                    "10. INCORPORAR E INTEGRAR LAS PERSONAS: sustituye las figuras originales en sus ubicaciones, escalas y orientaciones, integrando anatomía, ropa, perspectiva, iluminación, sombras, apoyos, contactos y oclusiones.\\n"
-                    "11. COMPROBACIÓN FINAL CONJUNTA: revisa minuciosamente identidades, cuerpo, piel, postura, ropa, accesorios, objetos, espejos, reflejos e interacciones. Sigue visualmente cada extremidad y cada reflejo hasta confirmar que todo encaja. Corrige solo defectos reales y conserva los aciertos.\\n"
-                    "En continuaciones, aplica el mismo protocolo a la imagen acumulada y a las nuevas referencias; conserva todos los elementos correctos y las instrucciones previas vigentes.\\n"
+                    "\n\nPROTOCOLO GLOBAL UNIFICADO OBLIGATORIO DE 11 PASOS — RESPETA ESTE ORDEN EN TODAS LAS GENERACIONES Y CONTINUACIONES:\n"
+                    "1. ANALIZAR LOS ESPEJOS MARCADOS: localiza únicamente los espejos seleccionados, examina sus superficies y memoriza sus reflejos originales y la correspondencia con las personas reales. Si no hay espejos marcados, omite la tarea de modificación de espejos.\n"
+                    "2. ANALIZAR LAS INTERACCIONES MARCADAS: examina cada zona seleccionada donde se juntan, sujetan o cruzan extremidades humanas. Identifica personas implicadas, propietario de cada extremidad, puntos de contacto, continuidad anatómica y qué elemento queda delante o detrás. Si no hay zonas marcadas, omite esta tarea.\n"
+                    "3. ANALIZAR LA FOTOGRAFÍA COMPLETA: estudia escenario, personas, objetos, distribución, perspectiva, iluminación, sombras, apoyos y oclusiones. De cada persona original registra ubicación, escala, orientación, postura, acción y espacio ocupado, sin transferir su identidad ni apariencia personal a la sustituta.\n"
+                    "4. COMPROBAR LOS REFLEJOS ORIGINALES: coteja cada reflejo de los espejos marcados con la persona real, su postura, lateralidad, accesorios y relación espacial. No modifiques superficies no seleccionadas.\n"
+                    "5. COMPROBAR LAS INTERACCIONES ORIGINALES: sigue cada extremidad desde su hombro o cadera hasta la mano o el pie; confirma propiedad, articulaciones, agarres, apoyos, contactos, oclusiones y orden delante/detrás. No confundas ni intercambies extremidades entre personas.\n"
+                    "6. PREPARAR LAS SUSTITUCIONES: combina las dos fotografías de identidad de cada persona como referencias complementarias. Procura reconstruir la mayor parte posible del cuerpo con la información visible entre ambas, respetando anatomía y proporciones y sin inventar detalles ausentes. Si no hay identidad, conserva la apariencia original. Determina también de dónde procede la ropa según la casilla individual: foto seleccionada o figura original.\n"
+                    "7. ANALIZAR TODAS LAS REFERENCIAS Y DECISIONES: estudia por separado cada foto de identidad, los rasgos marcados, las instrucciones individuales, los componentes y las zonas señaladas. Mantén la postura y la acción de la figura original; no existe una foto de pose independiente.\n"
+                    "8. ACTUALIZAR LOS REFLEJOS: reconstruye primero las personas nuevas dentro de los espejos marcados, respetando identidad, postura, lateralidad, ropa, perspectiva, oclusiones y correspondencia con la escena real. No alteres reflejos fuera de las zonas autorizadas.\n"
+                    "9. RECONSTRUIR LAS INTERACCIONES: adapta los contactos y cruces de extremidades a las nuevas identidades, manteniendo los mismos puntos de contacto, propietarios anatómicos, agarres, apoyos y orden delante/detrás.\n"
+                    "10. INCORPORAR E INTEGRAR LAS PERSONAS: sustituye las figuras originales en sus ubicaciones, escalas y orientaciones, integrando anatomía, ropa, perspectiva, iluminación, sombras, apoyos, contactos y oclusiones.\n"
+                    "11. COMPROBACIÓN FINAL CONJUNTA: revisa minuciosamente identidades, cuerpo, piel, postura, ropa, accesorios, objetos, espejos, reflejos e interacciones. Sigue visualmente cada extremidad y cada reflejo hasta confirmar que todo encaja. Corrige solo defectos reales y conserva los aciertos.\n"
+                    "En continuaciones, aplica el mismo protocolo a la imagen acumulada y a las nuevas referencias; conserva todos los elementos correctos y las instrucciones previas vigentes.\n"
                 )
                 if phase_index==1:
                     sequence_rules=(
-                        "\\n\\nOBJETIVO DE ESTA PRIMERA PARTE: crear una única composición final, no un collage. Utiliza la fotografía base como escenario; sustituye únicamente las personas indicadas y conserva el resto de la escena. Respeta las referencias, las casillas individuales, las zonas marcadas y la secuencia global unificada de 11 pasos anterior.\\n"
-                        "La secuencia global de 11 pasos es la única secuencia de trabajo: no la sustituyas por protocolos alternativos ni cambies su orden. Las zonas de espejo y de interacción deben incorporarse en los pasos que les corresponden.\\n"
-                        "Cuando haya espejos marcados, reconstruye sus reflejos antes de incorporar a las personas reales. Cuando haya interacciones marcadas, conserva y reconstruye los contactos entre extremidades antes de la integración final. Si ambas funciones están activadas, realiza ambas dentro de la misma secuencia global, respetando el orden de sus 11 pasos.\\n"
+                        "\n\nOBJETIVO DE ESTA PRIMERA PARTE: crear una única composición final, no un collage. Utiliza la fotografía base como escenario; sustituye únicamente las personas indicadas y conserva el resto de la escena. Respeta las referencias, las casillas individuales, las zonas marcadas y la secuencia global unificada de 11 pasos anterior.\n"
+                        "La secuencia global de 11 pasos es la única secuencia de trabajo: no la sustituyas por protocolos alternativos ni cambies su orden. Las zonas de espejo y de interacción deben incorporarse en los pasos que les corresponden.\n"
+                        "Cuando haya espejos marcados, reconstruye sus reflejos antes de incorporar a las personas reales. Cuando haya interacciones marcadas, conserva y reconstruye los contactos entre extremidades antes de la integración final. Si ambas funciones están activadas, realiza ambas dentro de la misma secuencia global, respetando el orden de sus 11 pasos.\n"
                         "Elimina únicamente las figuras que van a sustituirse y reconstruye lo que quedaba oculto sin borrar ni alterar mobiliario, herramientas, objetos, decoración, arquitectura, iluminación, sombras, distribución, perspectiva o encuadre. Aplica el estilo elegido sin alterar identidades, decisiones individuales, ubicaciones ni acciones. Devuelve únicamente la composición final."
                     )
                     role_rules=global_sequence_rules+zone_protocol_rules+sequence_rules+role_rules
                 else:
                     role_rules=(
-                        "\\n\\nCONTINUACIÓN: utiliza la última imagen generada como base acumulada. No repitas la limpieza ni elimines "
+                        "\n\nCONTINUACIÓN: utiliza la última imagen generada como base acumulada. No repitas la limpieza ni elimines "
                         "personas o elementos ya incorporados. Conserva el fondo y todos los aciertos anteriores. Incorpora únicamente "
                         "las referencias nuevas, aplicando las mismas decisiones individuales y correspondencias."
                     )+global_sequence_rules+zone_protocol_rules+role_rules
