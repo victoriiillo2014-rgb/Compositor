@@ -1843,10 +1843,15 @@ class App(tk.Tk):
                     preserved=[trait_names[key] for key,_label in PERSON_TRAIT_LABELS if (not has_identity) or not traits.get(key,True)]
                     active_people.append(person_index)
                     if has_identity:
+                        clothing_photo=int(person.get("clothing_photo",1) or 1)
+                        selected_identity=person.get("identity") if clothing_photo==1 else person.get("identity_alt")
+                        clothing_origin=(f"ropa de su foto de identidad {clothing_photo}" if person.get("use_identity_clothing") and selected_identity
+                            else "ropa de la figura original sustituida")
                         individual_memory.append(
                             f"PERSONA NUEVA {person_index} — FIGURA ORIGINAL {person_index}: "
-                            f"la persona nueva aporta: {', '.join(supplied) if supplied else 'ninguno de los cinco rasgos configurables'}. "
-                            f"Debes memorizar de la figura original y conservar: {', '.join(preserved) if preserved else 'ninguno de los cinco rasgos configurables'}. "
+                            f"la persona nueva aporta: {', '.join(supplied) if supplied else 'ninguno de los cuatro rasgos configurables'}. "
+                            f"Debes memorizar de la figura original y conservar: {', '.join(preserved) if preserved else 'ninguno de los cuatro rasgos configurables'}. "
+                            f"Vestuario: {clothing_origin}. "
                             "Esta decisión solo corresponde a esta persona y no se comparte con las demás."
                         )
                     else:
@@ -1859,9 +1864,7 @@ class App(tk.Tk):
                 individual_memory_text="\n".join(individual_memory) if individual_memory else "No hay personas nuevas seleccionadas."
                 role_rules=(
                     "\n\nIDENTIDAD INDIVIDUAL: cada fotografía de IDENTIDAD determina exclusivamente quién es esa persona. "
-                    "Conserva su rostro, rasgos faciales, piel, gafas y características reconocibles. Correspondencia fija: "
-                    "PERSONA 1 usa persona_1_identidad; PERSONA 2 usa persona_2_identidad; PERSONA 3 usa persona_3_identidad; "
-                    "PERSONA 4 usa persona_4_identidad y persona_4_foto_alternativa. Las dos fotografías de cada persona son referencias complementarias de la misma identidad. Procura que entre ambas se aprecie la mayor parte posible del cuerpo, mostrando zonas y perspectivas complementarias; utiliza ambas para reconstruir anatomía, proporciones y apariencia sin inventar detalles que no estén respaldados por las referencias. Nunca mezcles rasgos entre personas. Si no existe ninguna foto de identidad, conserva la apariencia original.\n\n"
+                    "Conserva su rostro, rasgos faciales, piel, gafas y características reconocibles. Correspondencia fija: cada persona usa únicamente sus propias referencias, persona_N_identidad y persona_N_foto_alternativa cuando existan. Las dos imágenes pertenecen a la misma persona; ninguna puede usarse para completar o modificar la identidad de otra. Las dos fotografías de cada persona son referencias complementarias de la misma identidad. Procura que entre ambas se aprecie la mayor parte posible del cuerpo, mostrando zonas y perspectivas complementarias; utiliza ambas para reconstruir anatomía, proporciones y apariencia sin inventar detalles que no estén respaldados por las referencias. Nunca mezcles rasgos entre personas. Si no existe ninguna foto de identidad, conserva la apariencia original.\n\n"
                     "PROCEDENCIA INDIVIDUAL DE LOS CUATRO RASGOS: cada casilla visible pertenece exclusivamente a la persona de su ficha y solo aparece cuando existe foto de IDENTIDAD. Si no hay foto de IDENTIDAD, no hay rasgos nuevos que aportar y debes conservar los rasgos originales. Casilla marcada = ese rasgo lo aporta la persona nueva y NO debes "
                     "memorizarlo ni copiarlo de la figura original. Casilla desmarcada = analiza y memoriza ese rasgo de la figura "
                     "original correspondiente para conservarlo en la sustitución. Aplica la decisión de cada ficha por separado.\n"
@@ -1915,7 +1918,7 @@ class App(tk.Tk):
                             + "La casilla está activada. Cada recuadro señala una interacción completa entre personas, no una extremidad aislada. Identifica todas las personas implicadas y asigna cada brazo, mano, pierna, pie y dedo a su propietario anatómico. Analiza abrazos, manos que se sujetan o apoyan, brazos entrelazados, piernas cruzadas, contactos y superposiciones; determina qué parte pasa delante y cuál detrás, los puntos de contacto, la continuidad desde el hombro o la cadera y las oclusiones. Mantén la pose y la acción previstas; no intercambies, dupliques, fusiones ni desconectes extremidades. No cambies elementos fuera de los recuadros salvo los ajustes mínimos imprescindibles para mantener continuidad anatómica.\n"
                         )
                     zone_protocol_rules += (
-                        "ORDEN DE TRABAJO: primero analiza las zonas anatómicas de manos y pies marcadas y establece la correspondencia de dedos y uñas; después analiza las interacciones marcadas y resuelve la propiedad de cada extremidad, los contactos y las relaciones delante/detrás. Solo después ejecuta el procedimiento de espejos, si está activado. Si hay espejos marcados, conserva íntegra la secuencia especializada ya establecida: memoriza y coteja los reflejos originales, actualiza después los reflejos de las personas nuevas dentro de los espejos señalados y, a continuación, incorpora las personas reales; vuelve a cotejarlo todo al final. Si no hay espejos marcados, no inventes ni actualices reflejos. En continuaciones, aplica estas mismas reglas sobre la imagen acumulada, conservando los aciertos anteriores y sin rehacer zonas correctas."
+                        "Estas coordenadas son referencias de las zonas seleccionadas y deben incorporarse dentro de los pasos 1, 2, 4, 5, 8, 9 y 11 de la secuencia global unificada. No constituyen una secuencia adicional ni modifican el orden de los 11 pasos. En continuaciones, aplica las mismas referencias sobre la imagen acumulada y conserva los aciertos anteriores."
                     )
                 global_sequence_rules=(
                     "\\n\\nPROTOCOLO GLOBAL UNIFICADO OBLIGATORIO DE 11 PASOS — RESPETA ESTE ORDEN EN TODAS LAS GENERACIONES Y CONTINUACIONES:\\n"
