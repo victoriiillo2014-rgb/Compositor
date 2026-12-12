@@ -11,9 +11,10 @@ import tkinter as tk
 from compositor.image_instructions import GENERAL_IMAGE_INSTRUCTIONS, TEXT1_VISUAL_INTEGRITY
 from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
-from PIL import Image, ImageGrab, ImageOps, ImageTk, ImageSequence
+from PIL import Image, ImageGrab, ImageOps, ImageTk, ImageSequence, ImageChops
+from compositor.photo_integration import integrate_photo_finish
 
-APP_VERSION = "0.9b"
+APP_VERSION = "0.9b2"
 IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff"), ("Todos los archivos", "*.*"))
 PERSON_TRAIT_LABELS = (("makeup", "Maquillaje"), ("footwear", "Calzado"), ("nails", "Uñas"), ("accessories", "Accesorios"))
 BACKGROUND_TRAIT_LABELS = (
@@ -870,7 +871,7 @@ class App(tk.Tk):
 
     def _personalize_generated_design(self):
         win=tk.Toplevel(self); win.title("Guardar diseño")
-        win.geometry("540x455"); win.minsize(500,420); win.resizable(True,True); win.transient(self)
+        win.geometry("540x490"); win.minsize(500,455); win.resizable(True,True); win.transient(self)
         frame=ttk.Frame(win,padding=16); frame.pack(fill="both",expand=True)
         ttk.Label(frame,text="Añade un nombre y, si ya la tienes, adjunta la fotografía final generada.",
                   wraplength=470,justify="center").pack(fill="x",pady=(0,12))
@@ -903,9 +904,12 @@ class App(tk.Tk):
                     messagebox.showinfo("Portapapeles vacío","Copia primero una imagen y pulsa «Pegar desde portapapeles».",parent=win)
             except Exception as exc:
                 messagebox.showerror("No se pudo pegar la fotografía",str(exc),parent=win)
-        photo_buttons=ttk.Frame(frame); photo_buttons.pack(fill="x",pady=(0,10))
+        photo_buttons=ttk.Frame(frame); photo_buttons.pack(fill="x",pady=(0,6))
         ttk.Button(photo_buttons,text="Adjuntar fotografía final…",command=choose).pack(side="left")
         ttk.Button(photo_buttons,text="Pegar desde portapapeles",command=paste_final_photo).pack(side="left",padx=(8,0))
+        finish_var=tk.BooleanVar(value=False)
+        ttk.Checkbutton(frame,text="Integrar el grano y la nitidez con la fotografía de fondo (experimental)",
+                        variable=finish_var).pack(anchor="w",pady=(0,8))
         ttk.Label(frame,text="¿Tuviste que añadir algún comentario adicional para poder componer la foto final?").pack(anchor="w")
         additional_comments=tk.Text(frame,height=4,wrap="word")
         additional_comments.pack(fill="both",expand=True,pady=(3,10))
@@ -920,7 +924,7 @@ class App(tk.Tk):
                 comments=additional_comments.get("1.0","end-1c").strip()
                 self._saved_additional_comments=comments
                 final_photo=selected["image"] if selected["image"] is not None else selected["path"]
-                path=self._write_generated_design(safe,final_photo,comments)
+                path=self._write_generated_design(safe,final_photo,comments,match_photo_finish=finish_var.get())
                 win.destroy()
                 self.status.configure(text=f"Diseño guardado: {path.name}")
                 self._cleanup_generation_package()
@@ -942,7 +946,7 @@ class App(tk.Tk):
         ttk.Button(buttons,text="Guardar",command=save).pack(side="right")
         self._center_window(win,self); win.grab_set()
 
-    def _write_generated_design(self,extra_name="",final_photo=None,additional_comments=""):
+    def _write_generated_design(self,extra_name="",final_photo=None,additional_comments="",match_photo_finish=False):
         from datetime import datetime
         payload,paths=self._project_payload()
         stamp=datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -989,6 +993,14 @@ class App(tk.Tk):
                     else:
                         with Image.open(final_photo) as source:
                             final_image=ImageOps.exif_transpose(source).convert("RGB").copy()
+                    original_image=final_image.copy()
+                    if match_photo_finish and self.background and Path(self.background).is_file():
+                        with Image.open(self.background) as background_source:
+                            background_image=ImageOps.exif_transpose(background_source).convert("RGB").copy()
+                        final_image=integrate_photo_finish(final_image,background_image,strength=0.75)
+                        if ImageChops.difference(original_image,final_image).getbbox():
+                            original_buf=io.BytesIO(); original_image.save(original_buf,format="WEBP",quality=95,method=6)
+                            z.writestr("final_photo_original.webp",original_buf.getvalue())
                     buf=io.BytesIO(); final_image.save(buf,format="WEBP",quality=95,method=6)
                     z.writestr("final_photo.webp",buf.getvalue())
             temp.replace(destination)
