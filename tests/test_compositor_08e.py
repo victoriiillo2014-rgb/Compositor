@@ -105,6 +105,7 @@ class Compositor08eIdentityTests(unittest.TestCase):
         self.assertIn("sombreado pictórico mediante bloques de color tipo cel-shading", APP)
         self.assertIn("identidad diferenciada de cada una", APP)
         self.assertIn("SIN TEXTOS NI LOGOTIPOS", APP)
+        self.assertIn('justify="center",font=("Segoe UI",7)).pack(anchor="center",pady=(2,0))', APP)
         self.assertIn('"version": "0.9b"', VERSION)
         self.assertIn("0.9b", VERSION_INFO)
 
