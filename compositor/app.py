@@ -1851,7 +1851,7 @@ class App(tk.Tk):
                     "el rasgo visible en SU fotografía de IDENTIDAD y no lo copies de la figura original ni de otra persona. Si está "
                     "desmarcada, reproduce el rasgo memorizado de SU figura original. "
                     "CALZADO incluye zapatos, botas, zapatillas y sandalias. Casilla CALZADO desmarcada: conserva exactamente el calzado de la figura original de la fotografía BASE y no lo sustituyas por el de las referencias de identidad. Casilla CALZADO marcada: sustitúyelo por el calzado visible de las fotos de identidad de esa misma persona. No intercambies calzado entre personas ni inventes un modelo que no se distinga. "
-                    "zapatillas y sandalias. UÑAS incluye ambas manos y ambos pies, respetando longitud, forma, diseño y acabado. "
+                    "UÑAS incluye ambas manos y ambos pies, respetando longitud, forma, diseño y acabado. "
                     "ACCESORIOS incluye joyas y complementos personales: pendientes, collares, pulseras, relojes, anillos, piercings, tatuajes, gafas, bolsos, cadenas y otros accesorios. "
                     "MAQUILLAJE incluye cosméticos, pintura facial, cremas, mascarillas, geles, lociones y tratamientos visibles. "
                     "Cada accesorio y tatuaje debe permanecer asociado exclusivamente a la persona a la que pertenece: no los transfieras, mezcles, dupliques ni intercambies entre personas. "
