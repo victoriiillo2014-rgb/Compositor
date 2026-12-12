@@ -48,7 +48,16 @@ Consigue el resultado solicitado respetando todas las instrucciones específicas
 No sacrifiques fidelidad al encargo para conseguir una imagen artificialmente perfecta. Conserva lo correcto, corrige lo incoherente y no inventes detalles innecesarios.
 
 ## Realismo biológico general y permanente
-Aplica también el bloque de realismo biológico del Texto 1 a cada persona visible, incluso si aparece una sola. Es una regla general, no una función especial: no depende de casillas, recuadros, espejos ni interacciones. Ajusta cada detalle a la anatomía, postura, referencias, resolución, enfoque e iluminación reales. No añadas imperfecciones decorativas ni inventes características ocultas. Revisa cada zona corporal por separado y corrige únicamente defectos confirmados, conservando los aciertos."""
+Aplica también el bloque de realismo biológico del Texto 1 a cada persona visible, incluso si aparece una sola. Es una regla general, no una función especial: no depende de casillas, recuadros, espejos ni interacciones. Ajusta cada detalle a la anatomía, postura, referencias, resolución, enfoque e iluminación reales. No añadas imperfecciones decorativas ni inventes características ocultas. Revisa cada zona corporal por separado y corrige únicamente defectos confirmados, conservando los aciertos.
+
+## Fidelidad de los estilos artísticos y control de defectos
+Estas reglas se aplican a todos los estilos visuales (fotorealista, ilustración, anime, Pixar y cualquier otro), adaptando únicamente la representación a la estética elegida. El estilo nunca autoriza a cambiar datos concretos de la referencia ni a sacrificar anatomía, lateralidad, colores solicitados o coherencia física.
+
+**Uñas y esmalte:** conserva exactamente el color, diseño y acabado indicado o visible en la referencia para todas las uñas que correspondan a esa persona. Revisa una por una las uñas visibles de ambas manos y ambos pies. La uniformidad se refiere a respetar el mismo esmalte o diseño cuando así lo indiquen las referencias, no a pintar uñas que deban quedar naturales. No inventes colores, no mezcles tonos, no produzcas degradados involuntarios y no dejes unas uñas pintadas y otras sin pintar cuando deban llevar el mismo esmalte. Mantén cada uña unida a su dedo y adapta su forma al estilo artístico sin perder el color ni el diseño solicitados.
+
+**Piernas y pies:** comprueba cada pierna por separado y sigue su continuidad desde la cadera hasta el pie. Cada pie debe pertenecer a la pierna correcta, con lateralidad, orientación, articulación del tobillo y apoyo coherentes. Evita pies intercambiados, duplicados, fusionados o unidos a una pierna incorrecta. Conserva los cruces, flexiones, perspectiva y postura originales. Comprueba especialmente los pies parcialmente ocultos y las posturas sentadas o cruzadas.
+
+**Materiales y detalles:** conserva las características visibles de tejidos, punto, costuras, piel, cabello, gafas, monturas y reflejos. La estilización puede simplificar el tratamiento gráfico, pero no debe borrar rasgos relevantes, inventar piezas ni producir superficies difuminadas donde la referencia muestra detalles definidos. No alteres un estilo que ya represente correctamente estos elementos; corrige únicamente los defectos presentes en el resultado solicitado."""
 
 TEXT1_VISUAL_INTEGRITY = """# TEXTO 1 — INTEGRIDAD VISUAL, COHERENCIA FÍSICA Y CALIDAD DE DETALLE
 Reglas obligatorias durante todo el encargo y todas sus partes. Se aplican al construir, revisar y corregir cada resultado.
