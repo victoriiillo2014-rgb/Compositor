@@ -1875,7 +1875,8 @@ class App(tk.Tk):
                     "zapatillas y sandalias. UÑAS incluye ambas manos y ambos pies, respetando longitud, forma, diseño y acabado. "
                     "ACCESORIOS incluye joyas y complementos personales: pendientes, collares, pulseras, relojes, anillos, piercings, tatuajes, gafas, bolsos, cadenas y otros accesorios. "
                     "MAQUILLAJE incluye cosméticos, pintura facial, cremas, mascarillas, geles, lociones y tratamientos visibles. "
-                    "Cada accesorio y tatuaje debe permanecer asociado exclusivamente a la persona a la que pertenece: no los transfieras, mezcles, dupliques ni intercambies entre personas. " 
+                    "Cada accesorio y tatuaje debe permanecer asociado exclusivamente a la persona a la que pertenece: no los transfieras, mezcles, dupliques ni intercambies entre personas. "
+                    "VESTIMENTA: por defecto, conserva la ropa de la figura original sustituida. Solo si la casilla «¿Cogemos la ropa de las fotos de identidad?» está activada, extrae la ropa de la foto elegida (Foto 1 o Foto 2) de esa misma identidad. No combines prendas de ambas fotos ni decidas por tu cuenta. "
                     "Si un detalle no se distingue con claridad, no lo inventes.\n\n"
                     "INTEGRACIÓN FÍSICA: mantén apoyos y contactos naturales: manos sobre superficies, pies en suelo o reposapiés, "
                     "espalda contra respaldos y peso distribuido de forma creíble. Evita atravesar muebles u objetos; respeta oclusiones, "
@@ -1933,78 +1934,16 @@ class App(tk.Tk):
                 )
                 if phase_index==1:
                     sequence_rules=(
-                        "\n\nSECUENCIA OBLIGATORIA — UNA ÚNICA COMPOSICIÓN FINAL, NO UN COLLAGE.\n"
-                        PASO 1 — REVISAR CASILLAS ANTES DEL FONDO: revisa por separado solo las casillas visibles de cada persona que tenga foto de IDENTIDAD. Si no hay foto de identidad, no supongas casillas ni rasgos nuevos. 
-                        "Determina primero, para cada persona activa, qué aporta su propia fotografía de IDENTIDAD y qué rasgos deben conservarse de su figura original. No compartas decisiones ni elementos entre fichas.\n"
-                        "PASO 2 — ANALIZAR Y MEMORIZAR EL FONDO COMPLETO: identifica las figuras originales y establece la "
-                        "correspondencia Persona 1 → original 1, Persona 2 → original 2, Persona 3 → original 3 y Persona 4 → original 4, "
-                        "sin intercambiar personas. Para CADA figura memoriza siempre ubicación exacta, escala, orientación espacial y espacio ocupado, además de acciones, apoyos y relación con muebles, objetos, herramientas y otras personas. Registra la postura original únicamente como alternativa cuando no exista una fotografía de POSE; si existe, la fotografía de POSE determina la postura y las extremidades. Memoriza además ÚNICAMENTE las categorías desmarcadas de "
-                        "la ficha de la persona que la sustituirá. No memorices las categorías marcadas: las aporta la persona nueva. "
-                        "Mantén cada análisis separado, sin transferir rasgos entre figuras.\n"
-                        "DECISIONES INDIVIDUALES:\n"+individual_memory_text+"\n"
-                        "No continúes hasta terminar el análisis y la memorización de todas las personas activas.\n"
-                        "PASO 3 — LIMPIAR EL ESCENARIO: elimina únicamente las figuras que van a sustituirse. Reconstruye lo que "
-                        "quedaba oculto sin borrar, mover ni alterar mobiliario, herramientas, objetos, decoración, arquitectura, "
-                        "iluminación, sombras, distribución, perspectiva o encuadre.\n"
-                        "PASO 4 — INSERTAR LAS PERSONAS NUEVAS: solo después de completar toda la memorización, incorpora cada "
-                        "persona usando su fotografía de IDENTIDAD cuando exista; si no existe, conserva la apariencia original y no inventes una identidad nueva. Mantén la misma ubicación, escala y orientación espacial de su figura original. Si existe foto de POSE, utiliza esa referencia para determinar postura, gestos y colocación de extremidades; si no existe, utiliza la postura original. Aplica cada rasgo "
-                        "según su casilla: marcada = identidad nueva; desmarcada = rasgo memorizado de la figura original. Mantén joyas, complementos y tatuajes vinculados a su persona correspondiente, sin transferencias entre figuras. No desplaces a la persona ni mezcles identidades o rasgos.\n"
-                        "PASO 5 — REVISAR LA COMPOSICIÓN: comprueba que las personas editadas encajan con el Fondo original, "
-                        "respetando la distribución de personas, mobiliario, objetos, apoyos, sombras, iluminación y oclusiones. "
-                        "No reinventes la escena ni cambies poses o ubicaciones.\n"
-                        "Aplica el estilo elegido a toda la imagen sin alterar identidades, decisiones individuales, ubicación, pose, "
-                        "acciones ni distribución. Devuelve únicamente la composición final."
+                        "\\n\\nOBJETIVO DE ESTA PRIMERA PARTE: crear una única composición final, no un collage. Utiliza la fotografía base como escenario; sustituye únicamente las personas indicadas y conserva el resto de la escena. Respeta las referencias, las casillas individuales, las zonas marcadas y la secuencia global unificada de 11 pasos anterior.\\n"
+                        "La secuencia global de 11 pasos es la única secuencia de trabajo: no la sustituyas por protocolos alternativos ni cambies su orden. Las zonas de espejo y de interacción deben incorporarse en los pasos que les corresponden.\\n"
+                        "Cuando haya espejos marcados, reconstruye sus reflejos antes de incorporar a las personas reales. Cuando haya interacciones marcadas, conserva y reconstruye los contactos entre extremidades antes de la integración final. Si ambas funciones están activadas, realiza ambas dentro de la misma secuencia global, respetando el orden de sus 11 pasos.\\n"
+                        "Elimina únicamente las figuras que van a sustituirse y reconstruye lo que quedaba oculto sin borrar ni alterar mobiliario, herramientas, objetos, decoración, arquitectura, iluminación, sombras, distribución, perspectiva o encuadre. Aplica el estilo elegido sin alterar identidades, decisiones individuales, ubicaciones ni acciones. Devuelve únicamente la composición final."
                     )
-                    if self.contains_mirrors:
-                        zone_lines=[
-                            f"- ESPEJO {index}: X {zone['x']*100:.2f}–{(zone['x']+zone['w'])*100:.2f}% del ancho; "
-                            f"Y {zone['y']*100:.2f}–{(zone['y']+zone['h'])*100:.2f}% del alto de la fotografía BASE."
-                            for index,zone in enumerate(self.mirror_zones,1)
-                        ]
-                        sequence_rules=(
-                            "\n\nSECUENCIA OBLIGATORIA PARA LOS ESPEJOS — RESPETA ESTRICTAMENTE ESTE ORDEN:\n"
-                            "PASO 1 — MEMORIZAR LOS REFLEJOS ORIGINALES: examina únicamente las zonas de espejo marcadas manualmente. "
-                            "Memoriza qué personas y partes de sus cuerpos aparecen reflejadas en cada espejo, así como su ubicación "
-                            "dentro del espejo, orientación, postura, lateralidad, perspectiva y partes visibles. No generes ni modifiques "
-                            "todavía ningún reflejo ni ninguna persona.\n"
-                            "PASO 2 — MEMORIZAR EL RESTO DE LA FOTOGRAFÍA COMPLETA: una vez memorizados los reflejos, analiza y memoriza "
-                            "toda la fotografía original y todos sus elementos, incluidas las personas reales que corresponden a esos "
-                            "reflejos, su identidad, ubicación, escala, orientación, pose, anatomía, ropa, accesorios, acciones y relación "
-                            "con el entorno. Registra la postura original solo como alternativa cuando no exista foto de POSE; si existe, la foto de POSE determina la postura y las extremidades. Memoriza también el resto del escenario, mobiliario, objetos, arquitectura, encuadre, cámara, "
-                            "perspectiva, iluminación, sombras y oclusiones. Revisa las casillas individuales de cada persona y determina "
-                            "qué rasgos aporta su fotografía de identidad y cuáles deben conservarse de la figura original. "
-                            + individual_memory_text + "\n"
-                            + "PASO 3 — COMPROBAR LOS REFLEJOS ORIGINALES: con la fotografía completa ya memorizada, coteja cada reflejo "
-                            "con la persona real correspondiente. Comprueba que el reflejo está situado en la zona correcta del espejo "
-                            "y que su anatomía, orientación, lateralidad, postura, proporciones y partes visibles corresponden con la "
-                            "persona real y con la perspectiva del espejo. Resuelve mentalmente cualquier discrepancia antes de editar.\n"
-                            "PASO 4 — PREPARAR LA SUSTITUCIÓN: elimina únicamente las figuras originales que van a sustituirse y sus "
-                            "reflejos antiguos DENTRO DE LOS ESPEJOS MARCADOS. No elimines ni reconstruyas reflejos situados fuera "
-                            "de esas zonas. Conserva intactos el resto de la fotografía, los espejos, sus límites y marcos, el escenario "
-                            "y todos los elementos que no se hayan pedido cambiar.\n"
-                            "PASO 5 — INSERTAR PRIMERO LAS PERSONAS REFLEJADAS: antes de insertar a las personas reales, crea en cada "
-                            "espejo marcado los reflejos correspondientes a las nuevas personas que van a incorporarse. Adapta cada reflejo "
-                            "a la nueva escena y a la geometría, perspectiva, orientación y punto de vista de su espejo. Utiliza la identidad "
-                            "y los rasgos de la persona nueva que corresponda; no conserves siluetas, rostros ni partes de los reflejos "
-                            "originales.\n"
-                            "PASO 6 — INSERTAR DESPUÉS LAS PERSONAS REALES: una vez colocados los nuevos reflejos, incorpora las personas "
-                            "reales en la escena, respetando la ubicación, escala y orientación espacial de sus figuras originales. Cuando exista foto de POSE, utiliza esa referencia para la postura y las extremidades; sin ella, utiliza la postura original. Aplica las casillas únicamente a las personas con foto de IDENTIDAD; si no hay identidad, conserva la apariencia original. Usa las referencias de pose disponibles y no desplaces a las personas de su ubicación correspondiente.\n"
-                            "PASO 7 — COMPROBAR DE NUEVO LOS REFLEJOS: coteja cada reflejo nuevo con la persona real recién insertada. "
-                            "Comprueba que ambos corresponden en identidad, anatomía, postura, orientación, lateralidad, ropa, accesorios, "
-                            "partes visibles y ubicación; verifica además que el reflejo encaja dentro de su espejo y respeta su perspectiva, "
-                            "iluminación y oclusiones en la nueva escena. Corrige cualquier discordancia sin alterar los elementos que ya "
-                            "estén bien.\n"
-                            "PASO 8 — CONTINUAR CON LA GENERACIÓN HABITUAL DE COMPOSITOR: después de completar y verificar los reflejos "
-                            "y las personas reales, continúa con el resto de las instrucciones habituales: distribución de la cuadrícula, "
-                            "estilo elegido, integración física y fotográfica, conservación del fondo y comprobaciones finales."
-                        )
-                    if zone_protocol_rules:
-                        sequence_rules=zone_protocol_rules+"\n\n"+sequence_rules
-                    role_rules=global_sequence_rules+sequence_rules+role_rules
+                    role_rules=global_sequence_rules+zone_protocol_rules+sequence_rules+role_rules
                 else:
                     role_rules=(
-                        "\n\nCONTINUACIÓN: utiliza la última imagen generada como base acumulada. No repitas la limpieza ni elimines "
-                        "personas o elementos ya incorporados. Conserva el Fondo y todos los aciertos anteriores. Incorpora únicamente "
+                        "\\n\\nCONTINUACIÓN: utiliza la última imagen generada como base acumulada. No repitas la limpieza ni elimines "
+                        "personas o elementos ya incorporados. Conserva el fondo y todos los aciertos anteriores. Incorpora únicamente "
                         "las referencias nuevas, aplicando las mismas decisiones individuales y correspondencias."
                     )+global_sequence_rules+zone_protocol_rules+role_rules
                 grid_rules=("\n\n"+grid_text+"\nEl origen de coordenadas está en la esquina superior izquierda. "
