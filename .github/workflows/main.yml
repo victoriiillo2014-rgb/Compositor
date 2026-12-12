@@ -2,7 +2,7 @@ name: Compositor 0.9b · validación completa
 
 on:
   push:
-    branches: [main, compositor-08-ajustes-guardar-montaje, compositor-08b-webp-encuadre-carpetas, compositor-08b1-reglas-generales, compositor-08b2-realismo-cambiador-110c3, compositor-08c, compositor-08d-completo, compositor-08e-textos, compositor-08e-identidades-y-reconstruccion, compositor-08f-componentes-layout, compositor-08g-cierre-final]
+    branches: [main, compositor-08-ajustes-guardar-montaje, compositor-08b-webp-encuadre-carpetas, compositor-08b1-reglas-generales, compositor-08b2-realismo-cambiador-110c3, compositor-08c, compositor-08d-completo, compositor-08e-textos, compositor-08e-identidades-y-reconstruccion, compositor-08f-componentes-layout, compositor-08g-cierre-final, compositor-09b-pre-final]
     paths:
       - "app.py"
       - "generar_icono.py"
