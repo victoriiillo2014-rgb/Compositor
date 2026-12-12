@@ -43,7 +43,7 @@ jobs:
       - name: Generar icono propio de Compositor
         run: python generar_icono.py
       - name: Compilar Compositor
-        run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name Compositor --icon=icono.ico --version-file version_info.txt --add-data "icono.ico;." --add-data "version.json;." --collect-all google.genai app.py
+        run: python -m PyInstaller --noconfirm --clean --onedir --windowed --name Compositor --icon=icono.ico --version-file version_info.txt --add-data "icono.ico;." --add-data "compositor/precarga.gif;compositor" --add-data "version.json;." --collect-all google.genai app.py
       - name: Preparar ZIP portable
         shell: pwsh
         run: |
