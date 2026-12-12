@@ -230,7 +230,7 @@ class App(tk.Tk):
             self.state("zoomed")
         except tk.TclError:
             self.geometry("1200x800")
-        self.people = [{"identity": None, "pose": None, "instruction": "", "traits": _default_person_traits()} for _ in range(4)]
+        self.people = [{"identity": None, "identity_alt": None, "use_identity_clothing": False, "clothing_photo": 1, "instruction": "", "traits": _default_person_traits()} for _ in range(4)]
         self.background = None
         self.background_traits = {key:"" for key,_label in BACKGROUND_TRAIT_LABELS}
         self.contains_mirrors = False
@@ -290,6 +290,9 @@ class App(tk.Tk):
         self.person_instruction_vars=[]
         self.person_trait_vars=[]
         self.person_trait_containers=[]
+        self.person_clothing_vars=[]
+        self.person_clothing_photo_vars=[]
+        self.person_clothing_photo_boxes=[]
         self._component_thumbs=[]
         # La pantalla se reconstruye al entrar/salir del editor; evitar conservar
         # una referencia al selector de vestuario de la pantalla anterior.
@@ -360,15 +363,31 @@ class App(tk.Tk):
         ttk.Button(bgbox,text="Aplicar cuadrícula",command=self.apply_grid_resolution).pack(fill="x",pady=(5,0))
         for i in range(4):
             box=ttk.LabelFrame(refs,text=f"Persona {i+1}",padding=6); box.grid(row=0,column=i+1,sticky="nsew",padx=4)
-            ttk.Button(box,text="Foto de identidad",command=lambda n=i:self.choose_person(n,"identity")).pack(fill="x",pady=2)
-            ttk.Button(box,text="Foto de pose",command=lambda n=i:self.choose_person(n,"pose")).pack(fill="x",pady=2)
+            photo_buttons=ttk.Frame(box); photo_buttons.pack(fill="x")
+            ttk.Button(photo_buttons,text="Foto identidad 1",command=lambda n=i:self.choose_person(n,"identity")).pack(side="left",fill="x",expand=True,padx=(0,2),pady=2)
+            ttk.Button(photo_buttons,text="Foto alternativa",command=lambda n=i:self.choose_person(n,"identity_alt")).pack(side="left",fill="x",expand=True,padx=(2,0),pady=2)
             thumbs=ttk.Frame(box); thumbs.pack(fill="x",pady=(4,0))
-            for kind,caption in (("identity","IDENTIDAD"),("pose","POSE")):
+            for kind,caption in (("identity","FOTO 1"),("identity_alt","FOTO 2")):
                 tile=ttk.Frame(thumbs); tile.pack(side="left",expand=True,fill="both",padx=2)
                 label=ttk.Label(tile,text="—",width=9,anchor="center"); label.pack(fill="both",expand=True)
                 setattr(self,f"person_thumb_{i}_{kind}",label)
                 ttk.Label(tile,text=caption,font=("Segoe UI",7,"bold")).pack()
             self._refresh_person_thumbnails(i)
+            clothing_var=tk.BooleanVar(value=bool(self.people[i].get("use_identity_clothing",False)))
+            clothing_photo_var=tk.StringVar(value=str(self.people[i].get("clothing_photo",1)))
+            self.person_clothing_vars.append(clothing_var)
+            self.person_clothing_photo_vars.append(clothing_photo_var)
+            clothing_row=ttk.Frame(box); clothing_row.pack(fill="x",pady=(3,0))
+            ttk.Checkbutton(clothing_row,text="¿Cogemos la ropa de las fotos de identidad?",
+                variable=clothing_var,command=lambda n=i:self._refresh_person_clothing(n)).pack(anchor="w")
+            clothing_choice=ttk.Frame(box)
+            self.person_clothing_photo_boxes.append(clothing_choice)
+            ttk.Label(clothing_choice,text="Extraer ropa de:").pack(side="left")
+            clothing_combo=ttk.Combobox(clothing_choice,textvariable=clothing_photo_var,state="readonly",
+                values=("1","2"),width=4)
+            clothing_combo.pack(side="left",padx=4)
+            clothing_combo.bind("<<ComboboxSelected>>",lambda _e:self._persist_state())
+            self._refresh_person_clothing(i)
             ttk.Label(box,text="Instrucción para esta persona:",font=("Segoe UI",8)).pack(anchor="w",pady=(4,0))
             instruction_var=tk.StringVar(value=self.people[i].get("instruction",""))
             self.person_instruction_vars.append(instruction_var)
@@ -513,7 +532,7 @@ class App(tk.Tk):
         self.background=remap(self.background)
         for person in self.people:
             person["identity"]=remap(person.get("identity"))
-            person["pose"]=remap(person.get("pose"))
+            person["identity_alt"]=remap(person.get("identity_alt"))
         self.components=[remap(path) for path in self.components]
         self.component_instructions={remap(path):note for path,note in self.component_instructions.items()}
         self._last_composition_capture=remap(self._last_composition_capture)
@@ -528,7 +547,10 @@ class App(tk.Tk):
             if not isinstance(data,dict): return
             people=data.get("people")
             if isinstance(people,list) and len(people)==4:
-                self.people=[{"identity":p.get("identity"),"pose":p.get("pose"),"instruction":p.get("instruction",""),
+                self.people=[{"identity":p.get("identity"),"identity_alt":p.get("identity_alt"),
+                    "use_identity_clothing":bool(p.get("use_identity_clothing",False)),
+                    "clothing_photo":int(p.get("clothing_photo",1)) if int(p.get("clothing_photo",1)) in (1,2) else 1,
+                    "instruction":p.get("instruction",""),
                     "traits":{key:bool(p.get("traits",{}).get(key,True)) for key,_label in PERSON_TRAIT_LABELS}} for p in people]
             self.background=data.get("background")
             self.contains_mirrors=bool(data.get("contains_mirrors",False))
@@ -599,6 +621,10 @@ class App(tk.Tk):
                 self.people[i]["instruction"]=var.get().strip()
             for i,trait_vars in enumerate(getattr(self,"person_trait_vars",[])):
                 self.people[i]["traits"]={key:bool(var.get()) for key,var in trait_vars.items()}
+            for i,var in enumerate(getattr(self,"person_clothing_vars",[])):
+                self.people[i]["use_identity_clothing"]=bool(var.get())
+            for i,var in enumerate(getattr(self,"person_clothing_photo_vars",[])):
+                self.people[i]["clothing_photo"]=int(var.get() or "1")
             frame_var=getattr(self,"respect_original_frame_var",None)
             if frame_var is not None: self._respect_original_frame=bool(frame_var.get())
             data={"people":self.people,"background":self.background,"background_traits":self.background_traits,
@@ -643,7 +669,7 @@ class App(tk.Tk):
             if path and path not in paths: paths.append(path)
         collect(self.background)
         for person in self.people:
-            collect(person.get("identity")); collect(person.get("pose"))
+            collect(person.get("identity")); collect(person.get("identity_alt"))
         for path in self.components: collect(path)
         collect(getattr(self,"_last_composition_capture",None))
         return payload,paths
@@ -860,10 +886,10 @@ class App(tk.Tk):
     def _design_summary_text(payload,metadata):
         people_lines=[]
         for index,person in enumerate(payload.get("people",[]),1):
-            if person.get("identity") or person.get("pose"):
+            if person.get("identity") or person.get("identity_alt"):
                 people_lines.append(
-                    f"Persona {index}: identidad {'sí' if person.get('identity') else 'no'}; "
-                    f"pose {'sí' if person.get('pose') else 'no'}"
+                    f"Persona {index}: foto de identidad 1 {'sí' if person.get('identity') else 'no'}; "
+                    f"foto alternativa {'sí' if person.get('identity_alt') else 'no'}"
                 )
                 traits=person.get("traits",_default_person_traits())
                 supplied=[label for key,label in PERSON_TRAIT_LABELS if traits.get(key,True)]
@@ -972,7 +998,10 @@ class App(tk.Tk):
                 self.interaction_zones=[]
             raw_background_traits=payload.get("background_traits",{})
             self.background_traits={key:str(raw_background_traits.get(key,"")) for key,_label in BACKGROUND_TRAIT_LABELS}
-            self.people=[{"identity":restore(p.get("identity")),"pose":restore(p.get("pose")),"instruction":p.get("instruction",""),
+            self.people=[{"identity":restore(p.get("identity")),"identity_alt":restore(p.get("identity_alt")),
+                "use_identity_clothing":bool(p.get("use_identity_clothing",False)),
+                "clothing_photo":int(p.get("clothing_photo",1)) if int(p.get("clothing_photo",1)) in (1,2) else 1,
+                "instruction":p.get("instruction",""),
                 "traits":{key:bool(p.get("traits",{}).get(key,True)) for key,_label in PERSON_TRAIT_LABELS}} for p in people]
             self.components=[restore(p) for p in payload.get("components",[])]
             self.component_ids=payload.get("component_ids",[])
@@ -1093,7 +1122,7 @@ class App(tk.Tk):
             parent=self
         ):
             return
-        self.people=[{"identity":None,"pose":None,"instruction":"","traits":_default_person_traits()} for _ in range(4)]
+        self.people=[{"identity":None,"identity_alt":None,"use_identity_clothing":False,"clothing_photo":1,"instruction":"","traits":_default_person_traits()} for _ in range(4)]
         self.background=None
         self.background_traits={key:"" for key,_label in BACKGROUND_TRAIT_LABELS}
         self.contains_mirrors=False
@@ -1172,7 +1201,7 @@ class App(tk.Tk):
         self.saved_layout=None; self.compose_button.configure(text="Composición",command=self.open_composition); self.delete_comp_button.pack_forget()
         self._persist_state(); self.status.configure(text=f"Cuadrícula aplicada: {w} × {h} celdas.")
     def _refresh_person_thumbnails(self,index):
-        for kind in ("identity","pose"):
+        for kind in ("identity","identity_alt"):
             label=getattr(self,f"person_thumb_{index}_{kind}",None)
             if label is None: continue
             path=self.people[index].get(kind)
@@ -1181,13 +1210,21 @@ class App(tk.Tk):
                 im=self._load_reference(path); im.thumbnail((88,68),Image.Resampling.LANCZOS)
                 photo=ImageTk.PhotoImage(im); label.configure(image=photo,text=""); label.image=photo
             except Exception: label.configure(image="",text="No disponible"); label.image=None
+    def _refresh_person_clothing(self,index):
+        if index>=len(getattr(self,"person_clothing_photo_boxes",[])): return
+        box=self.person_clothing_photo_boxes[index]
+        if self.person_clothing_vars[index].get() and (self.people[index].get("identity") or self.people[index].get("identity_alt")):
+            box.pack(fill="x",pady=(1,2))
+        else:
+            box.pack_forget()
+        self._persist_state()
     def _refresh_person_traits(self,index):
         if index>=len(getattr(self,"person_trait_containers",[])):
             return
         trait_box=self.person_trait_containers[index]
         for child in trait_box.winfo_children():
             child.destroy()
-        if not self.people[index].get("identity"):
+        if not (self.people[index].get("identity") or self.people[index].get("identity_alt")):
             trait_box.pack_forget()
             self.person_trait_vars[index]={}
             return
@@ -1309,29 +1346,22 @@ class App(tk.Tk):
         return result["value"]
 
     def choose_person(self,index,kind):
-        if kind=="pose" and self.people[index].get("pose"):
-            action=self._ask_existing_pose_action(index)
-            if action=="delete":
-                self.people[index]["pose"]=None
-                self._refresh_person_thumbnails(index)
-                self._refresh_pieces()
-                self._persist_state()
-                return
-            if action!="replace":
-                return
+        if kind not in ("identity","identity_alt"): return
         selected=self._choose_image_paths("Seleccionar fotografía")
         path=selected[0] if selected else None
         if not path:return
         try:
             image=self._load_reference(path).convert("RGB")
-            crop=HairCropDialog(self,image,f"Persona {index+1} · {kind}")
+            caption="identidad principal" if kind=="identity" else "foto alternativa"
+            crop=HairCropDialog(self,image,f"Persona {index+1} · {caption}")
             if crop.result is None:return
             self.references_dir.mkdir(parents=True,exist_ok=True)
             saved=self.references_dir/f"persona_{index+1}_{kind}_{uuid.uuid4().hex[:8]}.webp"
             crop.result.save(saved,format="WEBP",lossless=True,method=6)
             self.people[index][kind]=str(saved)
             self._refresh_person_thumbnails(index)
-            if kind=="identity": self._refresh_person_traits(index)
+            self._refresh_person_traits(index)
+            self._refresh_person_clothing(index)
             self._refresh_pieces(); self._persist_state()
         except Exception as exc: messagebox.showerror("No se pudo cargar la fotografía",str(exc),parent=self)
 
@@ -1660,7 +1690,7 @@ class App(tk.Tk):
             grid_cols,grid_rows=self._grid_dimensions()
             layout=self.saved_layout or {"rows":grid_rows,"cols":grid_cols,"pieces":[]}
             rows=max(1,int(layout.get("rows",18))); cols=max(1,int(layout.get("cols",32)))
-            active_labels={f"person_{i+1}":f"PERSONA {i+1}" for i,p in enumerate(self.people) if p.get("identity") or p.get("pose")}
+            active_labels={f"person_{i+1}":f"PERSONA {i+1}" for i,p in enumerate(self.people) if p.get("identity") or p.get("identity_alt")}
             active_labels.update({piece_id:self.component_names.get(piece_id,f"COMPONENTE {i+1}") for i,piece_id in enumerate(self.component_ids)})
             placements=[]
             for item in layout.get("pieces",[]):
@@ -1806,8 +1836,8 @@ class App(tk.Tk):
                 active_people=[]
                 individual_memory=[]
                 for person_index,person in enumerate(self.people,1):
-                    if not (person.get("identity") or person.get("pose")): continue
-                    has_identity=bool(person.get("identity"))
+                    if not (person.get("identity") or person.get("identity_alt")): continue
+                    has_identity=bool(person.get("identity") or person.get("identity_alt"))
                     traits=person.get("traits",_default_person_traits())
                     supplied=[trait_names[key] for key,_label in PERSON_TRAIT_LABELS if has_identity and traits.get(key,True)]
                     preserved=[trait_names[key] for key,_label in PERSON_TRAIT_LABELS if (not has_identity) or not traits.get(key,True)]
@@ -2297,9 +2327,10 @@ class CompositionWindow(tk.Frame):
     def _pieces(self):
         result=[]
         for i,p in enumerate(self.app.people):
-            if p.get("identity") or p.get("pose"):
-                source=p.get("pose") or p.get("identity")
-                result.append({"id":f"person_{i+1}","label":f"PERSONA {i+1}","kind":"person","path":source,"identity":p.get("identity"),"pose":p.get("pose")})
+            if p.get("identity") or p.get("identity_alt"):
+                source=p.get("identity") or p.get("identity_alt")
+                result.append({"id":f"person_{i+1}","label":f"PERSONA {i+1}","kind":"person","path":source,
+                    "identity":p.get("identity"),"identity_alt":p.get("identity_alt")})
         for i,path in enumerate(self.app.components):
             piece_id=self.app.component_ids[i] if i<len(self.app.component_ids) else f"component_{i+1}"
             name=self.app.component_names.get(piece_id,f"COMPONENTE {i+1}")
@@ -2322,9 +2353,9 @@ class CompositionWindow(tk.Frame):
                 refs=ttk.Frame(card); refs.pack(fill="x")
                 entries=[]
                 if p.get("identity"):
-                    entries.append((p["identity"],"IDENTIDAD",not p.get("pose")))
-                if p.get("pose"):
-                    entries.append((p["pose"],"POSE · ARRASTRA",True))
+                    entries.append((p["identity"],"FOTO 1",True))
+                if p.get("identity_alt"):
+                    entries.append((p["identity_alt"],"FOTO 2",True))
                 for path,caption,draggable in entries:
                     tile=ttk.Frame(refs); tile.pack(side="left",expand=True,fill="x",padx=2)
                     try:
