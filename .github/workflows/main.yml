@@ -1,4 +1,4 @@
-name: Compositor 0.9b · validación completa
+name: Compositor 0.9b2 · validación completa
 
 on:
   push:
@@ -49,7 +49,7 @@ jobs:
         shell: pwsh
         run: |
           $readme = @'
-          COMPOSITOR 0.9b
+          COMPOSITOR 0.9b2
 
           1. Descomprime todo el contenido del ZIP en una carpeta.
           2. Ejecuta Compositor.exe.
@@ -63,10 +63,10 @@ jobs:
           Los archivos .compositor son portables e incluyen las fotografías utilizadas. La aplicación no envía imágenes automáticamente a la IA: prepara el paquete y el portapapeles.
           '@
           Set-Content -Path "dist/Compositor/LEEME.txt" -Value $readme -Encoding UTF8
-          Compress-Archive -Path "dist/Compositor/*" -DestinationPath "Compositor-0.9b-independiente.zip" -Force
+          Compress-Archive -Path "dist/Compositor/*" -DestinationPath "Compositor-0.9b2-independiente.zip" -Force
       - name: Guardar artefacto ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: Compositor-0.9b-independiente
-          path: Compositor-0.9b-independiente.zip
+          name: Compositor-0.9b2-independiente
+          path: Compositor-0.9b2-independiente.zip
           if-no-files-found: error
