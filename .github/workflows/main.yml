@@ -7,7 +7,6 @@ on:
       - "app.py"
       - "compositor/**"
       - "tests/**"
-      - "actualizador.py"
       - "requirements.txt"
       - "version_info.txt"
       - "version.json"
