@@ -1083,6 +1083,7 @@ class App(tk.Tk):
                 if internal not in names or not internal.startswith("assets/") or ".." in Path(internal).parts:
                     raise ValueError(f"Recurso no válido o ausente: {internal}")
                 if internal not in restored:
+                    self.update_idletasks(); self.update()
                     dest=target/(uuid.uuid4().hex+Path(internal).suffix.lower())
                     dest.write_bytes(archive.read(internal)); restored[internal]=str(dest)
                 return restored[internal]
