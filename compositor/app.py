@@ -1817,14 +1817,26 @@ class App(tk.Tk):
                     "el número de personas, la identidad reconocible de cada una, sus poses, gestos, ropa y colores "
                     "adaptados al formato de minifigura, así como la composición, perspectiva, encuadre y distribución "
                     "originales. No aísles a las figuras sobre un fondo genérico ni cambies el encuadre a vertical."),
-                "GTA": ("ESTILO VISUAL GTA: representa toda la escena con la estética artística de las ilustraciones "
-                    "promocionales de Grand Theft Auto / arte conceptual de Rockstar Games. Aplica acabado ilustrado "
-                    "semirrealista, contornos negros limpios y definidos, bloques pictóricos de color tipo cel-shading, "
-                    "alto contraste, reflejos marcados y paleta cálida, vibrante y saturada. Conserva exactamente la "
-                    "identidad y rasgos de cada persona, anatomía, proporciones, poses, lateralidad, ropa, peinados, "
-                    "colores, accesorios, objetos, vehículos, mobiliario, fondo, encuadre, perspectiva y referencias. "
-                    "No añadas logotipos, títulos, marcas de agua, textos de interfaz, barras de carga ni palabras "
-                    "como LOADING o Grand Theft Auto.")
+                "GTA": ("ESTILO VISUAL GTA ÚNICAMENTE: representa TODA la imagen como una ilustración promocional "
+                    "semirrealista de Grand Theft Auto, con la estética de arte conceptual de Rockstar Games. Cambia "
+                    "EXCLUSIVAMENTE el lenguaje visual; no rediseñes ni reinterpretes el contenido. Conserva exactamente "
+                    "el número de personas y la identidad diferenciada de cada una, sus rasgos faciales reconocibles, "
+                    "expresiones, anatomía, proporciones, manos, dedos, pies, poses, gestos y lateralidad izquierda/"
+                    "derecha. Mantén sin cambios ropa, peinados, colores, accesorios, gafas, maquillaje, uñas y todos "
+                    "los detalles visibles. Conserva también cada objeto, componente, vehículo, animal, mueble, elemento "
+                    "arquitectónico y decorativo, así como el fondo completo, la distribución espacial, las distancias "
+                    "entre elementos, el encuadre, la perspectiva, el punto de vista y la cámara de la imagen original. "
+                    "Aplica un acabado ilustrado semirrealista, contornos negros limpios, nítidos y bien definidos, "
+                    "sombreado pictórico mediante bloques de color tipo cel-shading, volúmenes claros, contraste alto, "
+                    "luces y reflejos marcados, sombras con intención y una paleta cálida, vibrante y saturada, "
+                    "manteniendo los colores propios de cada elemento. Da a los rostros, cabello, piel, prendas y "
+                    "materiales un acabado gráfico cuidado y detallado, sin volverlos fotográficos ni excesivamente "
+                    "cartoon. La estética GTA debe aplicarse de forma uniforme a TODA la escena, no solo a las personas. "
+                    "Devuelve una única imagen final continua: nunca collage, viñetas, paneles, versiones múltiples ni "
+                    "composiciones insertadas. No añadas, elimines, dupliques, mezcles ni inventes personas u objetos. "
+                    "SIN TEXTOS NI LOGOTIPOS: no añadas logotipos de videojuegos, títulos, marcas de agua, textos de "
+                    "interfaz, barras de carga ni palabras como \\"LOADING\\" o \\"Grand Theft Auto\\". La imagen "
+                    "debe quedar completamente limpia de textos y logotipos añadidos.")
             }
             style_instruction=style_modifiers.get(style,"")
             # La resolución de salida se ancla a las dimensiones reales del fondo,
