@@ -129,8 +129,8 @@ class MirrorSelectionDialog:
         except tk.TclError: pass
         selection_help=(help_text or "Marca con el ratón cada espejo o superficie de espejo. Puedes señalar varias zonas en la misma fotografía.") + "\nRueda del ratón: acercar/alejar. Arrastra con el botón derecho o la rueda pulsada para desplazar la fotografía."
         if zone_label.lower()=="espejo":
-            selection_help += "\\nIMPORTANTE: Elige solo los espejos, no las partes reales que reflejan."
-        selection_help += "\\nPara desplazar: Mayús + botón izquierdo y arrastrar. También puedes usar el botón derecho o la rueda pulsada."
+            selection_help += "\nIMPORTANTE: Elige solo los espejos, no las partes reales que reflejan."
+        selection_help += "\nPara desplazar: Mayús + botón izquierdo y arrastrar. También puedes usar el botón derecho o la rueda pulsada."
         ttk.Label(self.win,text=selection_help,wraplength=900,justify="center").pack(pady=(10,5))
         tools=ttk.Frame(self.win); tools.pack(fill="x",padx=10)
         ttk.Button(tools,text="−",width=4,command=lambda:self.zoom(0.8)).pack(side="left")
@@ -857,7 +857,7 @@ class App(tk.Tk):
         def tick():
             if not win.winfo_exists(): self._final_photo_wait_active=False; return
             n=state["seconds"]
-            label.configure(text=f"Esperando a que termines de generar la imagen…\\n\\n{n} segundos")
+            label.configure(text=f"Esperando a que termines de generar la imagen…\n\n{n} segundos")
             if n<=0: question(); return
             state["seconds"]-=1; win.after(1000,tick)
         self._center_window(win,self); win.grab_set()
@@ -924,7 +924,7 @@ class App(tk.Tk):
                 win.destroy()
                 self.status.configure(text=f"Diseño guardado: {path.name}")
                 self._cleanup_generation_package()
-                messagebox.showinfo("Diseño guardado correctamente",f"Se ha guardado el archivo completo:\\n{path}",parent=self)
+                messagebox.showinfo("Diseño guardado correctamente",f"Se ha guardado el archivo completo:\n{path}",parent=self)
                 generation_window=getattr(self,"_generation_window",None)
                 if generation_window is not None:
                     try:
@@ -1238,7 +1238,7 @@ class App(tk.Tk):
     def clear_project(self):
         if not messagebox.askyesno(
             "Borrar proyecto",
-            "¿Quieres borrar el proyecto actual y empezar uno nuevo?\\n\\n"
+            "¿Quieres borrar el proyecto actual y empezar uno nuevo?\n\n"
             "Se quitarán el fondo, las fotos de personas, los componentes, las instrucciones "
             "y la composición guardada. Los paquetes de generación anteriores no se borrarán.",
             parent=self
@@ -1989,31 +1989,31 @@ class App(tk.Tk):
                         "Estas coordenadas son referencias de las zonas seleccionadas y deben incorporarse dentro de los pasos 1, 2, 4, 5, 8, 9 y 11 de la secuencia global unificada. No constituyen una secuencia adicional ni modifican el orden de los 11 pasos. En continuaciones, aplica las mismas referencias sobre la imagen acumulada y conserva los aciertos anteriores."
                     )
                 global_sequence_rules=(
-                    "\\n\\nPROTOCOLO GLOBAL UNIFICADO OBLIGATORIO DE 11 PASOS — RESPETA ESTE ORDEN EN TODAS LAS GENERACIONES Y CONTINUACIONES:\\n"
-                    "1. ANALIZAR LOS ESPEJOS MARCADOS: localiza únicamente los espejos seleccionados, examina sus superficies y memoriza sus reflejos originales y la correspondencia con las personas reales. Si no hay espejos marcados, omite la tarea de modificación de espejos.\\n"
-                    "2. ANALIZAR LAS INTERACCIONES MARCADAS: examina cada zona seleccionada donde se juntan, sujetan o cruzan extremidades humanas. Identifica personas implicadas, propietario de cada extremidad, puntos de contacto, continuidad anatómica y qué elemento queda delante o detrás. Si no hay zonas marcadas, omite esta tarea.\\n"
-                    "3. ANALIZAR LA FOTOGRAFÍA COMPLETA: estudia escenario, personas, objetos, distribución, perspectiva, iluminación, sombras, apoyos y oclusiones. De cada persona original registra ubicación, escala, orientación, postura, acción y espacio ocupado, sin transferir su identidad ni apariencia personal a la sustituta.\\n"
-                    "4. COMPROBAR LOS REFLEJOS ORIGINALES: coteja cada reflejo de los espejos marcados con la persona real, su postura, lateralidad, accesorios y relación espacial. No modifiques superficies no seleccionadas.\\n"
-                    "5. COMPROBAR LAS INTERACCIONES ORIGINALES: sigue cada extremidad desde su hombro o cadera hasta la mano o el pie; confirma propiedad, articulaciones, agarres, apoyos, contactos, oclusiones y orden delante/detrás. No confundas ni intercambies extremidades entre personas.\\n"
-                    "6. PREPARAR LAS SUSTITUCIONES: combina las dos fotografías de identidad de cada persona como referencias complementarias. Procura reconstruir la mayor parte posible del cuerpo con la información visible entre ambas, respetando anatomía y proporciones y sin inventar detalles ausentes. Si no hay identidad, conserva la apariencia original. Determina también de dónde procede la ropa según la casilla individual: foto seleccionada o figura original.\\n"
-                    "7. ANALIZAR TODAS LAS REFERENCIAS Y DECISIONES: estudia por separado cada foto de identidad, los rasgos marcados, las instrucciones individuales, los componentes y las zonas señaladas. Mantén la postura y la acción de la figura original; no existe una foto de pose independiente.\\n"
-                    "8. ACTUALIZAR LOS REFLEJOS: reconstruye primero las personas nuevas dentro de los espejos marcados, respetando identidad, postura, lateralidad, ropa, perspectiva, oclusiones y correspondencia con la escena real. No alteres reflejos fuera de las zonas autorizadas.\\n"
-                    "9. RECONSTRUIR LAS INTERACCIONES: adapta los contactos y cruces de extremidades a las nuevas identidades, manteniendo los mismos puntos de contacto, propietarios anatómicos, agarres, apoyos y orden delante/detrás.\\n"
-                    "10. INCORPORAR E INTEGRAR LAS PERSONAS: sustituye las figuras originales en sus ubicaciones, escalas y orientaciones, integrando anatomía, ropa, perspectiva, iluminación, sombras, apoyos, contactos y oclusiones.\\n"
-                    "11. COMPROBACIÓN FINAL CONJUNTA: revisa minuciosamente identidades, cuerpo, piel, postura, ropa, accesorios, objetos, espejos, reflejos e interacciones. Sigue visualmente cada extremidad y cada reflejo hasta confirmar que todo encaja. Corrige solo defectos reales y conserva los aciertos.\\n"
-                    "En continuaciones, aplica el mismo protocolo a la imagen acumulada y a las nuevas referencias; conserva todos los elementos correctos y las instrucciones previas vigentes.\\n"
+                    "\n\nPROTOCOLO GLOBAL UNIFICADO OBLIGATORIO DE 11 PASOS — RESPETA ESTE ORDEN EN TODAS LAS GENERACIONES Y CONTINUACIONES:\n"
+                    "1. ANALIZAR LOS ESPEJOS MARCADOS: localiza únicamente los espejos seleccionados, examina sus superficies y memoriza sus reflejos originales y la correspondencia con las personas reales. Si no hay espejos marcados, omite la tarea de modificación de espejos.\n"
+                    "2. ANALIZAR LAS INTERACCIONES MARCADAS: examina cada zona seleccionada donde se juntan, sujetan o cruzan extremidades humanas. Identifica personas implicadas, propietario de cada extremidad, puntos de contacto, continuidad anatómica y qué elemento queda delante o detrás. Si no hay zonas marcadas, omite esta tarea.\n"
+                    "3. ANALIZAR LA FOTOGRAFÍA COMPLETA: estudia escenario, personas, objetos, distribución, perspectiva, iluminación, sombras, apoyos y oclusiones. De cada persona original registra ubicación, escala, orientación, postura, acción y espacio ocupado, sin transferir su identidad ni apariencia personal a la sustituta.\n"
+                    "4. COMPROBAR LOS REFLEJOS ORIGINALES: coteja cada reflejo de los espejos marcados con la persona real, su postura, lateralidad, accesorios y relación espacial. No modifiques superficies no seleccionadas.\n"
+                    "5. COMPROBAR LAS INTERACCIONES ORIGINALES: sigue cada extremidad desde su hombro o cadera hasta la mano o el pie; confirma propiedad, articulaciones, agarres, apoyos, contactos, oclusiones y orden delante/detrás. No confundas ni intercambies extremidades entre personas.\n"
+                    "6. PREPARAR LAS SUSTITUCIONES: combina las dos fotografías de identidad de cada persona como referencias complementarias. Procura reconstruir la mayor parte posible del cuerpo con la información visible entre ambas, respetando anatomía y proporciones y sin inventar detalles ausentes. Si no hay identidad, conserva la apariencia original. Determina también de dónde procede la ropa según la casilla individual: foto seleccionada o figura original.\n"
+                    "7. ANALIZAR TODAS LAS REFERENCIAS Y DECISIONES: estudia por separado cada foto de identidad, los rasgos marcados, las instrucciones individuales, los componentes y las zonas señaladas. Mantén la postura y la acción de la figura original; no existe una foto de pose independiente.\n"
+                    "8. ACTUALIZAR LOS REFLEJOS: reconstruye primero las personas nuevas dentro de los espejos marcados, respetando identidad, postura, lateralidad, ropa, perspectiva, oclusiones y correspondencia con la escena real. No alteres reflejos fuera de las zonas autorizadas.\n"
+                    "9. RECONSTRUIR LAS INTERACCIONES: adapta los contactos y cruces de extremidades a las nuevas identidades, manteniendo los mismos puntos de contacto, propietarios anatómicos, agarres, apoyos y orden delante/detrás.\n"
+                    "10. INCORPORAR E INTEGRAR LAS PERSONAS: sustituye las figuras originales en sus ubicaciones, escalas y orientaciones, integrando anatomía, ropa, perspectiva, iluminación, sombras, apoyos, contactos y oclusiones.\n"
+                    "11. COMPROBACIÓN FINAL CONJUNTA: revisa minuciosamente identidades, cuerpo, piel, postura, ropa, accesorios, objetos, espejos, reflejos e interacciones. Sigue visualmente cada extremidad y cada reflejo hasta confirmar que todo encaja. Corrige solo defectos reales y conserva los aciertos.\n"
+                    "En continuaciones, aplica el mismo protocolo a la imagen acumulada y a las nuevas referencias; conserva todos los elementos correctos y las instrucciones previas vigentes.\n"
                 )
                 if phase_index==1:
                     sequence_rules=(
-                        "\\n\\nOBJETIVO DE ESTA PRIMERA PARTE: crear una única composición final, no un collage. Utiliza la fotografía base como escenario; sustituye únicamente las personas indicadas y conserva el resto de la escena. Respeta las referencias, las casillas individuales, las zonas marcadas y la secuencia global unificada de 11 pasos anterior.\\n"
-                        "La secuencia global de 11 pasos es la única secuencia de trabajo: no la sustituyas por protocolos alternativos ni cambies su orden. Las zonas de espejo y de interacción deben incorporarse en los pasos que les corresponden.\\n"
-                        "Cuando haya espejos marcados, reconstruye sus reflejos antes de incorporar a las personas reales. Cuando haya interacciones marcadas, conserva y reconstruye los contactos entre extremidades antes de la integración final. Si ambas funciones están activadas, realiza ambas dentro de la misma secuencia global, respetando el orden de sus 11 pasos.\\n"
+                        "\n\nOBJETIVO DE ESTA PRIMERA PARTE: crear una única composición final, no un collage. Utiliza la fotografía base como escenario; sustituye únicamente las personas indicadas y conserva el resto de la escena. Respeta las referencias, las casillas individuales, las zonas marcadas y la secuencia global unificada de 11 pasos anterior.\n"
+                        "La secuencia global de 11 pasos es la única secuencia de trabajo: no la sustituyas por protocolos alternativos ni cambies su orden. Las zonas de espejo y de interacción deben incorporarse en los pasos que les corresponden.\n"
+                        "Cuando haya espejos marcados, reconstruye sus reflejos antes de incorporar a las personas reales. Cuando haya interacciones marcadas, conserva y reconstruye los contactos entre extremidades antes de la integración final. Si ambas funciones están activadas, realiza ambas dentro de la misma secuencia global, respetando el orden de sus 11 pasos.\n"
                         "Elimina únicamente las figuras que van a sustituirse y reconstruye lo que quedaba oculto sin borrar ni alterar mobiliario, herramientas, objetos, decoración, arquitectura, iluminación, sombras, distribución, perspectiva o encuadre. Aplica el estilo elegido sin alterar identidades, decisiones individuales, ubicaciones ni acciones. Devuelve únicamente la composición final."
                     )
                     role_rules=global_sequence_rules+zone_protocol_rules+sequence_rules+role_rules
                 else:
                     role_rules=(
-                        "\\n\\nCONTINUACIÓN: utiliza la última imagen generada como base acumulada. No repitas la limpieza ni elimines "
+                        "\n\nCONTINUACIÓN: utiliza la última imagen generada como base acumulada. No repitas la limpieza ni elimines "
                         "personas o elementos ya incorporados. Conserva el fondo y todos los aciertos anteriores. Incorpora únicamente "
                         "las referencias nuevas, aplicando las mismas decisiones individuales y correspondencias."
                     )+global_sequence_rules+zone_protocol_rules+role_rules
