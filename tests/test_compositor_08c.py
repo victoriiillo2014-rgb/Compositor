@@ -9,9 +9,12 @@ VERSION_INFO = (ROOT / "version_info.txt").read_text(encoding="utf-8")
 
 
 class Compositor08cTests(unittest.TestCase):
-    def test_five_independent_person_traits_exist(self):
-        for label in ("Maquillaje", "Ropa", "Calzado", "Uñas", "Accesorios"):
+    def test_four_person_traits_and_separate_clothing_source_control_exist(self):
+        for label in ("Maquillaje", "Calzado", "Uñas", "Accesorios"):
             self.assertIn(label, APP)
+        self.assertNotIn('("clothing", "Ropa")', APP)
+        self.assertIn("¿Cogemos la ropa de las fotos de identidad?", APP)
+        self.assertIn("Extraer ropa de:", APP)
         self.assertIn("PERSON_TRAIT_LABELS", APP)
         self.assertIn('self.people[i]["traits"]={key:bool(var.get()) for key,var in trait_vars.items()}', APP)
 
@@ -21,9 +24,10 @@ class Compositor08cTests(unittest.TestCase):
         self.assertIn("No memorices las categorías marcadas", APP)
 
     def test_original_scene_is_memorized_before_insertion(self):
-        self.assertIn("PASO 1 — REVISAR CASILLAS ANTES DEL FONDO", APP)
-        self.assertIn("PASO 2 — ANALIZAR Y MEMORIZAR EL FONDO COMPLETO", APP)
-        self.assertIn("PASO 4 — INSERTAR LAS PERSONAS NUEVAS", APP)
+        self.assertIn("PROTOCOLO GLOBAL UNIFICADO OBLIGATORIO DE 11 PASOS", APP)
+        self.assertIn("1. ANALIZAR LOS ESPEJOS MARCADOS", APP)
+        self.assertIn("2. ANALIZAR LAS INTERACCIONES MARCADAS", APP)
+        self.assertIn("11. COMPROBACIÓN FINAL CONJUNTA", APP)
         self.assertIn("sin transferir rasgos entre figuras", APP)
 
     def test_global_priority_controls_and_logic_are_removed(self):
@@ -89,9 +93,9 @@ class Compositor08cTests(unittest.TestCase):
         self.assertIn("geometría", review)
 
     def test_version_is_08e2(self):
-        self.assertIn('APP_VERSION = "0.8c3 - Independiente"', APP)
-        self.assertIn('"version": "0.8c3 - Independiente"', VERSION)
-        self.assertIn("0.8c3 - Independiente", VERSION_INFO)
+        self.assertIn('APP_VERSION = "0.8e - Independiente"', APP)
+        self.assertIn('"version": "0.8e - Independiente"', VERSION)
+        self.assertIn("0.8e - Independiente", VERSION_INFO)
 
     def test_08e2_requires_deliberate_item_by_item_fault_hunting_in_every_check(self):
         self.assertIn("## Método obligatorio de autocomprobación", RULES)
