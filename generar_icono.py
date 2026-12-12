@@ -65,5 +65,25 @@ def crear_icono(destino="icono.ico"):
     Path(destino).parent.mkdir(parents=True, exist_ok=True)
     im.save(destino, format="ICO", sizes=[(256,256),(128,128),(64,64),(48,48),(32,32),(16,16)])
 
+    # GIF animado propio de Compositor: el mismo icono con un aro luminoso
+    # que recorre el marco durante la precarga y las operaciones lentas.
+    base = im.convert("RGBA")
+    frames = []
+    for frame_index in range(16):
+        glow = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+        gd = ImageDraw.Draw(glow)
+        start = frame_index * 22
+        gd.arc((9, 9, 247, 247), start=start, end=start + 112,
+               fill=(52, 220, 255, 235), width=8)
+        glow = glow.filter(ImageFilter.GaussianBlur(7))
+        frame = base.copy()
+        frame.alpha_composite(glow)
+        frames.append(frame)
+    gif_path = Path("compositor") / "precarga.gif"
+    gif_path.parent.mkdir(parents=True, exist_ok=True)
+    frames[0].save(gif_path, format="GIF", save_all=True,
+                   append_images=frames[1:], duration=75, loop=0,
+                   disposal=2, optimize=True)
+
 if __name__ == "__main__":
     crear_icono()
