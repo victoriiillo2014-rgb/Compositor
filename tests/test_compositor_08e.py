@@ -64,10 +64,10 @@ class Compositor08eIdentityTests(unittest.TestCase):
         self.assertIn("## 32. Coordinación de las zonas marcadas con la secuencia global", RULES)
         self.assertIn("## Tratamiento de espejos señalados manualmente", RULES)
 
-    def test_version_is_08e(self):
-        self.assertIn('APP_VERSION = "0.8e - Independiente"', APP)
-        self.assertIn('"version": "0.8e - Independiente"', VERSION)
-        self.assertIn("0.8e - Independiente", VERSION_INFO)
+    def test_version_is_09a(self):
+        self.assertIn('APP_VERSION = "0.9a"', APP)
+        self.assertIn('"version": "0.9a"', VERSION)
+        self.assertIn("0.9a", VERSION_INFO)
 
 
 if __name__ == "__main__":
