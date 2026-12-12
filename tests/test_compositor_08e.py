@@ -64,6 +64,15 @@ class Compositor08eIdentityTests(unittest.TestCase):
         self.assertIn("## 32. Coordinación de las zonas marcadas con la secuencia global", RULES)
         self.assertIn("## Tratamiento de espejos señalados manualmente", RULES)
 
+    def test_09a_removes_background_traits_and_adds_selection_navigation(self):
+        self.assertNotIn('text="Rasgos a respetar"', APP)
+        self.assertNotIn("def edit_background_traits(self):", APP)
+        self.assertIn('self.canvas.bind("<MouseWheel>",self._wheel_zoom)', APP)
+        self.assertIn("def zoom_at(self,factor,event):", APP)
+        self.assertIn("def _pan_drag(self,event):", APP)
+        self.assertIn("Casilla CALZADO desmarcada", APP)
+        self.assertIn("Casilla CALZADO marcada", APP)
+
     def test_version_is_09a(self):
         self.assertIn('APP_VERSION = "0.9a"', APP)
         self.assertIn('"version": "0.9a"', VERSION)
