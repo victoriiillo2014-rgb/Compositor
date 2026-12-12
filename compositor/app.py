@@ -1835,7 +1835,7 @@ class App(tk.Tk):
                     "Devuelve una única imagen final continua: nunca collage, viñetas, paneles, versiones múltiples ni "
                     "composiciones insertadas. No añadas, elimines, dupliques, mezcles ni inventes personas u objetos. "
                     "SIN TEXTOS NI LOGOTIPOS: no añadas logotipos de videojuegos, títulos, marcas de agua, textos de "
-                    "interfaz, barras de carga ni palabras como \\"LOADING\\" o \\"Grand Theft Auto\\". La imagen "
+                    "interfaz, barras de carga ni palabras como LOADING o Grand Theft Auto. La imagen "
                     "debe quedar completamente limpia de textos y logotipos añadidos.")
             }
             style_instruction=style_modifiers.get(style,"")
