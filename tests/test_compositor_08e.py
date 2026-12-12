@@ -101,6 +101,10 @@ class Compositor08eIdentityTests(unittest.TestCase):
 
     def test_version_is_09a(self):
         self.assertIn('APP_VERSION = "0.9b"', APP)
+        self.assertIn("ESTILO VISUAL GTA ÚNICAMENTE", APP)
+        self.assertIn("sombreado pictórico mediante bloques de color tipo cel-shading", APP)
+        self.assertIn("identidad diferenciada de cada una", APP)
+        self.assertIn("SIN TEXTOS NI LOGOTIPOS", APP)
         self.assertIn('"version": "0.9b"', VERSION)
         self.assertIn("0.9b", VERSION_INFO)
 
