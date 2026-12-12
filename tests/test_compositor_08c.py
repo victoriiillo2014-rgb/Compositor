@@ -93,8 +93,8 @@ class Compositor08cTests(unittest.TestCase):
         self.assertIn("geometría", review)
 
     def test_version_is_09b(self):
-        self.assertIn('APP_VERSION = "0.9b"', APP)
-        self.assertIn('"version": "0.9b"', VERSION)
+        self.assertIn('APP_VERSION = "0.9b3"', APP)
+        self.assertIn('"version": "0.9b3"', VERSION)
         self.assertIn("0.9b", VERSION_INFO)
 
     def test_08e2_requires_deliberate_item_by_item_fault_hunting_in_every_check(self):
