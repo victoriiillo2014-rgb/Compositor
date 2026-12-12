@@ -127,8 +127,8 @@ class MirrorSelectionDialog:
         self.win.geometry("1080x790"); self.win.minsize(650,480); self.win.transient(parent)
         try: self.win.state("zoomed")
         except tk.TclError: pass
-        ttk.Label(self.win,text=(help_text or "Marca con el ratón cada espejo o superficie de espejo. Puedes señalar varias zonas en la misma fotografía."),
-            wraplength=900,justify="center").pack(pady=(10,5))
+        selection_help=(help_text or "Marca con el ratón cada espejo o superficie de espejo. Puedes señalar varias zonas en la misma fotografía.") + "\nRueda del ratón: acercar/alejar. Arrastra con el botón derecho o la rueda pulsada para desplazar la fotografía."
+        ttk.Label(self.win,text=selection_help,wraplength=900,justify="center").pack(pady=(10,5))
         tools=ttk.Frame(self.win); tools.pack(fill="x",padx=10)
         ttk.Button(tools,text="−",width=4,command=lambda:self.zoom(0.8)).pack(side="left")
         ttk.Button(tools,text="+",width=4,command=lambda:self.zoom(1.25)).pack(side="left",padx=4)
