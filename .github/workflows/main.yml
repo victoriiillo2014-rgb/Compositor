@@ -2,7 +2,7 @@ name: Compositor · compilación independiente (0.8e)
 
 on:
   push:
-    branches: [main, compositor-08-ajustes-guardar-montaje, compositor-08b-webp-encuadre-carpetas, compositor-08b1-reglas-generales, compositor-08b2-realismo-cambiador-110c3, compositor-08c, compositor-08d-completo, compositor-08e-textos, compositor-08e-identidades-y-reconstruccion]
+    branches: [main, compositor-08-ajustes-guardar-montaje, compositor-08b-webp-encuadre-carpetas, compositor-08b1-reglas-generales, compositor-08b2-realismo-cambiador-110c3, compositor-08c, compositor-08d-completo, compositor-08e-textos, compositor-08e-identidades-y-reconstruccion, compositor-08f-componentes-layout]
     paths:
       - "app.py"
       - "compositor/**"
