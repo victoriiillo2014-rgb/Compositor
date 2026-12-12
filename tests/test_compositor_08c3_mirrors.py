@@ -37,12 +37,17 @@ class Compositor08c3MirrorTests(unittest.TestCase):
     def test_prompt_requires_marked_zones_and_provides_ordered_workflow(self):
         self.assertIn("if self.contains_mirrors and not self.mirror_zones:", APP)
         ordered = (
-            "PASO 1 — MEMORIZAR LOS REFLEJOS ORIGINALES",
-            "PASO 2 — MEMORIZAR EL RESTO DE LA FOTOGRAFÍA COMPLETA",
-            "PASO 3 — COMPROBAR LOS REFLEJOS ORIGINALES",
-            "PASO 5 — INSERTAR PRIMERO LAS PERSONAS REFLEJADAS",
-            "PASO 6 — INSERTAR DESPUÉS LAS PERSONAS REALES",
-            "PASO 7 — COMPROBAR DE NUEVO LOS REFLEJOS",
+            "1. ANALIZAR LOS ESPEJOS MARCADOS",
+            "2. ANALIZAR LAS INTERACCIONES MARCADAS",
+            "3. ANALIZAR LA FOTOGRAFÍA COMPLETA",
+            "4. COMPROBAR LOS REFLEJOS ORIGINALES",
+            "5. COMPROBAR LAS INTERACCIONES ORIGINALES",
+            "6. PREPARAR LAS SUSTITUCIONES",
+            "7. ANALIZAR TODAS LAS REFERENCIAS Y DECISIONES",
+            "8. ACTUALIZAR LOS REFLEJOS",
+            "9. RECONSTRUIR LAS INTERACCIONES",
+            "10. INCORPORAR E INTEGRAR LAS PERSONAS",
+            "11. COMPROBACIÓN FINAL CONJUNTA",
         )
         positions = [APP.index(phrase) for phrase in ordered]
         self.assertEqual(positions, sorted(positions))
