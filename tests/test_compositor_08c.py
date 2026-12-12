@@ -92,10 +92,10 @@ class Compositor08cTests(unittest.TestCase):
         self.assertIn("reflejos", review)
         self.assertIn("geometría", review)
 
-    def test_version_is_08e2(self):
-        self.assertIn('APP_VERSION = "0.8e - Independiente"', APP)
-        self.assertIn('"version": "0.8e - Independiente"', VERSION)
-        self.assertIn("0.8e - Independiente", VERSION_INFO)
+    def test_version_is_09a(self):
+        self.assertIn('APP_VERSION = "0.9a"', APP)
+        self.assertIn('"version": "0.9a"', VERSION)
+        self.assertIn("0.9a", VERSION_INFO)
 
     def test_08e2_requires_deliberate_item_by_item_fault_hunting_in_every_check(self):
         self.assertIn("## Método obligatorio de autocomprobación", RULES)
@@ -118,14 +118,13 @@ class Compositor08cTests(unittest.TestCase):
 
 
 
-    def test_background_can_be_cropped_and_has_one_word_preservation_traits(self):
+    def test_background_can_be_cropped_and_background_trait_ui_is_removed(self):
         self.assertIn('allow_full_image=True', APP)
         self.assertIn('self.resources_dir/f"fondo_', APP)
         self.assertIn('format="WEBP",lossless=True,method=6', APP)
-        self.assertIn('BACKGROUND_TRAIT_LABELS', APP)
-        self.assertIn('len(value.split())!=1', APP)
-        self.assertIn('RASGOS DEL FONDO QUE DEBES RESPETAR', APP)
-        self.assertIn('"background_traits":self.background_traits', APP)
+        self.assertNotIn('text="Rasgos a respetar"', APP)
+        self.assertNotIn("def edit_background_traits(self):", APP)
+        self.assertNotIn("RASGOS DEL FONDO QUE DEBES RESPETAR", APP)
 
     def test_save_as_does_not_inherit_unchanged_project_instructions(self):
         self.assertIn('baseline_instructions=self._loaded_project_instructions.strip()', APP)
@@ -148,8 +147,9 @@ class Compositor08cTests(unittest.TestCase):
         self.assertIn('if key not in images: continue', APP)
         self.assertNotIn('Fotografía no adjuntada', APP)
 
-    def test_changing_background_clears_previous_background_traits(self):
-        self.assertIn('self.background_traits={key:"" for key,_label in BACKGROUND_TRAIT_LABELS}', APP)
+    def test_09a_background_trait_editor_is_not_present(self):
+        self.assertNotIn("Rasgos a respetar", APP)
+        self.assertNotIn("def edit_background_traits(self):", APP)
 
 
     def test_08e2_instruction_documents_are_really_packaged_for_the_ai(self):
