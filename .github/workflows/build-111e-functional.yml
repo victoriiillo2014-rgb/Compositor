@@ -10,7 +10,7 @@ on:
       - "requirements.txt"
       - "version_info.txt"
       - "version.json"
-      - ".github/workflows/validate-functional-no-vault.yml"
+      - ".github/workflows/build-111e-functional.yml"
   workflow_dispatch:
 
 permissions:
@@ -45,7 +45,8 @@ jobs:
           tests.test_compositor_08g_photo_finish
           tests.test_compositor_100_paths
           tests.test_internal_utils
-          tests.test_generation_package_lifecycle -v
+          tests.test_generation_package_lifecycle
+          tests.test_instruction_architecture_111e -v
       - name: Generar icono
         run: python generar_icono.py
       - name: Compilar Compositor
