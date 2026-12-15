@@ -46,8 +46,8 @@ class TestGenerationPackageLifecycle(unittest.TestCase):
         self.assertEqual(len(self._calls(save, "_cleanup_generation_package")), 1)
         self.assertEqual(len(self._calls(later, "_cleanup_generation_package")), 1)
 
-    def test_release_version_is_100_final(self):
-        self.assertIn('APP_VERSION = "1.10d-funcional"', self.source)
+    def test_release_version_is_111e_functional(self):
+        self.assertIn('APP_VERSION = "1.11e-funcional"', self.source)
 
 
 if __name__ == "__main__":
