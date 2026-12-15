@@ -15,7 +15,9 @@ from compositor._internal.editor.composition_window import CompositionWindow
 from compositor._internal.projects.zone_markings import _zone_markings_payload, _read_zone_markings, _normalize_mirror_zones
 from compositor._internal.generation.package_lifecycle import cleanup_generation_package
 from compositor._internal.utils.filesystem import safe_design_suffix
-from compositor.image_instructions import GENERAL_IMAGE_INSTRUCTIONS, TEXT1_VISUAL_INTEGRITY
+from compositor.reality_rules import REALITY_RULES
+from compositor.verification_rules import VERIFICATION_RULES
+from compositor.generation_protocol import GENERATION_PROTOCOL
 from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageGrab, ImageOps, ImageTk, ImageSequence
@@ -172,25 +174,30 @@ class App(tk.Tk):
         content_frame.grid(row=0,column=0,sticky="nsew")
         content_frame.columnconfigure(0,weight=1)
         content_frame.rowconfigure(0,weight=1)
-        ttk.Style().configure("Generate.TButton",font=("Segoe UI",10,"bold"),padding=(10,5))
-        ttk.Button(bar,text="📋 Generar",command=self.generate,style="Generate.TButton").pack(side="left",padx=3)
-        ttk.Button(bar,text="🌐 Abrir Gemini",command=lambda:self.open_url("https://gemini.google.com/")).pack(side="left",padx=3)
-        ttk.Button(bar,text="🤖 Abrir ChatGPT",command=lambda:self.open_url("https://chatgpt.com/")).pack(side="left",padx=3)
-        ttk.Button(bar,text="🔎 Abrir Google IA",command=lambda:self.open_url("https://www.google.com/webhp?hl=es")).pack(side="left",padx=3)
+        toolbar_style=ttk.Style()
+        toolbar_style.configure("Generate.TButton",font=("Segoe UI",10,"bold"),padding=(12,7))
+        toolbar_style.configure("Toolbar.TButton",font=("Segoe UI",9,"bold"),padding=(8,6))
+        ttk.Button(bar,text="📋 Generar",command=self.generate,style="Generate.TButton").pack(side="left",padx=(2,4),pady=2)
+        ttk.Button(bar,text="🌐 Abrir Gemini",command=lambda:self.open_url("https://gemini.google.com/"),style="Toolbar.TButton").pack(side="left",padx=2,pady=2)
+        ttk.Button(bar,text="🔎 Abrir Google IA",command=lambda:self.open_url("https://www.google.com/webhp?hl=es"),style="Toolbar.TButton").pack(side="left",padx=2,pady=2)
+        ttk.Button(bar,text="🤖 Abrir ChatGPT",command=lambda:self.open_url("https://chatgpt.com/"),style="Toolbar.TButton").pack(side="left",padx=2,pady=2)
+        ttk.Separator(bar,orient="vertical").pack(side="left",fill="y",padx=4,pady=5)
         self.catalogador_button=ttk.Button(
             bar,
             text="Catalogador OK" if self._catalogador_is_linked() else "Catalogador",
-            command=self.configure_catalogador
+            command=self.configure_catalogador,
+            style="Toolbar.TButton"
         )
-        self.catalogador_button.pack(side="left",padx=3)
-        ttk.Button(bar,text="Ajustes de carpetas",command=self.configure_folders).pack(side="left",padx=3)
-        ttk.Button(bar,text="Precargar montaje",command=self.load_project_file).pack(side="left",padx=(10,3))
-        ttk.Button(bar,text="Guardar como",command=self.save_project_file).pack(side="left",padx=3)
-        ttk.Button(bar,text="Borrar proyecto",command=self.clear_project).pack(side="left",padx=3)
+        self.catalogador_button.pack(side="left",padx=2,pady=2)
+        ttk.Separator(bar,orient="vertical").pack(side="left",fill="y",padx=4,pady=5)
+        ttk.Button(bar,text="Precargar montaje",command=self.load_project_file,style="Toolbar.TButton").pack(side="left",padx=2,pady=2)
+        ttk.Button(bar,text="Guardar como",command=self.save_project_file,style="Toolbar.TButton").pack(side="left",padx=2,pady=2)
+        ttk.Button(bar,text="Borrar proyecto",command=self.clear_project,style="Toolbar.TButton").pack(side="left",padx=2,pady=2)
+        ttk.Button(bar,text="Ajustes de carpetas",command=self.configure_folders,style="Toolbar.TButton").pack(side="left",padx=2,pady=2)
         self.style=tk.StringVar(value=self._saved_style)
-        self.style_button=ttk.Button(bar,text="Elegir estilo",command=self.choose_style)
-        self.style_button.pack(side="left",padx=3)
-        ttk.Label(bar,text="COMPOSITOR, by VickIA",font=("Segoe UI",15,"bold")).pack(side="right",padx=8)
+        self.style_button=ttk.Button(bar,text="Elegir estilo",command=self.choose_style,style="Toolbar.TButton")
+        self.style_button.pack(side="left",padx=2,pady=2)
+        ttk.Label(bar,text="COMPOSITOR, by VickIA",font=("Segoe UI",14,"bold")).pack(side="right",padx=8)
         refs=ttk.LabelFrame(content_frame,text="Referencias de la escena",padding=7); refs.grid(row=0,column=0,sticky="nsew",padx=2,pady=3)
         vickia_note=ttk.Label(content_frame,text="«Hago magia, pero no muevo montañas… Cuantas más fotos reales (y de mejor calidad) utilices, más real será el resultado final. Tú ocúpate solo de encajarlas y revisar correctamente todas las opciones para echarme una mano. Yo haré el resto.»",justify="center",anchor="center",font=("Segoe UI",10,"italic"))
         vickia_note.grid(row=1,column=0,sticky="ew",padx=8,pady=(0,0))
@@ -1958,13 +1965,15 @@ class App(tk.Tk):
                         "de luz, exposición, contraste, sombras de contacto y sombras proyectadas. Ajusta bordes y oclusiones "
                         "para evitar el aspecto de recorte pegado. No modifiques el fondo para facilitar la integración. "
                         "No inventes personas ni componentes no solicitados."+quality_rules+phase_review_rules)
-                header_name="00_INSTRUCCIONES_GENERALES.txt"
-                text1_name="01_TEXTO_1_INTEGRIDAD_VISUAL.txt"
-                message_name=("02_INSTRUCCIONES_PRINCIPALES_PARTE_01.txt" if phase_index==1 else f"{phase_index+1:02d}_INSTRUCCIONES_COMPLEMENTARIAS_PARTE_{phase_index:02d}.txt")
-                (phase_folder/header_name).write_text(GENERAL_IMAGE_INSTRUCTIONS,encoding="utf-8")
-                (phase_folder/text1_name).write_text(TEXT1_VISUAL_INTEGRITY,encoding="utf-8")
+                reality_name="00_REALITY_RULES_ANATOMIA.txt"
+                verification_name="01_VERIFICACION_INTEGRIDAD_VISUAL.txt"
+                protocol_name="02_PROTOCOLO_GENERACION_11_PASOS.txt"
+                message_name=("03_INSTRUCCIONES_PRINCIPALES_PARTE_01.txt" if phase_index==1 else f"{phase_index+3:02d}_INSTRUCCIONES_COMPLEMENTARIAS_PARTE_{phase_index:02d}.txt")
+                (phase_folder/reality_name).write_text(REALITY_RULES,encoding="utf-8")
+                (phase_folder/verification_name).write_text(VERIFICATION_RULES,encoding="utf-8")
+                (phase_folder/protocol_name).write_text(GENERATION_PROTOCOL,encoding="utf-8")
                 (phase_folder/message_name).write_text(prompt,encoding="utf-8")
-                phase_files.extend([header_name,text1_name,message_name])
+                phase_files.extend([reality_name,verification_name,protocol_name,message_name])
                 if len(phase_files)>10:
                     raise RuntimeError(f"La parte {phase_index} supera el límite de 10 archivos ({len(phase_files)}).")
                 phases.append((phase_folder,prompt,phase_files))
