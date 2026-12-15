@@ -8,12 +8,19 @@ import math
 import re
 import zipfile
 import tkinter as tk
+from compositor._internal.dialogs.zone_selection import MirrorSelectionDialog
+from compositor._internal.dialogs.hair_crop import HairCropDialog
+from compositor._internal.ui.loading import AnimatedLoadingWindow
+from compositor._internal.editor.composition_window import CompositionWindow
+from compositor._internal.projects.zone_markings import _zone_markings_payload, _read_zone_markings, _normalize_mirror_zones
+from compositor._internal.generation.package_lifecycle import cleanup_generation_package
+from compositor._internal.utils.filesystem import safe_design_suffix
 from compositor.image_instructions import GENERAL_IMAGE_INSTRUCTIONS, TEXT1_VISUAL_INTEGRITY
 from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageGrab, ImageOps, ImageTk, ImageSequence
 
-APP_VERSION = "0.9b3"
+APP_VERSION = "1.10d-funcional"
 IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff"), ("Todos los archivos", "*.*"))
 PERSON_TRAIT_LABELS = (("makeup", "Maquillaje"), ("footwear", "Calzado"), ("nails", "Uñas"), ("accessories", "Accesorios"))
 BACKGROUND_TRAIT_LABELS = (
@@ -29,270 +36,6 @@ def _default_person_traits():
     return {key: True for key, _label in PERSON_TRAIT_LABELS}
 
 
-def _normalize_mirror_zones(raw_zones):
-    """Valida y limita las zonas guardadas al área real de la fotografía."""
-    if not isinstance(raw_zones, list):
-        return []
-    zones = []
-    for zone in raw_zones:
-        if not isinstance(zone, dict):
-            continue
-        try:
-            x, y, w, h = (float(zone[key]) for key in ("x", "y", "w", "h"))
-        except (KeyError, TypeError, ValueError, OverflowError):
-            continue
-        if not all(math.isfinite(value) for value in (x, y, w, h)) or w <= 0 or h <= 0:
-            continue
-        left = min(1.0, max(0.0, x))
-        top = min(1.0, max(0.0, y))
-        right = min(1.0, max(0.0, x + w))
-        bottom = min(1.0, max(0.0, y + h))
-        if right <= left or bottom <= top:
-            continue
-        zones.append({"x": left, "y": top, "w": right - left, "h": bottom - top})
-    return zones
-
-class HairCropDialog:
-    """Recorte con zoom y selección rectangular, siguiendo el comportamiento de Cambiador."""
-    def __init__(self,parent,image,slot_label="referencia",allow_full_image=False):
-        self.image=image.copy(); self.result=None; self.scale=min(850/image.width,570/image.height,1.0)
-        self.start=None; self.rect=None; self.photo=None; self._pan_origin=None
-        self.win=tk.Toplevel(parent); self.win.title(f"Seleccionar zona de {slot_label}")
-        self.win.geometry("1000x760"); self.win.minsize(600,450); self.win.transient(parent)
-        try: self.win.state("zoomed")
-        except tk.TclError: pass
-        self.win.grab_set()
-        ttk.Label(self.win,text="Amplía con +/− y arrastra para marcar la zona exacta que quieres utilizar.").pack(pady=(10,5))
-        tools=ttk.Frame(self.win); tools.pack(fill="x",padx=10)
-        ttk.Button(tools,text="−",width=4,command=lambda:self.zoom(0.8)).pack(side="left")
-        ttk.Button(tools,text="+",width=4,command=lambda:self.zoom(1.25)).pack(side="left",padx=4)
-        ttk.Button(tools,text="Ajustar",command=self.fit).pack(side="left",padx=4)
-        if allow_full_image:
-            ttk.Button(tools,text="Usar imagen completa",command=self.accept_full).pack(side="left",padx=8)
-        ttk.Button(tools,text="ACEPTAR SELECCIÓN",command=self.accept).pack(side="right",padx=6)
-        buttons=ttk.Frame(self.win); buttons.pack(side="bottom",fill="x",pady=(4,12))
-        ttk.Button(buttons,text="Cancelar",command=self.win.destroy).pack(side="left",padx=5)
-        ttk.Button(buttons,text="Usar selección",command=self.accept).pack(side="left",padx=5)
-        area=ttk.Frame(self.win); area.pack(fill="both",expand=True,padx=10,pady=8)
-        self.canvas=tk.Canvas(area,bg="#202020",highlightthickness=0); self.canvas.grid(row=0,column=0,sticky="nsew")
-        xs=ttk.Scrollbar(area,orient="horizontal",command=self.canvas.xview); ys=ttk.Scrollbar(area,orient="vertical",command=self.canvas.yview)
-        xs.grid(row=1,column=0,sticky="ew"); ys.grid(row=0,column=1,sticky="ns")
-        self.canvas.configure(xscrollcommand=xs.set,yscrollcommand=ys.set)
-        area.rowconfigure(0,weight=1); area.columnconfigure(0,weight=1)
-        self.canvas.bind("<ButtonPress-1>",self.begin); self.canvas.bind("<B1-Motion>",self.drag); self.canvas.bind("<ButtonRelease-1>",self.finish)
-        self.draw(); self.win.bind("<Escape>",lambda _e:self.win.destroy()); parent.wait_window(self.win)
-    def draw(self):
-        w=max(1,int(self.image.width*self.scale)); h=max(1,int(self.image.height*self.scale))
-        self.photo=ImageTk.PhotoImage(self.image.resize((w,h),Image.Resampling.LANCZOS))
-        self.canvas.delete("all"); self.canvas.create_image(0,0,anchor="nw",image=self.photo,tags="photo")
-        self.canvas.configure(scrollregion=(0,0,w,h)); self.rect=None
-    def fit(self):
-        self.scale=min(850/self.image.width,570/self.image.height,1.0); self.draw()
-    def zoom(self,factor):
-        self.scale=max(.1,min(5.0,self.scale*factor)); self.draw()
-    def begin(self,event):
-        x,y=self.canvas.canvasx(event.x),self.canvas.canvasy(event.y); self.start=(x,y)
-        if self.rect:self.canvas.delete(self.rect)
-        self.rect=self.canvas.create_rectangle(x,y,x,y,outline="#00ff66",width=3)
-    def drag(self,event):
-        if self.start and self.rect:
-            x,y=self.canvas.canvasx(event.x),self.canvas.canvasy(event.y); self.canvas.coords(self.rect,self.start[0],self.start[1],x,y)
-    def finish(self,_event): pass
-    def accept_full(self):
-        self.result=self.image.copy()
-        self.win.destroy()
-
-    def accept(self):
-        if not self.rect:
-            messagebox.showinfo("Selecciona el recorte","Arrastra sobre la imagen para marcar la zona que quieres recortar.",parent=self.win); return
-        x1,y1,x2,y2=self.canvas.coords(self.rect)
-        left,right=sorted((int(x1/self.scale),int(x2/self.scale))); top,bottom=sorted((int(y1/self.scale),int(y2/self.scale)))
-        left,top=max(0,left),max(0,top); right,bottom=min(self.image.width,right),min(self.image.height,bottom)
-        if right-left<10 or bottom-top<10:
-            messagebox.showinfo("Recorte demasiado pequeño","Selecciona una zona un poco más grande.",parent=self.win); return
-        self.result=self.image.crop((left,top,right,bottom)); self.win.destroy()
-
-
-class MirrorSelectionDialog:
-    """Permite marcar varias zonas de espejo sobre la fotografía completa."""
-    def __init__(self,parent,image,initial_zones=None,zone_label="Espejo",window_title=None,help_text=None,allow_empty=False):
-        self.zone_label=zone_label
-        self.allow_empty=allow_empty
-        self.image=image.convert("RGB").copy()
-        self.zones=[dict(zone) for zone in (initial_zones or [])]
-        self.result=None
-        self.scale=min(900/self.image.width,570/self.image.height,1.0)
-        self.start=None; self.rect=None; self.photo=None
-        self.win=tk.Toplevel(parent); self.win.title(window_title or "Marcar zonas de espejo")
-        self.win.geometry("1080x790"); self.win.minsize(650,480); self.win.transient(parent)
-        try: self.win.state("zoomed")
-        except tk.TclError: pass
-        selection_help=(help_text or "Marca con el ratón cada espejo o superficie de espejo. Puedes señalar varias zonas en la misma fotografía.") + "\nRueda del ratón: acercar/alejar. Arrastra con el botón derecho o la rueda pulsada para desplazar la fotografía."
-        if zone_label.lower()=="espejo":
-            selection_help += "\nIMPORTANTE: Elige solo los espejos, no las partes reales que reflejan."
-        selection_help += "\nPara desplazar: Mayús + botón izquierdo y arrastrar. También puedes usar el botón derecho o la rueda pulsada."
-        ttk.Label(self.win,text=selection_help,wraplength=900,justify="center").pack(pady=(10,5))
-        tools=ttk.Frame(self.win); tools.pack(fill="x",padx=10)
-        ttk.Button(tools,text="−",width=4,command=lambda:self.zoom(0.8)).pack(side="left")
-        ttk.Button(tools,text="+",width=4,command=lambda:self.zoom(1.25)).pack(side="left",padx=4)
-        ttk.Button(tools,text="Ajustar",command=self.fit).pack(side="left",padx=4)
-        ttk.Button(tools,text="Deshacer última",command=self.undo).pack(side="left",padx=(12,3))
-        ttk.Button(tools,text="Borrar todas",command=self.clear).pack(side="left",padx=3)
-        ttk.Button(tools,text="ACEPTAR ZONAS",command=self.accept).pack(side="right",padx=6)
-        self.counter=tk.StringVar(value=self._count_text())
-        ttk.Label(tools,textvariable=self.counter).pack(side="right",padx=10)
-        buttons=ttk.Frame(self.win); buttons.pack(side="bottom",fill="x",pady=(4,12))
-        ttk.Button(buttons,text="Cancelar",command=self.win.destroy).pack(side="left",padx=5)
-        ttk.Button(buttons,text="Guardar zonas marcadas",command=self.accept).pack(side="right",padx=5)
-        area=ttk.Frame(self.win); area.pack(fill="both",expand=True,padx=10,pady=8)
-        self.canvas=tk.Canvas(area,bg="#202020",highlightthickness=0)
-        self.canvas.grid(row=0,column=0,sticky="nsew")
-        xs=ttk.Scrollbar(area,orient="horizontal",command=self.canvas.xview)
-        ys=ttk.Scrollbar(area,orient="vertical",command=self.canvas.yview)
-        xs.grid(row=1,column=0,sticky="ew"); ys.grid(row=0,column=1,sticky="ns")
-        self.canvas.configure(xscrollcommand=xs.set,yscrollcommand=ys.set)
-        area.rowconfigure(0,weight=1); area.columnconfigure(0,weight=1)
-        self.canvas.bind("<ButtonPress-1>",self.begin)
-        self.canvas.bind("<B1-Motion>",self.drag)
-        self.canvas.bind("<ButtonRelease-1>",self.finish)
-        self.canvas.bind("<MouseWheel>",self._wheel_zoom)
-        self.canvas.bind("<Button-4>",lambda _e:self.zoom_at(1.2,_e))
-        self.canvas.bind("<Button-5>",lambda _e:self.zoom_at(1/1.2,_e))
-        self.canvas.bind("<Shift-ButtonPress-1>",self._pan_begin)
-        self.canvas.bind("<Shift-B1-Motion>",self._pan_drag)
-        self.canvas.bind("<Shift-ButtonRelease-1>",self._pan_end)
-        self.canvas.bind("<ButtonPress-2>",self._pan_begin)
-        self.canvas.bind("<B2-Motion>",self._pan_drag)
-        self.canvas.bind("<ButtonRelease-2>",self._pan_end)
-        self.canvas.bind("<ButtonPress-3>",self._pan_begin)
-        self.canvas.bind("<B3-Motion>",self._pan_drag)
-        self.canvas.bind("<ButtonRelease-3>",self._pan_end)
-        self.draw()
-        self.win.bind("<Escape>",lambda _e:self.win.destroy())
-        parent.wait_window(self.win)
-    def _count_text(self):
-        return f"{len(self.zones)} zona(s) marcada(s)"
-    def draw(self):
-        w=max(1,int(self.image.width*self.scale)); h=max(1,int(self.image.height*self.scale))
-        self.photo=ImageTk.PhotoImage(self.image.resize((w,h),Image.Resampling.LANCZOS))
-        self.canvas.delete("all")
-        self.canvas.create_image(0,0,anchor="nw",image=self.photo,tags="photo")
-        for index,zone in enumerate(self.zones,1):
-            x1=zone["x"]*w; y1=zone["y"]*h
-            x2=(zone["x"]+zone["w"])*w; y2=(zone["y"]+zone["h"])*h
-            self.canvas.create_rectangle(x1,y1,x2,y2,outline="#00ff66",width=3)
-            self.canvas.create_text(x1+5,y1+5,anchor="nw",text=f"{self.zone_label} {index}",fill="#00ff66",
-                font=("Segoe UI",10,"bold"))
-        self.canvas.configure(scrollregion=(0,0,w,h))
-        self.rect=None
-        self.counter.set(self._count_text())
-    def fit(self):
-        self.scale=min(900/self.image.width,570/self.image.height,1.0); self.draw()
-        self.canvas.xview_moveto(0); self.canvas.yview_moveto(0)
-    def zoom(self,factor):
-        self.scale=max(.1,min(5.0,self.scale*factor)); self.draw()
-    def _wheel_zoom(self,event):
-        self.zoom_at(1.2 if event.delta>0 else 1/1.2,event)
-        return "break"
-    def zoom_at(self,factor,event):
-        old_w=max(1,int(self.image.width*self.scale)); old_h=max(1,int(self.image.height*self.scale))
-        image_x=self.canvas.canvasx(event.x)/old_w; image_y=self.canvas.canvasy(event.y)/old_h
-        self.scale=max(.1,min(5.0,self.scale*factor)); self.draw()
-        new_w=max(1,int(self.image.width*self.scale)); new_h=max(1,int(self.image.height*self.scale))
-        self.canvas.xview_moveto(max(0,min(1,(image_x*new_w-event.x)/new_w)))
-        self.canvas.yview_moveto(max(0,min(1,(image_y*new_h-event.y)/new_h)))
-    def _pan_begin(self,event):
-        self.canvas.scan_mark(event.x,event.y)
-        self._pan_origin=True
-        self.canvas.configure(cursor="fleur")
-        return "break"
-    def _pan_drag(self,event):
-        if not self._pan_origin:return "break"
-        self.canvas.scan_dragto(event.x,event.y,gain=1)
-        return "break"
-    def _pan_end(self,_event):
-        self._pan_origin=None
-        self.canvas.configure(cursor="")
-        return "break"
-    def begin(self,event):
-        x,y=self.canvas.canvasx(event.x),self.canvas.canvasy(event.y)
-        self.start=(x,y)
-        if self.rect: self.canvas.delete(self.rect)
-        self.rect=self.canvas.create_rectangle(x,y,x,y,outline="#ffff00",width=3,dash=(5,3))
-    def drag(self,event):
-        if self.start and self.rect:
-            x,y=self.canvas.canvasx(event.x),self.canvas.canvasy(event.y)
-            self.canvas.coords(self.rect,self.start[0],self.start[1],x,y)
-    def finish(self,_event):
-        if not self.start or not self.rect:return
-        x1,y1,x2,y2=self.canvas.coords(self.rect)
-        left,right=sorted((x1,x2)); top,bottom=sorted((y1,y2))
-        width=max(1,int(self.image.width*self.scale)); height=max(1,int(self.image.height*self.scale))
-        left=max(0,min(width,left)); right=max(0,min(width,right))
-        top=max(0,min(height,top)); bottom=max(0,min(height,bottom))
-        if right-left>=10 and bottom-top>=10:
-            self.zones.append({"x":left/width,"y":top/height,"w":(right-left)/width,"h":(bottom-top)/height})
-        self.start=None
-        self.draw()
-    def undo(self):
-        if self.zones:self.zones.pop()
-        self.draw()
-    def clear(self):
-        self.zones=[]; self.draw()
-    def accept(self):
-        if not self.zones and not self.allow_empty:
-            messagebox.showinfo("No hay zonas marcadas",f"Marca al menos una zona de {self.zone_label.lower()} antes de aceptar.",parent=self.win)
-            return
-        self.result=[dict(zone) for zone in self.zones]
-        self.win.destroy()
-
-
-class AnimatedLoadingWindow:
-    """Ventana centrada con reproducción real de los fotogramas del GIF propio."""
-    def __init__(self, parent, message, startup=False):
-        self.parent = parent
-        self.win = tk.Toplevel(parent)
-        self.win.overrideredirect(True)
-        self.win.configure(bg="#071530")
-        self.win.attributes("-topmost", True)
-        width, height = (410, 300) if startup else (310, 235)
-        self.win.geometry(f"{width}x{height}+{(self.win.winfo_screenwidth()-width)//2}+{(self.win.winfo_screenheight()-height)//2}")
-        self.frames = []
-        self._after_id = None
-        gif_path = Path(__file__).resolve().with_name("precarga.gif")
-        if not gif_path.is_file():
-            gif_path = Path(__file__).resolve().parent.parent / "icono.ico"
-        try:
-            with Image.open(gif_path) as source:
-                for frame in ImageSequence.Iterator(source):
-                    frame = frame.convert("RGBA")
-                    frame.thumbnail((132, 132), Image.Resampling.LANCZOS)
-                    self.frames.append(ImageTk.PhotoImage(frame.copy()))
-        except Exception:
-            self.frames = []
-        self.image_label = tk.Label(self.win, bg="#071530")
-        self.image_label.pack(pady=(24, 10))
-        tk.Label(self.win, text=message, bg="#071530", fg="#eaf8ff",
-                 font=("Segoe UI", 10 if startup else 9, "bold"),
-                 wraplength=width-36, justify="center").pack(padx=16, pady=(0, 20))
-        self.win.update_idletasks()
-        self._animate(0)
-
-    def _animate(self, index):
-        if not self.frames or not self.win.winfo_exists():
-            return
-        self.image_label.configure(image=self.frames[index])
-        self._after_id = self.win.after(75, self._animate, (index + 1) % len(self.frames))
-
-    def close(self):
-        try:
-            if self._after_id is not None:
-                self.win.after_cancel(self._after_id)
-            self.win.destroy()
-        except tk.TclError:
-            pass
-
-
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -305,14 +48,23 @@ class App(tk.Tk):
         self.after(150, self._initialize_app)
 
     def _initialize_app(self):
-        self.title("Compositor")
+        self.title("Compositor 1.10d funcional")
         self._active_screen="main"
         self._last_generation_package=None
         self._last_generation_phases=[]
         self._generation_phase_count=0
         self._final_photo_wait_active=False
         try:
-            self.iconbitmap(str(Path(__file__).resolve().parent.parent / "icono.ico"))
+            # En el portable de PyInstaller los recursos compartidos viven en Internal.
+            resource_roots = [
+                Path(__file__).resolve().parent.parent,
+                Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent)),
+                Path(sys.executable).resolve().parent,
+            ]
+            icon_path = next((root / "icono.ico" for root in resource_roots
+                              if (root / "icono.ico").is_file()), None)
+            if icon_path is not None:
+                self.iconbitmap(str(icon_path))
         except Exception:
             pass
         self.minsize(1000, 650)
@@ -326,6 +78,7 @@ class App(tk.Tk):
             self.geometry("1200x800")
         self.people = [{"identity": None, "identity_alt": None, "use_identity_clothing": False, "clothing_photo": 1, "instruction": "", "traits": _default_person_traits()} for _ in range(4)]
         self.background = None
+        self.catalogador_exe = ""
         self.background_traits = {key:"" for key,_label in BACKGROUND_TRAIT_LABELS}
         self.contains_mirrors = False
         self.mirror_zones = []
@@ -347,11 +100,12 @@ class App(tk.Tk):
         self._state_file = self._get_state_file()
         self.designs_dir = self._get_designs_dir()
         self.compositions_dir = self.designs_dir
+        self.generation_dir = self._get_models_prompts_dir()
         config_root = self._get_app_dir()/"Configuracion"
         self.references_dir = config_root/"Referencias"
         self.resources_dir = config_root/"Recursos"
         self.imported_projects_dir = config_root/"ProyectosImportados"
-        for folder in (self.designs_dir, self.references_dir, self.resources_dir, self.imported_projects_dir):
+        for folder in (self.designs_dir, self.generation_dir, self.references_dir, self.resources_dir, self.imported_projects_dir):
             folder.mkdir(parents=True, exist_ok=True)
         self.folder_settings = self._default_folder_settings()
         self._respect_original_frame = True
@@ -363,7 +117,6 @@ class App(tk.Tk):
         self._saved_instructions = ""
         self._saved_additional_comments = ""
         self._saved_style = "Fotorealista"
-        self.cambiador_exe = None
         self._load_state()
         self._apply_legacy_path_migrations()
         self._build()
@@ -392,7 +145,7 @@ class App(tk.Tk):
 
     def _build(self):
         self._active_screen="main"
-        self.title("Compositor")
+        self.title("Compositor 1.10d funcional")
         # El editor sustituye temporalmente la pantalla; al volver, reconstruir
         # las listas de controles evita conservar referencias a widgets destruidos.
         self.person_instruction_vars=[]
@@ -408,7 +161,8 @@ class App(tk.Tk):
         # Pantalla principal compacta: todo el contenido cabe sin barra vertical.
         self.columnconfigure(0, weight=1)
         self.rowconfigure(1, weight=3)
-        self.rowconfigure(2, weight=1)
+        self.rowconfigure(2, weight=0)
+        self.rowconfigure(3, weight=2)
         bar=ttk.Frame(self,padding=(8,5)); bar.grid(row=0,column=0,sticky="ew")
         workspace=ttk.Frame(self,padding=(8,0,8,2))
         workspace.grid(row=1,column=0,sticky="nsew")
@@ -417,14 +171,18 @@ class App(tk.Tk):
         content_frame=ttk.Frame(workspace)
         content_frame.grid(row=0,column=0,sticky="nsew")
         content_frame.columnconfigure(0,weight=1)
+        content_frame.rowconfigure(0,weight=1)
         ttk.Style().configure("Generate.TButton",font=("Segoe UI",10,"bold"),padding=(10,5))
         ttk.Button(bar,text="📋 Generar",command=self.generate,style="Generate.TButton").pack(side="left",padx=3)
         ttk.Button(bar,text="🌐 Abrir Gemini",command=lambda:self.open_url("https://gemini.google.com/")).pack(side="left",padx=3)
         ttk.Button(bar,text="🤖 Abrir ChatGPT",command=lambda:self.open_url("https://chatgpt.com/")).pack(side="left",padx=3)
         ttk.Button(bar,text="🔎 Abrir Google IA",command=lambda:self.open_url("https://www.google.com/webhp?hl=es")).pack(side="left",padx=3)
-        self.cambiador_button=ttk.Button(bar,text="Cambiador",command=self.configure_cambiador)
-        self.cambiador_button.pack(side="left",padx=3)
-        if self._valid_cambiador_installation(self.cambiador_exe): self.cambiador_button.configure(text="Cambiador OK")
+        self.catalogador_button=ttk.Button(
+            bar,
+            text="Catalogador OK" if self._catalogador_is_linked() else "Catalogador",
+            command=self.configure_catalogador
+        )
+        self.catalogador_button.pack(side="left",padx=3)
         ttk.Button(bar,text="Ajustes de carpetas",command=self.configure_folders).pack(side="left",padx=3)
         ttk.Button(bar,text="Precargar montaje",command=self.load_project_file).pack(side="left",padx=(10,3))
         ttk.Button(bar,text="Guardar como",command=self.save_project_file).pack(side="left",padx=3)
@@ -432,9 +190,14 @@ class App(tk.Tk):
         self.style=tk.StringVar(value=self._saved_style)
         self.style_button=ttk.Button(bar,text="Elegir estilo",command=self.choose_style)
         self.style_button.pack(side="left",padx=3)
-        ttk.Label(bar,text="COMPOSITOR",font=("Segoe UI",15,"bold")).pack(side="right",padx=8)
+        ttk.Label(bar,text="COMPOSITOR, by VickIA",font=("Segoe UI",15,"bold")).pack(side="right",padx=8)
         refs=ttk.LabelFrame(content_frame,text="Referencias de la escena",padding=7); refs.grid(row=0,column=0,sticky="nsew",padx=2,pady=3)
-        refs.rowconfigure(0,weight=0); refs.rowconfigure(1,weight=1)
+        vickia_note=ttk.Label(content_frame,text="«Hago magia, pero no muevo montañas… Cuantas más fotos reales (y de mejor calidad) utilices, más real será el resultado final. Tú ocúpate solo de encajarlas y revisar correctamente todas las opciones para echarme una mano. Yo haré el resto.»",justify="center",anchor="center",font=("Segoe UI",10,"italic"))
+        vickia_note.grid(row=1,column=0,sticky="ew",padx=8,pady=(0,0))
+        vickia_note.bind("<Configure>",lambda event: vickia_note.configure(wraplength=max(1,event.width-16)))
+        vickia_signature=ttk.Label(content_frame,text="Firmado: VickIA",justify="center",anchor="center",font=("Segoe UI",10,"italic"))
+        vickia_signature.grid(row=2,column=0,sticky="ew",padx=8,pady=(0,1))
+        refs.rowconfigure(0,weight=0); refs.rowconfigure(1,weight=0)
         for c in range(5): refs.columnconfigure(c,weight=1)
         bgbox=ttk.LabelFrame(refs,text="Fondo / ambientación",padding=5); bgbox.grid(row=0,column=0,rowspan=2,sticky="nsew",padx=4)
         ttk.Button(bgbox,text="Seleccionar fotografía",command=self.choose_background).pack(fill="x",pady=(0,4))
@@ -477,6 +240,7 @@ class App(tk.Tk):
             photo_buttons=ttk.Frame(box); photo_buttons.pack(fill="x")
             ttk.Button(photo_buttons,text="Foto identidad 1",command=lambda n=i:self.choose_person(n,"identity")).pack(side="left",fill="x",expand=True,padx=(0,2),pady=2)
             ttk.Button(photo_buttons,text="Foto alternativa",command=lambda n=i:self.choose_person(n,"identity_alt")).pack(side="left",fill="x",expand=True,padx=(2,0),pady=2)
+            ttk.Button(photo_buttons,text="Borrar",command=lambda n=i:self.clear_person(n)).pack(side="left",fill="x",expand=True,padx=(4,0),pady=2)
             thumbs=ttk.Frame(box); thumbs.pack(fill="x",pady=(4,0))
             for kind,caption in (("identity","FOTO 1"),("identity_alt","FOTO 2")):
                 tile=ttk.Frame(thumbs); tile.pack(side="left",expand=True,fill="both",padx=2)
@@ -512,7 +276,7 @@ class App(tk.Tk):
             self.person_trait_vars.append({})
             self._refresh_person_traits(i)
         comp=ttk.LabelFrame(refs,text="Componentes adicionales (objetos, vehículos, animales, mobiliario…)",padding=5)
-        comp.grid(row=1,column=1,columnspan=4,sticky="nsew",padx=4,pady=(2,2)); comp.columnconfigure(0,weight=1)
+        comp.grid(row=1,column=1,columnspan=4,sticky="ew",padx=4,pady=(2,2)); comp.columnconfigure(0,weight=1)
         comp.rowconfigure(0,weight=1)
         self.component_gallery=ttk.Frame(comp); self.component_gallery.grid(row=0,column=0,sticky="nsew")
         for col in range(8): self.component_gallery.columnconfigure(col,weight=1)
@@ -522,9 +286,9 @@ class App(tk.Tk):
         ttk.Button(action_top,text="Instrucción",command=self.edit_component_instruction).pack(side="left",padx=(3,0))
         ttk.Button(actions,text="Quitar seleccionado",command=self.remove_components).pack(fill="x",pady=(4,0))
         self._refresh_pieces()
-        lower=ttk.Frame(self,padding=(8,2)); lower.grid(row=2,column=0,sticky="nsew")
+        lower=ttk.Frame(self,padding=(8,2)); lower.grid(row=3,column=0,sticky="nsew")
         instruction_header=ttk.Frame(lower); instruction_header.pack(fill="x")
-        ttk.Label(instruction_header,text="Instrucciones adicionales:").pack(side="left")
+        ttk.Label(instruction_header,text="Instrucciones adicionales: VickIA y su Scene Creator incluirán lo que apuntes aquí en el paquete que le llegará a tu IA preferida, pero no será la propia VickIA quien tenga que interpretarlo. Guiño, guiño.",wraplength=1150,justify="left").pack(side="left",fill="x",expand=True)
         self.respect_original_frame_var=tk.BooleanVar(value=self._respect_original_frame)
         ttk.Checkbutton(instruction_header,text="Respetar escena y encuadre original",
             variable=self.respect_original_frame_var,command=self._persist_state).pack(side="right")
@@ -538,7 +302,7 @@ class App(tk.Tk):
         if self._saved_instructions: self.instructions.insert("1.0",self._saved_instructions)
         self.style.set(self._saved_style)
         statusbar=ttk.Frame(self,relief="sunken")
-        statusbar.grid(row=3,column=0,sticky="ew")
+        statusbar.grid(row=4,column=0,sticky="ew")
         statusbar.columnconfigure(0,weight=1)
         self.status=ttk.Label(statusbar,text="Selecciona las referencias y organiza la escena en Composición.",anchor="w",padding=(10,3))
         self.status.grid(row=0,column=0,sticky="ew")
@@ -569,6 +333,11 @@ class App(tk.Tk):
     @classmethod
     def _get_designs_dir(cls):
         return cls._get_app_dir()/"Diseños"
+
+    @classmethod
+    def _get_models_prompts_dir(cls):
+        """Carpeta puente para los paquetes de generación, junto al ejecutable."""
+        return cls._get_app_dir()/"Modelos_Prompts"
 
     @classmethod
     def _get_compositions_dir(cls):
@@ -667,11 +436,18 @@ class App(tk.Tk):
                     "instruction":p.get("instruction",""),
                     "traits":{key:bool(p.get("traits",{}).get(key,True)) for key,_label in PERSON_TRAIT_LABELS}} for p in people]
             self.background=data.get("background")
-            self.contains_mirrors=bool(data.get("contains_mirrors",False))
-            self.mirror_zones=_normalize_mirror_zones(data.get("mirror_zones",[]))
-            self.hand_foot_zones=_normalize_mirror_zones(data.get("hand_foot_zones",[]))
-            self.interactions_enabled=bool(data.get("interactions_enabled",False))
-            self.interaction_zones=_normalize_mirror_zones(data.get("interaction_zones",[]))
+            raw_catalogador=data.get("catalogador_exe","")
+            self.catalogador_exe=raw_catalogador if isinstance(raw_catalogador,str) else ""
+            zone_markings=data.get("zone_markings",{})
+            if not isinstance(zone_markings,dict): zone_markings={}
+            self.contains_mirrors=bool(zone_markings.get("contains_mirrors",data.get("contains_mirrors",False)))
+            self.mirror_zones=_normalize_mirror_zones(
+                zone_markings.get("mirror_zones",data.get("mirror_zones",[])))
+            self.hand_foot_zones=_normalize_mirror_zones(
+                zone_markings.get("hand_foot_zones",data.get("hand_foot_zones",[])))
+            self.interactions_enabled=bool(zone_markings.get("interactions_enabled",data.get("interactions_enabled",False)))
+            self.interaction_zones=_normalize_mirror_zones(
+                zone_markings.get("interaction_zones",data.get("interaction_zones",[])))
             if not self.background:
                 self.contains_mirrors=False
                 self.mirror_zones=[]
@@ -711,8 +487,6 @@ class App(tk.Tk):
             raw_style=data.get("style","Fotorealista")
             # Los estilos anteriores que ya no existen se migran a Fotorealista.
             self._saved_style=raw_style if isinstance(raw_style,str) and raw_style in ("Fotorealista","Anime","Pixar","Pixel Art","LEGO","GTA") else "Fotorealista"
-            raw_cambiador=data.get("cambiador_exe")
-            self.cambiador_exe=raw_cambiador if isinstance(raw_cambiador,str) and raw_cambiador else None
             raw_folders=data.get("folder_settings",{})
             if isinstance(raw_folders,dict):
                 for key in ("preload","save","models"):
@@ -741,20 +515,19 @@ class App(tk.Tk):
                 self.people[i]["clothing_photo"]=int(var.get() or "1")
             frame_var=getattr(self,"respect_original_frame_var",None)
             if frame_var is not None: self._respect_original_frame=bool(frame_var.get())
+            zone_markings=_zone_markings_payload(self)
             data={"people":self.people,"background":self.background,"background_traits":self.background_traits,
-                  "contains_mirrors":self.contains_mirrors,"mirror_zones":self.mirror_zones,
-                  "hand_foot_zones":self.hand_foot_zones,"interactions_enabled":self.interactions_enabled,
-                  "interaction_zones":self.interaction_zones,
+                  **zone_markings,"zone_markings":zone_markings,
                   "loaded_project_instructions":self._loaded_project_instructions,
                   "loaded_project_path":self._loaded_project_path,"components":self.components,
                   "component_ids":self.component_ids,"component_instructions":self.component_instructions,
                   "component_names":self.component_names,"saved_layout":self.saved_layout,"grid_resolution":self.grid_resolution,"grid_divisor":self.grid_divisor,
                   "instructions":self._saved_instructions,"additional_comments":self._saved_additional_comments,
                   "style":self._saved_style,
-                  "cambiador_exe":self.cambiador_exe,
                   "folder_settings":self.folder_settings,
                   "respect_original_frame":self._respect_original_frame,
-                  "composition_capture":getattr(self,"_last_composition_capture",None)}
+                  "composition_capture":getattr(self,"_last_composition_capture",None),
+                  "catalogador_exe":getattr(self,"catalogador_exe","")}
             temp=self._state_file.with_suffix(".tmp")
             temp.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding="utf-8")
             temp.replace(self._state_file)
@@ -765,11 +538,10 @@ class App(tk.Tk):
 
     def _project_payload(self):
         self._persist_state()
+        zone_markings=_zone_markings_payload(self)
         payload={"format":"compositor-project","format_version":1,
             "people":self.people,"background":self.background,"background_traits":self.background_traits,
-            "contains_mirrors":self.contains_mirrors,"mirror_zones":self.mirror_zones,
-            "hand_foot_zones":self.hand_foot_zones,"interactions_enabled":self.interactions_enabled,
-            "interaction_zones":self.interaction_zones,
+            **zone_markings,"zone_markings":zone_markings,
             "components":self.components,
             "component_ids":self.component_ids,"component_instructions":self.component_instructions,
             "component_names":self.component_names,"saved_layout":self.saved_layout,
@@ -830,6 +602,7 @@ class App(tk.Tk):
 
     def _start_final_photo_wait(self):
         """Replica la espera de 60 segundos de Cambiador 1.10 tras copiar la última parte."""
+        self._hide_busy()
         if getattr(self,"_final_photo_wait_active",False): return
         self._final_photo_wait_active=True
         win=tk.Toplevel(self); win.title("Guardar diseño generado")
@@ -844,6 +617,8 @@ class App(tk.Tk):
             ttk.Label(frame,text="¿Quieres guardar el diseño generado?",font=("Segoe UI",11,"bold"),
                       wraplength=350,justify="center").pack(fill="both",expand=True,pady=(0,12))
             buttons=ttk.Frame(frame); buttons.pack(fill="x")
+            # Una vez planteada la pregunta, debe responderse con Sí o No.
+            win.protocol("WM_DELETE_WINDOW",lambda:None)
             def decline():
                 win.destroy(); self._final_photo_wait_active=False
                 self._cleanup_generation_package()
@@ -862,13 +637,16 @@ class App(tk.Tk):
             state["seconds"]-=1; win.after(1000,tick)
         self._center_window(win,self); win.grab_set()
         def close_wait():
+            # Cerrar la espera no equivale a responder Sí/No: conservar el paquete.
             self._final_photo_wait_active=False
             win.destroy()
-            self._cleanup_generation_package()
         win.protocol("WM_DELETE_WINDOW",close_wait)
         tick()
 
     def _personalize_generated_design(self):
+        # La ventana de guardado sustituye cualquier aviso de procesamiento pendiente.
+        self._hide_busy()
+        self.update_idletasks()
         win=tk.Toplevel(self); win.title("Guardar diseño")
         win.geometry("540x455"); win.minsize(500,420); win.resizable(True,True); win.transient(self)
         frame=ttk.Frame(win,padding=16); frame.pack(fill="both",expand=True)
@@ -913,7 +691,7 @@ class App(tk.Tk):
         buttons=ttk.Frame(frame); buttons.pack(fill="x")
         def save():
             extra=name.get().strip()
-            safe=re.sub(r'[<>:"/\\\\|?*]+',"_",extra).strip(" ._") if extra else ""
+            safe=safe_design_suffix(extra)
             if extra and not safe:
                 messagebox.showwarning("Nombre no válido","Escribe un nombre válido.",parent=win); return
             try:
@@ -963,6 +741,8 @@ class App(tk.Tk):
                 mapped=lambda value:asset_map.get(value) if value else None
                 payload["background"]=mapped(payload.get("background"))
                 payload["people"]=[{"identity":mapped(p.get("identity")),"identity_alt":mapped(p.get("identity_alt")),
+                    "use_identity_clothing":bool(p.get("use_identity_clothing",False)),
+                    "clothing_photo":int(p.get("clothing_photo",1)) if int(p.get("clothing_photo",1)) in (1,2) else 1,
                     "instruction":p.get("instruction",""),
                     "traits":{key:bool(p.get("traits",{}).get(key,True)) for key,_label in PERSON_TRAIT_LABELS}}
                     for p in payload.get("people",[])]
@@ -1100,11 +880,12 @@ class App(tk.Tk):
             people=payload.get("people",[])
             if not isinstance(people,list) or len(people)!=4: raise ValueError("El proyecto debe contener cuatro fichas de persona.")
             self.background=restore(payload.get("background"))
-            self.contains_mirrors=bool(payload.get("contains_mirrors",False))
-            self.mirror_zones=_normalize_mirror_zones(payload.get("mirror_zones",[]))
-            self.hand_foot_zones=_normalize_mirror_zones(payload.get("hand_foot_zones",[]))
-            self.interactions_enabled=bool(payload.get("interactions_enabled",False))
-            self.interaction_zones=_normalize_mirror_zones(payload.get("interaction_zones",[]))
+            restored_markings=_read_zone_markings(payload)
+            self.contains_mirrors=restored_markings["contains_mirrors"]
+            self.mirror_zones=restored_markings["mirror_zones"]
+            self.hand_foot_zones=restored_markings["hand_foot_zones"]
+            self.interactions_enabled=restored_markings["interactions_enabled"]
+            self.interaction_zones=restored_markings["interaction_zones"]
             if not self.background:
                 self.contains_mirrors=False
                 self.mirror_zones=[]
@@ -1175,6 +956,8 @@ class App(tk.Tk):
                 mapped=lambda value: asset_map.get(value) if value else None
                 payload["background"]=mapped(payload.get("background"))
                 payload["people"]=[{"identity":mapped(p.get("identity")),"identity_alt":mapped(p.get("identity_alt")),
+                    "use_identity_clothing":bool(p.get("use_identity_clothing",False)),
+                    "clothing_photo":int(p.get("clothing_photo",1)) if int(p.get("clothing_photo",1)) in (1,2) else 1,
                     "instruction":p.get("instruction",""),
                     "traits":{key:bool(p.get("traits",{}).get(key,True)) for key,_label in PERSON_TRAIT_LABELS}}
                     for p in payload.get("people",[])]
@@ -1365,28 +1148,6 @@ class App(tk.Tk):
             row=2,column=0,columnspan=3,sticky="w",padx=2)
         self.person_trait_vars[index]=trait_vars
 
-    @staticmethod
-    def _valid_cambiador_installation(exe_path):
-        if not exe_path: return False
-        root=Path(exe_path).expanduser().resolve().parent
-        return Path(exe_path).is_file() and (root/"cambiador"/"vistas_imagen.py").is_file()
-
-    def configure_cambiador(self):
-        if self._valid_cambiador_installation(self.cambiador_exe):
-            if not messagebox.askyesno("Cambiador","Cambiador ya está vinculado. ¿Quieres cambiar la ubicación?",parent=self): return
-        elif not messagebox.askyesno("Cambiador","¿Tienes Cambiador instalado y quieres vincularlo?",parent=self):
-            self.cambiador_exe=None; self._persist_state()
-            self.cambiador_button.configure(text="Cambiador")
-            return
-        exe=filedialog.askopenfilename(title="Selecciona Cambiador.exe",filetypes=[("Cambiador","Cambiador.exe"),("Ejecutables","*.exe")])
-        if not exe: return
-        if Path(exe).name.lower()!="cambiador.exe" or not self._valid_cambiador_installation(exe):
-            messagebox.showerror("Instalación no válida","Selecciona Cambiador.exe y comprueba que, junto a él, exista la carpeta cambiador con el archivo vistas_imagen.py.",parent=self)
-            return
-        self.cambiador_exe=str(Path(exe).resolve())
-        self._persist_state(); self.cambiador_button.configure(text="Cambiador OK")
-        messagebox.showinfo("Cambiador vinculado","La instalación de Cambiador se ha vinculado correctamente. Al añadir fotografías podrás elegir entre sus modelos o imágenes libres.",parent=self)
-
     def configure_folders(self):
         win=tk.Toplevel(self); win.title("Ajustes de carpetas")
         win.geometry("760x270"); win.minsize(680,250); win.transient(self)
@@ -1408,7 +1169,7 @@ class App(tk.Tk):
                 selected=filedialog.askdirectory(parent=win,title="Seleccionar carpeta",initialdir=current)
                 if selected: target.set(selected)
             ttk.Button(row,text="Examinar…",command=browse).pack(side="left")
-        ttk.Label(frame,text="Si Cambiador está vinculado, su selección de modelos mantiene la lógica propia de Cambiador.",
+        ttk.Label(frame,text="La carpeta de modelos se utiliza como ubicación inicial al seleccionar fotografías.",
                   wraplength=700).pack(anchor="w",pady=(8,4))
         buttons=ttk.Frame(frame); buttons.pack(fill="x",pady=(8,0))
         def accept():
@@ -1431,24 +1192,45 @@ class App(tk.Tk):
         self._center_window(win,self); win.grab_set()
 
     def _choose_image_paths(self,title,multiple=False):
-        use_models=False; models_dir=None
-        if self._valid_cambiador_installation(self.cambiador_exe):
-            use_models=messagebox.askyesno("Origen de la fotografía",
-                "¿Quieres elegir una fotografía de los modelos de Cambiador?\n\nSí: abrir la carpeta Modelos de Cambiador.\nNo: seleccionar una imagen libre desde cualquier ubicación.",parent=self)
-            if use_models:
-                models_dir=Path(self.cambiador_exe).resolve().parent/"Modelos"
-                if not models_dir.is_dir():
-                    messagebox.showwarning("Modelos no encontrados",f"No se encuentra la carpeta Modelos junto a Cambiador.exe:\n{models_dir}\n\nPodrás seleccionar una imagen libre.",parent=self)
-                    use_models=False
         kwargs={"title":title,"filetypes":IMAGE_TYPES}
-        if use_models and models_dir:
-            kwargs["initialdir"]=str(models_dir)
-        elif not self._valid_cambiador_installation(self.cambiador_exe):
-            default_models=Path(self.folder_settings.get("models",str(self._get_app_dir()))).expanduser()
-            if default_models.is_dir(): kwargs["initialdir"]=str(default_models)
+        default_models=Path(self.folder_settings.get("models",str(self._get_app_dir()))).expanduser()
+        if default_models.is_dir(): kwargs["initialdir"]=str(default_models)
         if multiple: return filedialog.askopenfilenames(**kwargs)
         path=filedialog.askopenfilename(**kwargs)
         return (path,) if path else ()
+
+    def clear_person(self,index):
+        """Reinicia únicamente los datos y controles de una persona."""
+        if index not in range(4):
+            return
+        if not messagebox.askyesno(
+            "Borrar persona",
+            f"¿Quieres borrar y reiniciar la Persona {index+1}?\n\n"
+            "Se quitarán sus dos fotografías, las opciones de ropa, los rasgos y su instrucción individual. "
+            "El resto del proyecto permanecerá intacto.",
+            parent=self,
+        ):
+            return
+        self.people[index]={
+            "identity":None,
+            "identity_alt":None,
+            "use_identity_clothing":False,
+            "clothing_photo":1,
+            "instruction":"",
+            "traits":_default_person_traits(),
+        }
+        if index<len(self.person_instruction_vars):
+            self.person_instruction_vars[index].set("")
+        if index<len(self.person_clothing_vars):
+            self.person_clothing_vars[index].set(False)
+        if index<len(self.person_clothing_photo_vars):
+            self.person_clothing_photo_vars[index].set("1")
+        self._refresh_person_thumbnails(index)
+        self._refresh_person_traits(index)
+        self._refresh_person_clothing(index)
+        self._refresh_pieces()
+        self._persist_state()
+        self.status.configure(text=f"Persona {index+1} reiniciada.")
 
     def choose_person(self,index,kind):
         if kind not in ("identity","identity_alt"): return
@@ -1573,9 +1355,93 @@ class App(tk.Tk):
         except Exception as exc:
             messagebox.showerror("No se pudieron marcar las interacciones",str(exc),parent=self)
 
+    def _catalogador_repository(self, exe_path=None):
+        """Localiza el banco compartido de Catalogador junto a su ejecutable."""
+        exe=Path(exe_path or self.catalogador_exe).expanduser()
+        candidates=(exe.parent/"Repositorio de fotos", exe.parent/"Banco de imagenes",
+                    exe.parent/"Banco de imágenes")
+        return next((folder for folder in candidates if folder.is_dir()),None)
+
+    def _catalogador_is_linked(self):
+        try:
+            exe=Path(getattr(self,"catalogador_exe","")).expanduser()
+            return bool(exe.is_file() and self._catalogador_repository(exe))
+        except (OSError,TypeError,ValueError):
+            return False
+
+    def configure_catalogador(self):
+        """Vincula Catalogador.exe y valida su banco de imágenes compartido."""
+        current=getattr(self,"catalogador_exe","")
+        if self._catalogador_is_linked():
+            action=messagebox.askyesnocancel(
+                "Catalogador vinculado",
+                "Catalogador ya está vinculado.\\n\\n¿Quieres cambiar la vinculación?",
+                parent=self,default="no")
+            if action is None or action is False:
+                return
+        else:
+            installed=messagebox.askyesno(
+                "Catalogador","¿Lo tienes instalado?",parent=self,default="no")
+            if not installed:
+                self.catalogador_exe=""
+                self._persist_state()
+                self.catalogador_button.configure(text="Catalogador")
+                self.status.configure(text="Catalogador: no instalado. Se usará la selección normal de imágenes.")
+                return
+        selected=filedialog.askopenfilename(
+            parent=self,title="Selecciona Catalogador.exe",
+            initialdir=str(Path(current).parent) if current and Path(current).parent.is_dir() else str(Path.home()),
+            filetypes=[("Catalogador","Catalogador.exe"),("Ejecutables","*.exe")])
+        if not selected:
+            return
+        exe=Path(selected).resolve()
+        repository=self._catalogador_repository(exe)
+        if exe.name.lower()!="catalogador.exe" or repository is None:
+            messagebox.showerror(
+                "No se pudo vincular Catalogador",
+                "Selecciona Catalogador.exe y comprueba que junto a él exista «Repositorio de fotos» o «Banco de imagenes».",
+                parent=self)
+            return
+        self.catalogador_exe=str(exe)
+        if not self._persist_state():
+            messagebox.showerror("Catalogador","No se pudo guardar la vinculación.",parent=self)
+            return
+        self.catalogador_button.configure(text="Catalogador OK")
+        self.status.configure(text="Catalogador vinculado correctamente.")
+        messagebox.showinfo("Catalogador vinculado","Catalogador vinculado.",parent=self)
+
+    def _select_catalogador_background(self):
+        """Pregunta si se desea elegir el fondo desde la categoría Fondo de Catalogador."""
+        if not self._catalogador_is_linked():
+            return None
+        use_bank=messagebox.askyesno(
+            "Banco de imágenes",
+            "¿Quieres elegir el fondo desde la carpeta Fondo de Catalogador?",
+            parent=self,default="no")
+        if not use_bank:
+            return None
+        exe=Path(self.catalogador_exe)
+        repository=self._catalogador_repository(exe)
+        candidates=(repository/"Fondo", repository/"fondo",
+                    exe.parent/"Banco de imagenes"/"Fondo",
+                    exe.parent/"Banco de imágenes"/"Fondo")
+        fondo=next((folder for folder in candidates if folder and folder.is_dir()),None)
+        if fondo is None:
+            messagebox.showwarning(
+                "Carpeta Fondo no encontrada",
+                "No encuentro la carpeta «Fondo» dentro del banco de imágenes de Catalogador. Se abrirá el selector habitual.",
+                parent=self)
+            return None
+        selected=filedialog.askopenfilename(
+            parent=self,title="Elegir fondo del Catalogador",
+            initialdir=str(fondo),filetypes=IMAGE_TYPES)
+        return selected or None
+
     def choose_background(self):
-        selected=self._choose_image_paths("Seleccionar fondo de referencia")
-        path=selected[0] if selected else None
+        path=self._select_catalogador_background()
+        if not path:
+            selected=self._choose_image_paths("Seleccionar fondo de referencia")
+            path=selected[0] if selected else None
         if not path:return
         try:
             image=self._load_reference(path).convert("RGB")
@@ -1754,7 +1620,8 @@ class App(tk.Tk):
                     f"Hay {len(refs)} referencias. Se prepararán {phase_count} partes, con un máximo de 7 imágenes y 3 documentos de texto (10 archivos en total) en cada una. "
                     "Copia cada parte en orden y continúa en la misma conversación de Gemini o ChatGPT. ¿Continuar?",parent=self)
                 if not accepted: return
-            output=self.compositions_dir
+            # Los paquetes de generación van separados de los diseños .compositor.
+            output=self.generation_dir
             output.mkdir(parents=True,exist_ok=True)
             from datetime import datetime
             stamp=datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -2106,6 +1973,10 @@ class App(tk.Tk):
             self._last_generation_phases=[(str(folder),prompt,list(files)) for folder,prompt,files in phases]
             self._generation_phase_count=len(phases)
             self._final_photo_wait_active=False
+            # Cerrar el aviso superior antes de crear la ventana modal de generación.
+            # Así no queda superpuesto ni tapa la ventana de copia por partes.
+            self._hide_busy()
+            self.update_idletasks()
             self._show_generation_window(package,phases)
         except Exception as exc:
             messagebox.showerror("No se pudo preparar la composición",str(exc),parent=self)
@@ -2124,6 +1995,9 @@ class App(tk.Tk):
 
     def _show_generation_window(self,package,phases):
         """Interfaz de copia por partes adaptada de Cambiador."""
+        # Garantiza que el aviso nunca quede por encima de la ventana de generación.
+        self._hide_busy()
+        self.update_idletasks()
         win=tk.Toplevel(self)
         self._generation_window=win
         height=min(680,230+len(phases)*42)
@@ -2235,18 +2109,7 @@ class App(tk.Tk):
                 f"Los archivos siguen guardados en esta carpeta:\n{folder}\n\nDetalle: {exc}",parent=self)
 
     def _cleanup_generation_package(self):
-        raw=getattr(self,"_last_generation_package",None)
-        if not raw: return
-        path=Path(raw)
-        try:
-            if path.exists() and path.is_dir() and path.parent.resolve()==self.compositions_dir.resolve():
-                import shutil
-                shutil.rmtree(path)
-        except Exception as exc:
-            self.status.configure(text=f"No se pudo limpiar la carpeta temporal: {exc}")
-        self._last_generation_package=None
-        self._last_generation_phases=[]
-        self._generation_phase_count=0
+        cleanup_generation_package(self)
 
     @staticmethod
     def open_url(url):
@@ -2254,521 +2117,3 @@ class App(tk.Tk):
         webbrowser.open(url)
 
 
-class CompositionWindow(tk.Frame):
-    """Editor visual de escena con zoom/pan anclado al lienzo y piezas fotográficas."""
-    def __init__(self, app):
-        super().__init__(app)
-        self.app=app
-        self.app.title("Compositor — Editor de composición")
-        self.columnconfigure(0,weight=1); self.rowconfigure(1,weight=1)
-        self.rows=tk.IntVar(value=app._grid_dimensions()[1]); self.cols=tk.IntVar(value=app._grid_dimensions()[0])
-        self.grid_preset=tk.StringVar(value=f"{self.cols.get()} × {self.rows.get()}")
-        self.pieces=self._pieces()
-        self.placed=[]
-        self.occupied={}
-        self.zoom=1.0; self.pan_x=0.0; self.pan_y=0.0
-        self.fit=1.0; self.base_left=0; self.base_top=0
-        self.drag=None; self.selected_id=None; self._photos={}; self._thumbs=[]
-        self.background_image=None; self.background_photo=None
-        self.history=[]; self.redo_stack=[]
-        controls=ttk.Frame(self,padding=7); controls.grid(row=0,column=0,sticky="ew")
-        ttk.Button(controls,text="↶ Deshacer",command=self.undo).pack(side="left",padx=2)
-        ttk.Button(controls,text="↷ Rehacer",command=self.redo).pack(side="left",padx=2)
-        ttk.Button(controls,text="−",width=3,command=lambda:self.zoom_at(-1)).pack(side="left",padx=(12,2))
-        ttk.Button(controls,text="+",width=3,command=lambda:self.zoom_at(1)).pack(side="left",padx=2)
-        ttk.Button(controls,text="Ajustar vista",command=self.fit_view).pack(side="left",padx=3)
-        ttk.Button(controls,text="Eliminar de la foto",command=self.remove_selected).pack(side="left",padx=8)
-        ttk.Label(controls,text=f"Cuadrícula: {self.cols.get()} × {self.rows.get()} celdas",font=("Segoe UI",9,"bold")).pack(side="left",padx=(16,4))
-        ttk.Label(controls,text="Ruleta: zoom · Arrastra el lienzo: mover · Arrastra una pieza: colocar/mover",foreground="#536273").pack(side="right",padx=10)
-        body=ttk.Frame(self); body.grid(row=1,column=0,sticky="nsew")
-        body.columnconfigure(0,weight=1); body.rowconfigure(0,weight=1)
-        self.canvas=tk.Canvas(body,bg="#20242a",highlightthickness=0,cursor="fleur")
-        self.canvas.grid(row=0,column=0,sticky="nsew")
-        panel=ttk.Frame(body,padding=7,width=245); panel.grid(row=0,column=1,sticky="ns"); panel.grid_propagate(False)
-        ttk.Label(panel,text="PIEZAS DISPONIBLES",font=("Segoe UI",10,"bold")).pack(anchor="w",pady=(0,4))
-        ttk.Label(panel,text="Arrastra la persona (su identidad o pose) o el componente al escenario",wraplength=220,foreground="#64748b").pack(anchor="w",pady=(0,8))
-        self.piece_canvas=tk.Canvas(panel,highlightthickness=0,width=225)
-        scroll=ttk.Scrollbar(panel,orient="vertical",command=self.piece_canvas.yview)
-        self.piece_canvas.configure(yscrollcommand=scroll.set)
-        self.piece_canvas.pack(side="left",fill="both",expand=True); scroll.pack(side="right",fill="y")
-        self.piece_inner=ttk.Frame(self.piece_canvas)
-        self.piece_window=self.piece_canvas.create_window((0,0),window=self.piece_inner,anchor="nw")
-        self.piece_inner.bind("<Configure>",lambda e:self.piece_canvas.configure(scrollregion=self.piece_canvas.bbox("all")))
-        self.piece_canvas.bind("<Configure>",lambda e:self.piece_canvas.itemconfigure(self.piece_window,width=e.width))
-        footer=ttk.Frame(self,padding=8); footer.grid(row=2,column=0,sticky="ew")
-        ttk.Button(footer,text="Guardar composición",command=self.save).pack(side="right")
-        ttk.Button(footer,text="Cancelar",command=self.cancel).pack(side="right",padx=6)
-        self.canvas.bind("<Configure>",lambda e:self.redraw())
-        self.canvas.bind("<MouseWheel>",self.on_wheel)
-        self.canvas.bind("<Button-4>",lambda e:self.zoom_at(1,e.x,e.y))
-        self.canvas.bind("<Button-5>",lambda e:self.zoom_at(-1,e.x,e.y))
-        self.canvas.bind("<ButtonPress-1>",self.on_press)
-        self.canvas.bind("<B1-Motion>",self.on_motion)
-        self.canvas.bind("<ButtonRelease-1>",self.on_release)
-        self.canvas.bind("<Double-Button-1>",self.rotate)
-        self._build_piece_cards()
-        if self.app.saved_layout:
-            saved=self.app.saved_layout
-            self.rows.set(saved.get("rows",18)); self.cols.set(saved.get("cols",32))
-            piece_map={p["id"]:p for p in self.pieces}
-            self.placed=[]
-            for saved_piece in saved.get("pieces",[]):
-                current_piece=piece_map.get(saved_piece.get("id"))
-                if current_piece:
-                    restored=dict(saved_piece)
-                    restored["label"]=current_piece["label"]
-                    self.placed.append(restored)
-            self.zoom=saved.get("zoom",1.0); self.pan_x=saved.get("pan_x",0.0); self.pan_y=saved.get("pan_y",0.0)
-        self.grid_preset.set(self._preset_for(self.rows.get(),self.cols.get()))
-        self.last_grid=(self.rows.get(),self.cols.get())
-        self.after(180,self.load_background)
-
-    @staticmethod
-    def _preset_for(rows,cols):
-        presets={"HD":(12,21),"FHD":(18,32),"QHD":(24,43),"4K":(36,64)}
-        for name,value in presets.items():
-            if value==(rows,cols): return name
-        return "Personalizada"
-
-    def apply_grid_preset(self):
-        presets={"HD":(12,21),"FHD":(18,32),"QHD":(24,43),"4K":(36,64)}
-        selected=self.grid_preset.get()
-        if selected in presets:
-            self.rows.set(presets[selected][0]); self.cols.set(presets[selected][1])
-            self._change_grid(*presets[selected])
-
-    def mark_grid_custom(self):
-        try:
-            self._change_grid(self.rows.get(),self.cols.get())
-        except (tk.TclError,ValueError):
-            return
-
-    def _change_grid(self,rows,cols):
-        # Las piezas pueden sobresalir del lienzo; el área visible final sigue siendo el fondo.
-        self.last_grid=(rows,cols)
-        self.grid_preset.set(self._preset_for(rows,cols))
-        self.redraw()
-
-    def _pieces(self):
-        result=[]
-        for i,p in enumerate(self.app.people):
-            if p.get("identity") or p.get("identity_alt"):
-                source=p.get("identity") or p.get("identity_alt")
-                result.append({"id":f"person_{i+1}","label":f"PERSONA {i+1}","kind":"person","path":source,
-                    "identity":p.get("identity"),"identity_alt":p.get("identity_alt")})
-        for i,path in enumerate(self.app.components):
-            piece_id=self.app.component_ids[i] if i<len(self.app.component_ids) else f"component_{i+1}"
-            name=self.app.component_names.get(piece_id,f"COMPONENTE {i+1}")
-            result.append({"id":piece_id,"label":name,"kind":"component","path":path})
-        return result
-
-    def _open_image(self,path):
-        im=Image.open(path)
-        im=ImageOps.exif_transpose(im)
-        if getattr(im,"is_animated",False):
-            try: im.seek(0)
-            except Exception: pass
-        return im.convert("RGBA").copy()
-
-    def _build_piece_cards(self):
-        for p in self.pieces:
-            card=ttk.Frame(self.piece_inner,padding=5,relief="solid")
-            card.pack(fill="x",pady=4)
-            if p["kind"]=="person":
-                refs=ttk.Frame(card); refs.pack(fill="x")
-                entries=[]
-                if p.get("identity"):
-                    entries.append((p["identity"],"FOTO 1",True))
-                if p.get("identity_alt"):
-                    entries.append((p["identity_alt"],"FOTO 2",True))
-                for path,caption,draggable in entries:
-                    tile=ttk.Frame(refs); tile.pack(side="left",expand=True,fill="x",padx=2)
-                    try:
-                        im=self._open_image(path)
-                        im.thumbnail((96,82),Image.Resampling.LANCZOS)
-                        photo=ImageTk.PhotoImage(im); self._thumbs.append(photo)
-                        pic=ttk.Label(tile,image=photo); pic.pack(anchor="center")
-                    except Exception:
-                        ttk.Label(tile,text="No disponible",width=12,anchor="center").pack(pady=25)
-                    cap=ttk.Label(tile,text=caption,font=("Segoe UI",8,"bold"),foreground="#0b7890" if draggable else "#64748b")
-                    cap.pack(anchor="center")
-                    if draggable:
-                        for widget in (tile,*tile.winfo_children()):
-                            widget.bind("<ButtonPress-1>",lambda e,piece=p:self.begin_piece_drag(e,piece))
-                            widget.bind("<B1-Motion>",self.drag_piece_motion)
-                            widget.bind("<ButtonRelease-1>",self.end_piece_drag)
-            else:
-                try:
-                    im=self._open_image(p["path"]); im.thumbnail((190,112),Image.Resampling.LANCZOS)
-                    photo=ImageTk.PhotoImage(im); self._thumbs.append(photo)
-                    pic=ttk.Label(card,image=photo); pic.pack(anchor="center")
-                except Exception:
-                    ttk.Label(card,text=f"No se puede mostrar\n{Path(p['path']).name}",wraplength=185).pack()
-                for widget in card.winfo_children():
-                    widget.bind("<ButtonPress-1>",lambda e,piece=p:self.begin_piece_drag(e,piece))
-                    widget.bind("<B1-Motion>",self.drag_piece_motion)
-                    widget.bind("<ButtonRelease-1>",self.end_piece_drag)
-            ttk.Label(card,text=p["label"],font=("Segoe UI",9,"bold")).pack(anchor="w",pady=(4,0))
-            if p["kind"]=="component":
-                ttk.Label(card,text="Arrastra al lienzo",foreground="#0b7890").pack(anchor="w")
-
-    def load_background(self):
-        try:
-            self.background_image=self._open_image(self.app.background)
-        except Exception as exc:
-            messagebox.showerror("Fondo",f"No se pudo abrir la imagen de fondo:\n{exc}",parent=self)
-            return
-        self.redraw()
-
-    def _view_geometry(self):
-        if self.background_image is None: return (1,1,0,0)
-        cw=max(1,self.canvas.winfo_width()); ch=max(1,self.canvas.winfo_height())
-        fit=min((cw-30)/self.background_image.width,(ch-30)/self.background_image.height)
-        self.fit=max(0.001,fit)
-        scale=self.fit*self.zoom
-        cap=min(1.0,2600/max(self.background_image.width*scale,self.background_image.height*scale))
-        scale*=cap
-        w=self.background_image.width*scale; h=self.background_image.height*scale
-        left=(cw-w)/2+self.pan_x; top=(ch-h)/2+self.pan_y
-        self.base_left,self.base_top=left,top
-        return scale,w,h,left,top
-
-    def redraw(self):
-        if not self.winfo_exists(): return
-        self.canvas.delete("all")
-        if self.background_image is None: return
-        scale,w,h,left,top=self._view_geometry()
-        display=self.background_image.resize((max(1,int(w)),max(1,int(h))),Image.Resampling.LANCZOS)
-        self.background_photo=ImageTk.PhotoImage(display)
-        self.canvas.create_image(left,top,image=self.background_photo,anchor="nw",tags=("background",))
-        cellw=w/max(1,self.cols.get()); cellh=h/max(1,self.rows.get())
-        step_x=max(1,int(5/max(cellw,0.001))); step_y=max(1,int(5/max(cellh,0.001)))
-        for c in range(0,self.cols.get()+1,step_x):
-            x=left+c*cellw; self.canvas.create_line(x,top,x,top+h,fill="#ffffff",stipple="gray50",width=1,tags=("grid",))
-        if self.cols.get()%step_x: self.canvas.create_line(left+w,top,left+w,top+h,fill="#ffffff",stipple="gray50",width=1,tags=("grid",))
-        for rr in range(0,self.rows.get()+1,step_y):
-            y=top+rr*cellh; self.canvas.create_line(left,y,left+w,y,fill="#ffffff",stipple="gray50",width=1,tags=("grid",))
-        if self.rows.get()%step_y: self.canvas.create_line(left,top+h,left+w,top+h,fill="#ffffff",stipple="gray50",width=1,tags=("grid",))
-        self._photos={}
-        for item in self.placed:
-            ww=max(1.0,item["w"]*cellw); hh=max(1.0,item["h"]*cellh)
-            cx=left+(item["x"]+item["w"]/2)*cellw
-            cy=top+(item["y"]+item["h"]/2)*cellh
-            angle=math.radians(item.get("rotation",0))
-            ca,sa=math.cos(angle),math.sin(angle)
-            # La imagen se escala primero al tamaño lógico y después se gira.
-            # Así el marco y los tiradores siguen exactamente sus cuatro esquinas.
-            corners=[]
-            for sx,sy in ((-1,-1),(1,-1),(1,1),(-1,1)):
-                lx=sx*ww/2; ly=sy*hh/2
-                corners.append((cx+ca*lx-sa*ly,cy+sa*lx+ca*ly))
-            piece=next((p for p in self.pieces if p["id"]==item["id"]),None)
-            if piece:
-                try:
-                    im=self._open_image(piece["path"])
-                    im=im.resize((max(1,int(round(ww))),max(1,int(round(hh)))),Image.Resampling.LANCZOS)
-                    if item.get("rotation"): im=im.rotate(-item["rotation"],expand=True,resample=Image.Resampling.BICUBIC)
-                    photo=ImageTk.PhotoImage(im); self._photos[item["id"]]=photo
-                    self.canvas.create_image(cx,cy,image=photo,tags=("placed",item["id"]))
-                except Exception: pass
-            border="#ff3b30" if self.selected_id==item["id"] else "#e05252"
-            flat=[coord for point in corners for coord in point]
-            self.canvas.create_polygon(*flat,outline=border,fill="",width=1,tags=("placed",item["id"]))
-            for corner_name,(hx,hy) in zip(("nw","ne","se","sw"),corners):
-                self.canvas.create_rectangle(hx-5,hy-5,hx+5,hy+5,fill="#ff8a65",outline="#ffffff",
-                    width=1,tags=("resize",f"resize_{corner_name}",item["id"]))
-            min_y=min(point[1] for point in corners)
-            min_x=min(point[0] for point in corners)
-            label_y=min_y-22
-            self.canvas.create_rectangle(min_x,label_y,min_x+max(ww,80),min_y,fill="#102b40",outline="",tags=("placed",item["id"]))
-            self.canvas.create_text(min_x+5,label_y+11,text=item["label"],anchor="w",fill="white",font=("Segoe UI",9,"bold"),tags=("placed",item["id"]))
-        self.occupied={item["id"]:item for item in self.placed}
-
-    def on_wheel(self,event):
-        self.zoom_at(1 if event.delta>0 else -1,event.x,event.y)
-        return "break"
-
-    def zoom_at(self,direction,x=None,y=None):
-        if self.background_image is None: return
-        x=self.canvas.winfo_width()/2 if x is None else x
-        y=self.canvas.winfo_height()/2 if y is None else y
-        old_scale,w,h,left,top=self._view_geometry()
-        world_x=(x-left)/old_scale; world_y=(y-top)/old_scale
-        new_zoom=max(0.25,min(6.0,self.zoom*(1.2 if direction>0 else 1/1.2)))
-        self.zoom=new_zoom
-        new_scale, nw, nh, _, _=self._view_geometry()
-        self.pan_x=x-world_x*new_scale-(self.canvas.winfo_width()-nw)/2
-        self.pan_y=y-world_y*new_scale-(self.canvas.winfo_height()-nh)/2
-        self.redraw()
-
-    def fit_view(self):
-        self.zoom=1.0; self.pan_x=0; self.pan_y=0; self.redraw()
-
-    def begin_piece_drag(self,event,piece):
-        # Un clic en la miniatura coge la pieza; el cursor la lleva hasta el lienzo.
-        self._clear_drag_preview()
-        self.drag={"mode":"new","piece":piece,"preview_id":None}
-        self.bind_all("<B1-Motion>",self.drag_piece_motion,add="+")
-        self.bind_all("<ButtonRelease-1>",self.end_piece_drag,add="+")
-        self.canvas.configure(cursor="hand2")
-        return "break"
-
-    def _clear_drag_preview(self):
-        preview_id=getattr(self,"_drag_preview_id",None)
-        if preview_id is not None:
-            try: self.canvas.delete(preview_id)
-            except tk.TclError: pass
-        self._drag_preview_id=None
-        self._drag_preview_photo=None
-
-    def drag_piece_motion(self,event):
-        if not self.drag or self.drag.get("mode")!="new": return
-        x=event.x_root-self.canvas.winfo_rootx()
-        y=event.y_root-self.canvas.winfo_rooty()
-        # Mientras el puntero esté fuera del escenario, mantenemos la pieza cogida
-        # pero no mostramos la previsualización.
-        if not (0 <= x <= self.canvas.winfo_width() and 0 <= y <= self.canvas.winfo_height()):
-            self._clear_drag_preview()
-            return
-        scale,w,h,left,top=self._view_geometry()
-        cellw=w/self.cols.get(); cellh=h/self.rows.get()
-        pw=max(2,self.cols.get()//8)
-        try:
-            src=Image.open(self.drag["piece"]["path"])
-            aspect=max(0.08,src.width/max(1,src.height)); src.close()
-        except Exception:
-            aspect=1.0
-        ph=max(1,round(pw*cellw/(max(0.001,cellh)*aspect)))
-        preview_w=max(1,int(pw*cellw)); preview_h=max(1,int(ph*cellh))
-        try:
-            im=self._open_image(self.drag["piece"]["path"])
-            im.thumbnail((preview_w,preview_h),Image.Resampling.LANCZOS)
-            # Semitransparente para ver el fondo mientras se decide dónde soltar.
-            alpha=im.getchannel("A").point(lambda a:int(a*0.58))
-            im.putalpha(alpha)
-            self._drag_preview_photo=ImageTk.PhotoImage(im)
-            if self._drag_preview_id is None:
-                self._drag_preview_id=self.canvas.create_image(x,y,image=self._drag_preview_photo,
-                    anchor="center",tags=("drag_preview",))
-            else:
-                self.canvas.coords(self._drag_preview_id,x,y)
-                self.canvas.itemconfigure(self._drag_preview_id,image=self._drag_preview_photo)
-            self.canvas.tag_raise(self._drag_preview_id)
-        except Exception:
-            self._clear_drag_preview()
-        self.canvas.configure(cursor="hand2")
-
-    def end_piece_drag(self,event):
-        if not self.drag or self.drag.get("mode")!="new": return
-        piece=self.drag["piece"]
-        x=event.x_root-self.canvas.winfo_rootx()
-        y=event.y_root-self.canvas.winfo_rooty()
-        inside=(0 <= x <= self.canvas.winfo_width() and 0 <= y <= self.canvas.winfo_height())
-        self.drag=None
-        try:
-            self.unbind_all("<B1-Motion>")
-            self.unbind_all("<ButtonRelease-1>")
-        except Exception: pass
-        self._clear_drag_preview()
-        if inside:
-            self._place_piece_at(piece,x,y)
-        self.canvas.configure(cursor="fleur")
-        return "break"
-
-    def _place_piece_at(self,piece,x,y):
-        if any(it["id"]==piece["id"] for it in self.placed): return
-        scale,w,h,left,top=self._view_geometry()
-        # Se permite iniciar una pieza dentro o fuera del rectángulo del fondo.
-        cellw=w/self.cols.get(); cellh=h/self.rows.get()
-        pw=max(2,self.cols.get()//8)
-        try:
-            source=Image.open(piece["path"]); aspect=max(0.08,source.width/max(1,source.height)); source.close()
-        except Exception:
-            aspect=1.0
-        ph=max(1,round(pw*cellw/(max(0.001,cellh)*aspect)))
-        gx=round((x-left)/cellw-pw/2)
-        gy=round((y-top)/cellh-ph/2)
-        item={"id":piece["id"],"label":piece["label"],"x":gx,"y":gy,"w":pw,"h":ph,"rotation":0}
-        if self._free(item): self._snapshot(); self.placed.append(item); self.redraw()
-        else: messagebox.showwarning("Celda ocupada","Ese espacio ya está ocupado. Prueba en otra zona.",parent=self)
-
-    @staticmethod
-    def _piece_polygon(item):
-        cx=item["x"]+item["w"]/2; cy=item["y"]+item["h"]/2
-        angle=math.radians(item.get("rotation",0)); ca,sa=math.cos(angle),math.sin(angle)
-        return [(cx+ca*sx*item["w"]/2-sa*sy*item["h"]/2,
-                 cy+sa*sx*item["w"]/2+ca*sy*item["h"]/2)
-                for sx,sy in ((-1,-1),(1,-1),(1,1),(-1,1))]
-
-    @staticmethod
-    def _polygons_overlap(first,second):
-        # SAT: la zona ocupada coincide con el rectángulo real, incluso girado.
-        for polygon in (first,second):
-            for index in range(len(polygon)):
-                x1,y1=polygon[index]; x2,y2=polygon[(index+1)%len(polygon)]
-                axis=(-(y2-y1),x2-x1); length=math.hypot(*axis)
-                if length<1e-9: continue
-                axis=(axis[0]/length,axis[1]/length)
-                a=[x*axis[0]+y*axis[1] for x,y in first]
-                b=[x*axis[0]+y*axis[1] for x,y in second]
-                if max(a)<=min(b)+1e-7 or max(b)<=min(a)+1e-7:return False
-        return True
-
-    def _free(self,item,ignore=None):
-        # Sin límites del lienzo ni márgenes añadidos: solo colisión real.
-        polygon=self._piece_polygon(item)
-        for other in self.placed:
-            if other["id"]==ignore: continue
-            if self._polygons_overlap(polygon,self._piece_polygon(other)): return False
-        return True
-
-    def on_press(self,event):
-        tags=self.canvas.gettags("current")
-        resize_id=next((t for t in tags if t.startswith(("person_","component_"))),None) if "resize" in tags else None
-        if resize_id:
-            item=next((z for z in self.placed if z["id"]==resize_id),None)
-            corner=next((t.split("_",1)[1] for t in tags if t.startswith("resize_")), "se")
-            if item:
-                self.selected_id=resize_id
-                self._snapshot()
-                scale,w,h,left,top=self._view_geometry()
-                cw=w/self.cols.get(); ch=h/self.rows.get()
-                cx=left+(item["x"]+item["w"]/2)*cw
-                cy=top+(item["y"]+item["h"]/2)*ch
-                theta=math.radians(item.get("rotation",0))
-                ca,sa=math.cos(theta),math.sin(theta)
-                sx=-1 if "w" in corner else 1
-                sy=-1 if "n" in corner else 1
-                self.drag={"mode":"resize","item":item,"corner":corner,"sx":event.x,"sy":event.y,
-                           "cx":cx,"cy":cy,"cw":cw,"ch":ch,"ca":ca,"sa":sa,"sx_sign":sx,"sy_sign":sy,
-                           "ow":item["w"],"oh":item["h"]}
-            return
-        pid=next((t for t in tags if t.startswith(("person_","component_"))),None)
-        if pid:
-            item=next((z for z in self.placed if z["id"]==pid),None)
-            if item:
-                self.selected_id=pid
-                self._snapshot()
-                self.drag={"mode":"move","item":item,"sx":event.x,"sy":event.y,"ox":item["x"],"oy":item["y"]}
-        else:
-            self.selected_id=None
-            self.drag={"mode":"pan","sx":event.x,"sy":event.y,"px":self.pan_x,"py":self.pan_y}
-
-    def on_motion(self,event):
-        if not self.drag or self.drag.get("mode")=="new": return
-        if self.drag["mode"]=="pan":
-            self.pan_x=self.drag["px"]+event.x-self.drag["sx"]
-            self.pan_y=self.drag["py"]+event.y-self.drag["sy"]
-            self.redraw(); return
-        if self.drag["mode"]=="resize":
-            item=self.drag["item"]
-            scale,w,h,left,top=self._view_geometry()
-            cw=w/self.cols.get(); ch=h/self.rows.get()
-            # Convertir el puntero al sistema local de la pieza (deshaciendo su giro).
-            dx=event.x-self.drag["cx"]; dy=event.y-self.drag["cy"]
-            lx=self.drag["ca"]*dx+self.drag["sa"]*dy
-            ly=-self.drag["sa"]*dx+self.drag["ca"]*dy
-            sx=self.drag["sx_sign"]; sy=self.drag["sy_sign"]
-            old_pixel_w=self.drag["ow"]*cw; old_pixel_h=self.drag["oh"]*ch
-            fixed_x=-sx*old_pixel_w/2; fixed_y=-sy*old_pixel_h/2
-            # Ancho y alto independientes: la esquina opuesta permanece fija.
-            new_pixel_w=max(2.0,abs(lx-fixed_x))
-            new_pixel_h=max(2.0,abs(ly-fixed_y))
-            local_cx=fixed_x+sx*new_pixel_w/2
-            local_cy=fixed_y+sy*new_pixel_h/2
-            ca,sa=self.drag["ca"],self.drag["sa"]
-            new_cx=self.drag["cx"]+ca*local_cx-sa*local_cy
-            new_cy=self.drag["cy"]+sa*local_cx+ca*local_cy
-            nw=new_pixel_w/cw; nh=new_pixel_h/ch
-            nx=(new_cx-left)/cw-nw/2; ny=(new_cy-top)/ch-nh/2
-            trial={**item,"x":nx,"y":ny,"w":nw,"h":nh}
-            if self._free(trial,ignore=item["id"]):
-                item["x"],item["y"],item["w"],item["h"]=nx,ny,nw,nh
-                self.redraw()
-            return
-        item=self.drag["item"]
-        scale,w,h,left,top=self._view_geometry()
-        cw=w/self.cols.get(); ch=h/self.rows.get()
-        # Movimiento continuo: la cuadrícula orienta, pero no obliga a saltar
-        # de celda en celda. La posición se calcula desde el punto inicial
-        # para que el elemento siga al puntero sin acumular errores.
-        nx=self.drag["ox"]+(event.x-self.drag["sx"])/cw
-        ny=self.drag["oy"]+(event.y-self.drag["sy"])/ch
-        trial={**item,"x":nx,"y":ny}
-        if self._free(trial,ignore=item["id"]):
-            item["x"],item["y"]=nx,ny
-            self.redraw()
-
-    def remove_selected(self):
-        if not self.selected_id:
-            messagebox.showinfo("Eliminar de la foto","Selecciona primero una pieza del lienzo.",parent=self)
-            return
-        item=next((p for p in self.placed if p["id"]==self.selected_id),None)
-        if item is None:
-            self.selected_id=None
-            return
-        self._snapshot()
-        self.placed=[p for p in self.placed if p["id"]!=self.selected_id]
-        self.selected_id=None
-        self.redraw()
-
-    def on_release(self,event):
-        self.drag=None
-
-    def rotate(self,event):
-        tags=self.canvas.gettags("current")
-        pid=next((t for t in tags if t.startswith(("person_","component_"))),None)
-        item=next((z for z in self.placed if z["id"]==pid),None)
-        if item:
-            self._snapshot()
-            old=item["rotation"]
-            # Cada doble clic gira 45 grados; la caja de colocación conserva su tamaño.
-            item["rotation"]=(item.get("rotation",0)+45)%360
-            if self._free(item,ignore=item["id"]): self.redraw()
-            else: item["rotation"]=old; self.redraw()
-
-    def _snapshot(self):
-        self.history.append(json.dumps(self.placed))
-        if len(self.history)>40: self.history.pop(0)
-        self.redo_stack.clear()
-    def undo(self):
-        if self.history:
-            self.redo_stack.append(json.dumps(self.placed))
-            self.placed=json.loads(self.history.pop()); self.redraw()
-    def redo(self):
-        if self.redo_stack:
-            self.history.append(json.dumps(self.placed))
-            self.placed=json.loads(self.redo_stack.pop()); self.redraw()
-
-    def cancel(self):
-        self.destroy()
-        self.app.title("Compositor")
-        self.app._build()
-
-    def save(self):
-        layout={"rows":self.rows.get(),"cols":self.cols.get(),"pieces":self.placed,"zoom":self.zoom,"pan_x":self.pan_x,"pan_y":self.pan_y}
-        self.app.saved_layout=layout
-        # Al entrar al editor se destruye la pantalla principal. Restaurarla
-        # antes de persistir evita leer widgets antiguos ya destruidos.
-        count=len(self.placed)
-        # Captura el área real del lienzo antes de cerrar el editor: incluye el fondo,
-        # las piezas colocadas, sus giros y la cuadrícula tal como se ve en pantalla.
-        try:
-            from PIL import ImageGrab
-            self.update_idletasks()
-            # Capturar el modo Componer completo: lienzo con cuadrícula,
-            # panel de miniaturas/recortes y controles visibles.
-            x,y=self.winfo_rootx(),self.winfo_rooty()
-            w,h=self.winfo_width(),self.winfo_height()
-            if w>1 and h>1:
-                captured=ImageGrab.grab(bbox=(x,y,x+w,y+h)).convert("RGB")
-                capture_path=self.app.resources_dir/"ultima_composicion_editor.webp"
-                captured.save(capture_path,"WEBP",quality=95,method=6)
-                self.app._last_composition_capture=str(capture_path)
-        except Exception:
-            self.app._last_composition_capture=None
-        self.destroy()
-        self.app.title("Compositor")
-        self.app._build()
-        self.app._persist_state()
-        self.app.status.configure(text=f"Composición guardada: {count} piezas colocadas. Puedes volver a editarla.")
