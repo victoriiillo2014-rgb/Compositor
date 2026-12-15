@@ -1,8 +1,8 @@
 # UTF-8 version resource for PyInstaller / Windows file properties.
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(0, 9, 0, 0),
-    prodvers=(0, 9, 0, 0),
+    filevers=(1, 10, 5, 0),
+    prodvers=(1, 10, 5, 0),
     mask=0x3f,
     flags=0,
     OS=0x40004,
@@ -17,8 +17,8 @@ VSVersionInfo(
         [
           StringStruct('CompanyName', 'Vic & ChatGPT'),
           StringStruct('FileDescription', 'Compositor'),
-          StringStruct('ProductName', 'Compositor 0.9b'),
-          StringStruct('FileVersion', '0.9b'),
+          StringStruct('ProductName', 'Compositor 1.10d funcional'),
+          StringStruct('FileVersion', '1.10d-funcional'),
           StringStruct('ProductVersion', '0.9b'),
           StringStruct('OriginalFilename', 'Compositor.exe'),
           StringStruct('InternalName', 'Compositor 0.9b'),
