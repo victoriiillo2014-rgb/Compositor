@@ -1,0 +1,87 @@
+name: Compositor 1.11e funcional · validación sin Vault
+
+on:
+  push:
+    branches: [compositor-1.11e-reglas-ui]
+    paths:
+      - "app.py"
+      - "compositor/**"
+      - "tests/**"
+      - "requirements.txt"
+      - "version_info.txt"
+      - "version.json"
+      - ".github/workflows/validate-functional-no-vault.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Comprobar sintaxis
+        run: python -m compileall -q app.py compositor tests
+      - name: Verificar ausencia de Vault y Reader
+        shell: pwsh
+        run: |
+          if (Test-Path "compositor_security") { throw "No debe existir compositor_security." }
+          if (Test-Path "security") { throw "No debe existir el directorio security." }
+          $app = Get-Content "compositor/app.py" -Raw
+          if ($app -match "compositor_security|reader_status|get_instruction") { throw "La aplicación conserva una dependencia de Reader/Vault." }
+      - name: Ejecutar pruebas funcionales vigentes
+        run: >-
+          python -m unittest
+          tests.test_compositor_08b1_instructions
+          tests.test_compositor_08c3_mirrors
+          tests.test_compositor_08g_photo_finish
+          tests.test_compositor_100_paths
+          tests.test_internal_utils
+          tests.test_generation_package_lifecycle -v
+      - name: Generar icono
+        run: python generar_icono.py
+      - name: Compilar Compositor
+        run: >-
+          python -m PyInstaller --noconfirm --clean --onedir --windowed
+          --name Compositor --icon=icono.ico --version-file version_info.txt
+          --add-data "icono.ico;."
+          --add-data "compositor/precarga.gif;compositor"
+          --add-data "version.json;."
+          --collect-all google.genai app.py
+      - name: Preparar ZIP portable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          @"
+          COMPOSITOR 1.11e FUNCIONAL
+
+          Esta reconstrucción parte de la base anterior al primer + e incorpora
+          la evolución funcional posterior de Compositor.
+
+          No incluye Vault, Reader ni módulos de seguridad.
+
+          Descomprime el ZIP completo y ejecuta Compositor.exe.
+          "@ | Set-Content -Path "dist/Compositor/LEEME.txt" -Encoding UTF8
+          Compress-Archive -Path "dist/Compositor/*" -DestinationPath "Compositor-1.11e-funcional-sin-Vault.zip" -Force
+      - name: Publicar ZIP en Releases (sin consumir cuota de Actions)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = "compositor-1.11e-funcional-sin-vault"
+          gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Compositor 1.11e funcional sin Vault" --notes "Reconstrucción funcional basada en la versión anterior al primer +. Incluye la evolución funcional posterior. No incorpora Vault, Reader ni módulos de seguridad." --prerelease
+            if ($LASTEXITCODE -ne 0) { throw "No se pudo crear el Release." }
+          }
+          gh release upload $tag "Compositor-1.11e-funcional-sin-Vault.zip" --repo $env:GITHUB_REPOSITORY --clobber
+          if ($LASTEXITCODE -ne 0) { throw "No se pudo publicar el ZIP en el Release." }
