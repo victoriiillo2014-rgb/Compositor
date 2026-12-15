@@ -1968,7 +1968,7 @@ class App(tk.Tk):
                 reality_name="00_REALITY_RULES_ANATOMIA.txt"
                 verification_name="01_VERIFICACION_INTEGRIDAD_VISUAL.txt"
                 protocol_name="02_PROTOCOLO_GENERACION_11_PASOS.txt"
-                protocol_and_prompt=GENERATION_PROTOCOL+"\\n\\n## INSTRUCCIONES ESPECÍFICAS DE ESTA PARTE\\n\\n"+prompt
+                protocol_and_prompt=GENERATION_PROTOCOL+"\n\n## INSTRUCCIONES ESPECÍFICAS DE ESTA PARTE\n\n"+prompt
                 (phase_folder/reality_name).write_text(REALITY_RULES,encoding="utf-8")
                 (phase_folder/verification_name).write_text(VERIFICATION_RULES,encoding="utf-8")
                 (phase_folder/protocol_name).write_text(protocol_and_prompt,encoding="utf-8")
