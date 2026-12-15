@@ -22,7 +22,7 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageGrab, ImageOps, ImageTk, ImageSequence
 
-APP_VERSION = "1.10d-funcional"
+APP_VERSION = "1.11e-funcional"
 IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff"), ("Todos los archivos", "*.*"))
 PERSON_TRAIT_LABELS = (("makeup", "Maquillaje"), ("footwear", "Calzado"), ("nails", "Uñas"), ("accessories", "Accesorios"))
 BACKGROUND_TRAIT_LABELS = (
@@ -50,7 +50,7 @@ class App(tk.Tk):
         self.after(150, self._initialize_app)
 
     def _initialize_app(self):
-        self.title("Compositor 1.10d funcional")
+        self.title("Compositor 1.11e funcional")
         self._active_screen="main"
         self._last_generation_package=None
         self._last_generation_phases=[]
@@ -147,7 +147,7 @@ class App(tk.Tk):
 
     def _build(self):
         self._active_screen="main"
-        self.title("Compositor 1.10d funcional")
+        self.title("Compositor 1.11e funcional")
         # El editor sustituye temporalmente la pantalla; al volver, reconstruir
         # las listas de controles evita conservar referencias a widgets destruidos.
         self.person_instruction_vars=[]
