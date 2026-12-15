@@ -2014,7 +2014,7 @@ class App(tk.Tk):
         win.resizable(True,True); win.transient(self)
         ttk.Label(win,text=f"Generación preparada en {len(phases)} parte(s)",
                   font=("Segoe UI",13,"bold")).pack(padx=18,pady=(16,5))
-        ttk.Label(win,text="Cada parte incluye la cabecera general, Texto 1 completo, instrucciones específicas y hasta 7 imágenes (máximo 10 archivos). Pulsa las partes en orden y continúa siempre en la misma conversación. Desde la parte 2, la IA debe revisar el resultado anterior y trabajar sobre él.",
+        ttk.Label(win,text="Cada parte incluye tres documentos: Reality Rules, Verificación y Protocolo de 11 pasos con las instrucciones específicas al final, además de hasta 7 imágenes (máximo 10 archivos). Pulsa las partes en orden y continúa siempre en la misma conversación. Desde la parte 2, la IA debe revisar el resultado anterior y trabajar sobre él.",
             wraplength=455,justify="center").pack(padx=18,pady=(0,12))
         list_frame=ttk.Frame(win); list_frame.pack(fill="both",expand=True,padx=24,pady=4)
         list_frame.rowconfigure(0,weight=1); list_frame.columnconfigure(0,weight=1)
