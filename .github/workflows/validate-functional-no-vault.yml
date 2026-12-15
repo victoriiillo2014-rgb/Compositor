@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   validate:
@@ -71,9 +71,17 @@ jobs:
           Descomprime el ZIP completo y ejecuta Compositor.exe.
           "@ | Set-Content -Path "dist/Compositor/LEEME.txt" -Encoding UTF8
           Compress-Archive -Path "dist/Compositor/*" -DestinationPath "Compositor-1.10d-funcional-sin-Vault.zip" -Force
-      - name: Publicar artefacto de validación
-        uses: actions/upload-artifact@v4
-        with:
-          name: Compositor-1.10d-funcional-sin-Vault
-          path: Compositor-1.10d-funcional-sin-Vault.zip
-          if-no-files-found: error
+      - name: Publicar ZIP en Releases (sin consumir cuota de Actions)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = "compositor-1.10d-funcional-sin-vault"
+          gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Compositor 1.10d funcional sin Vault" --notes "Reconstrucción funcional basada en la versión anterior al primer +. Incluye la evolución funcional posterior. No incorpora Vault, Reader ni módulos de seguridad." --prerelease
+            if ($LASTEXITCODE -ne 0) { throw "No se pudo crear el Release." }
+          }
+          gh release upload $tag "Compositor-1.10d-funcional-sin-Vault.zip" --repo $env:GITHUB_REPOSITORY --clobber
+          if ($LASTEXITCODE -ne 0) { throw "No se pudo publicar el ZIP en el Release." }
