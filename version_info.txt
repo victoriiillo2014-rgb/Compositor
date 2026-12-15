@@ -15,16 +15,16 @@ VSVersionInfo(
       StringTable(
         '040904B0',
         [
-          StringStruct('CompanyName', 'Vic & ChatGPT'),
+          StringStruct('CompanyName', "Mr. Vic's Multimedia Studio (Victor Ortiz)"),
           StringStruct('FileDescription', 'Compositor'),
-          StringStruct('ProductName', 'Compositor 1.10d funcional'),
+          StringStruct('ProductName', 'Compositor'),
           StringStruct('FileVersion', '1.10d-funcional'),
-          StringStruct('ProductVersion', '0.9b'),
+          StringStruct('ProductVersion', '1.10d-funcional'),
           StringStruct('OriginalFilename', 'Compositor.exe'),
-          StringStruct('InternalName', 'Compositor 0.9b'),
-          StringStruct('LegalCopyright', 'Creado por Vic & ChatGPT'),
-          StringStruct('Comments', 'Vic & ChatGPT'),
-          StringStruct('Authors', 'Vic & ChatGPT')
+          StringStruct('InternalName', 'COMPOSITOR'),
+          StringStruct('LegalCopyright', "Copyright © 2026 Mr. Vic's Multimedia Studio (Victor Ortiz)"),
+          StringStruct('Comments', 'Compositor 1.10d funcional'),
+          StringStruct('Authors', "Mr. Vic's Multimedia Studio (Victor Ortiz)")
         ]
       )
     ]),
