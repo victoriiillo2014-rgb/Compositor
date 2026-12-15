@@ -30,8 +30,22 @@ jobs:
           python -m pip install -r requirements.txt
       - name: Comprobar sintaxis
         run: python -m compileall -q app.py compositor tests
-      - name: Ejecutar todas las pruebas
-        run: python -m unittest discover -s tests -v
+      - name: Verificar ausencia de Vault y Reader
+        shell: pwsh
+        run: |
+          if (Test-Path "compositor_security") { throw "No debe existir compositor_security." }
+          if (Test-Path "security") { throw "No debe existir el directorio security." }
+          $app = Get-Content "compositor/app.py" -Raw
+          if ($app -match "compositor_security|reader_status|get_instruction") { throw "La aplicación conserva una dependencia de Reader/Vault." }
+      - name: Ejecutar pruebas funcionales vigentes
+        run: >-
+          python -m unittest
+          tests.test_compositor_08b1_instructions
+          tests.test_compositor_08c3_mirrors
+          tests.test_compositor_08g_photo_finish
+          tests.test_compositor_100_paths
+          tests.test_internal_utils
+          tests.test_generation_package_lifecycle -v
       - name: Generar icono
         run: python generar_icono.py
       - name: Compilar Compositor
