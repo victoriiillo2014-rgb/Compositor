@@ -1,14 +1,51 @@
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
-from compositor.app import _normalize_mirror_zones
+from compositor._internal.projects.zone_markings import _normalize_mirror_zones, _zone_markings_payload, _read_zone_markings
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "compositor" / "app.py").read_text(encoding="utf-8")
+SELECTOR = (ROOT / "compositor" / "_internal" / "dialogs" / "zone_selection.py").read_text(encoding="utf-8")
+ZONE_HELPERS = (ROOT / "compositor" / "_internal" / "projects" / "zone_markings.py").read_text(encoding="utf-8")
 RULES = (ROOT / "compositor" / "image_instructions.py").read_text(encoding="utf-8")
 
 
 class Compositor08c3MirrorTests(unittest.TestCase):
+    def test_zone_markings_round_trip_preserves_all_categories_and_flags(self):
+        source = SimpleNamespace(
+            contains_mirrors=True,
+            mirror_zones=[{"x": 0.1, "y": 0.2, "w": 0.3, "h": 0.4}],
+            hand_foot_zones=[{"x": 0.2, "y": 0.3, "w": 0.1, "h": 0.15}],
+            interactions_enabled=True,
+            interaction_zones=[{"x": 0.4, "y": 0.5, "w": 0.2, "h": 0.25}],
+        )
+        saved = _zone_markings_payload(source)
+        restored = _read_zone_markings({"zone_markings": saved})
+        self.assertEqual(restored, saved)
+        self.assertTrue(restored["contains_mirrors"])
+        self.assertTrue(restored["interactions_enabled"])
+        self.assertEqual(len(restored["mirror_zones"]), 1)
+        self.assertEqual(len(restored["hand_foot_zones"]), 1)
+        self.assertEqual(len(restored["interaction_zones"]), 1)
+
+    def test_zone_markings_reader_falls_back_to_legacy_top_level_fields(self):
+        legacy = {
+            "zone_markings": {},
+            "contains_mirrors": True,
+            "mirror_zones": [{"x": 0.1, "y": 0.1, "w": 0.2, "h": 0.2}],
+            "hand_foot_zones": [{"x": 0.2, "y": 0.2, "w": 0.2, "h": 0.2}],
+            "interactions_enabled": True,
+            "interaction_zones": [{"x": 0.3, "y": 0.3, "w": 0.2, "h": 0.2}],
+        }
+        restored = _read_zone_markings(legacy)
+        self.assertTrue(restored["contains_mirrors"])
+        self.assertTrue(restored["interactions_enabled"])
+        self.assertEqual(len(restored["mirror_zones"]), 1)
+        self.assertEqual(len(restored["hand_foot_zones"]), 1)
+        self.assertEqual(len(restored["interaction_zones"]), 1)
+
+
     def test_normalize_mirror_zones_keeps_valid_multiple_zones_and_clamps(self):
         zones = _normalize_mirror_zones([
             {"x": 0.1, "y": 0.2, "w": 0.3, "h": 0.4},
@@ -24,15 +61,32 @@ class Compositor08c3MirrorTests(unittest.TestCase):
     def test_background_has_manual_mirror_checkbox_and_selector(self):
         self.assertIn('text="¿Contiene espejos?"', APP)
         self.assertIn('text="Marcar zonas de espejo"', APP)
-        self.assertIn("class MirrorSelectionDialog", APP)
-        self.assertIn("self.zones.append", APP)
-        self.assertIn("def undo(self):", APP)
-        self.assertIn("def clear(self):", APP)
+        self.assertIn("class MirrorSelectionDialog", SELECTOR)
+        self.assertIn("self.zones.append", SELECTOR)
+        self.assertIn("def undo(self):", SELECTOR)
+        self.assertIn("def clear(self):", SELECTOR)
 
     def test_mirror_zones_are_saved_and_restored_in_projects(self):
-        self.assertIn('"contains_mirrors":self.contains_mirrors,"mirror_zones":self.mirror_zones', APP)
-        self.assertIn('_normalize_mirror_zones(data.get("mirror_zones",[]))', APP)
-        self.assertIn('_normalize_mirror_zones(payload.get("mirror_zones",[]))', APP)
+        self.assertIn('zone_markings=_zone_markings_payload(self)', APP)
+        self.assertIn('restored_markings=_read_zone_markings(payload)', APP)
+        self.assertIn('self.mirror_zones=restored_markings["mirror_zones"]', APP)
+
+    def test_all_marked_zones_have_explicit_round_trip_storage(self):
+        for field in ("mirror_zones", "hand_foot_zones", "interaction_zones"):
+            self.assertIn(f'"{field}": _normalize_mirror_zones(getattr(source, "{field}", []))', ZONE_HELPERS)
+            self.assertIn(f'"{field}": _normalize_mirror_zones(nested.get("{field}", payload.get("{field}", [])))', ZONE_HELPERS)
+        self.assertIn('"zone_markings":zone_markings', APP)
+        self.assertIn('nested = payload.get("zone_markings")', ZONE_HELPERS)
+        self.assertIn('nested.get("contains_mirrors"', ZONE_HELPERS)
+        self.assertIn('nested.get("interactions_enabled"', ZONE_HELPERS)
+
+    def test_markings_remain_project_metadata_not_extra_preload_photos(self):
+        # The saved zones are normalized coordinate metadata; no new image asset is introduced.
+        self.assertIn('"zone_markings":zone_markings', APP)
+        self.assertIn('"hand_foot_zones"', APP)
+        self.assertIn('"interaction_zones"', APP)
+        self.assertNotIn('precarga_manos', APP)
+        self.assertNotIn('precarga_interacciones', APP)
 
     def test_prompt_requires_marked_zones_and_provides_ordered_workflow(self):
         self.assertIn("if self.contains_mirrors and not self.mirror_zones:", APP)
