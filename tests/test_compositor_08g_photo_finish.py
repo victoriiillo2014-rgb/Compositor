@@ -4,7 +4,8 @@ from pathlib import Path
 
 class TestPhotoFinishIntegrationInstructions(unittest.TestCase):
     def test_base_photo_finish_is_analyzed_during_initial_scene_analysis(self):
-        text = Path("compositor/image_instructions.py").read_text(encoding="utf-8")
+        from compositor.generation_protocol import GENERATION_PROTOCOL
+        text = GENERATION_PROTOCOL
         self.assertIn("acabado fotográfico real del fondo", text)
         self.assertIn("grano de película o ruido digital", text)
         self.assertIn("profundidad de campo", text)
