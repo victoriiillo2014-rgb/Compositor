@@ -1,0 +1,65 @@
+name: Compositor 1.10d funcional · validación sin Vault
+
+on:
+  push:
+    branches: [compositor-funcional-sin-vault]
+    paths:
+      - "app.py"
+      - "compositor/**"
+      - "tests/**"
+      - "requirements.txt"
+      - "version_info.txt"
+      - "version.json"
+      - ".github/workflows/validate-functional-no-vault.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Comprobar sintaxis
+        run: python -m compileall -q app.py compositor tests
+      - name: Ejecutar todas las pruebas
+        run: python -m unittest discover -s tests -v
+      - name: Generar icono
+        run: python generar_icono.py
+      - name: Compilar Compositor
+        run: >-
+          python -m PyInstaller --noconfirm --clean --onedir --windowed
+          --name Compositor --icon=icono.ico --version-file version_info.txt
+          --add-data "icono.ico;."
+          --add-data "compositor/precarga.gif;compositor"
+          --add-data "version.json;."
+          --collect-all google.genai app.py
+      - name: Preparar ZIP portable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          @"
+          COMPOSITOR 1.10d FUNCIONAL
+
+          Esta reconstrucción parte de la base anterior al primer + e incorpora
+          la evolución funcional posterior de Compositor.
+
+          No incluye Vault, Reader ni módulos de seguridad.
+
+          Descomprime el ZIP completo y ejecuta Compositor.exe.
+          "@ | Set-Content -Path "dist/Compositor/LEEME.txt" -Encoding UTF8
+          Compress-Archive -Path "dist/Compositor/*" -DestinationPath "Compositor-1.10d-funcional-sin-Vault.zip" -Force
+      - name: Publicar artefacto de validación
+        uses: actions/upload-artifact@v4
+        with:
+          name: Compositor-1.10d-funcional-sin-Vault
+          path: Compositor-1.10d-funcional-sin-Vault.zip
+          if-no-files-found: error
