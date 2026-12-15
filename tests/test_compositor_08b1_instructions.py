@@ -4,7 +4,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "compositor" / "app.py").read_text(encoding="utf-8")
-RULES = (ROOT / "compositor" / "image_instructions.py").read_text(encoding="utf-8")
+from compositor.reality_rules import REALITY_RULES
+from compositor.verification_rules import VERIFICATION_RULES
+from compositor.generation_protocol import GENERATION_PROTOCOL
+RULES = "\\n\\n".join((REALITY_RULES, VERIFICATION_RULES, GENERATION_PROTOCOL))
 
 
 class Compositor08b1InstructionTests(unittest.TestCase):
@@ -20,10 +23,10 @@ class Compositor08b1InstructionTests(unittest.TestCase):
         self.assertIn("phase_groups.append(refs[:7])", APP)
         self.assertIn("refs[start:start+7]", APP)
         self.assertIn("if len(phase_files)>10:", APP)
-        self.assertIn("00_INSTRUCCIONES_GENERALES.txt", APP)
-        self.assertIn("01_TEXTO_1_INTEGRIDAD_VISUAL.txt", APP)
-        self.assertIn("02_INSTRUCCIONES_PRINCIPALES_PARTE_01.txt", APP)
-        self.assertIn("INSTRUCCIONES_COMPLEMENTARIAS_PARTE_", APP)
+        self.assertIn("00_REALITY_RULES_ANATOMIA.txt", APP)
+        self.assertIn("01_VERIFICACION_INTEGRIDAD_VISUAL.txt", APP)
+        self.assertIn("02_PROTOCOLO_GENERACION_11_PASOS.txt", APP)
+        self.assertIn("INSTRUCCIONES ESPECÍFICAS DE ESTA PARTE", APP)
 
     def test_every_generation_gets_final_review(self):
         self.assertIn("REVISIÓN FINAL OBLIGATORIA ANTES DE PRESENTAR LA IMAGEN", APP)
