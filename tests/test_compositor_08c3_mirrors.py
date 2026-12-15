@@ -8,7 +8,10 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "compositor" / "app.py").read_text(encoding="utf-8")
 SELECTOR = (ROOT / "compositor" / "_internal" / "dialogs" / "zone_selection.py").read_text(encoding="utf-8")
 ZONE_HELPERS = (ROOT / "compositor" / "_internal" / "projects" / "zone_markings.py").read_text(encoding="utf-8")
-RULES = (ROOT / "compositor" / "image_instructions.py").read_text(encoding="utf-8")
+from compositor.reality_rules import REALITY_RULES
+from compositor.verification_rules import VERIFICATION_RULES
+from compositor.generation_protocol import GENERATION_PROTOCOL
+RULES = "\\n\\n".join((REALITY_RULES, VERIFICATION_RULES, GENERATION_PROTOCOL))
 
 
 class Compositor08c3MirrorTests(unittest.TestCase):
