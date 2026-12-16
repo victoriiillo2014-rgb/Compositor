@@ -11,6 +11,15 @@ on:
       - "version_info.txt"
       - "version.json"
       - ".github/workflows/validate-compositor-112.yml"
+  pull_request:
+    branches: [compositor-1.11e-reglas-ui]
+    paths:
+      - "compositor/**"
+      - "tests/**"
+      - "requirements.txt"
+      - "version_info.txt"
+      - "version.json"
+      - ".github/workflows/validate-compositor-112.yml"
   workflow_dispatch:
 
 permissions:
