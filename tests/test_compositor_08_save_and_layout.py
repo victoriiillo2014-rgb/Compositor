@@ -64,7 +64,7 @@ class Compositor08SaveAndLayoutTests(unittest.TestCase):
 
     def test_composition_capture_includes_grid_and_reference_thumbnails(self):
         from pathlib import Path
-        source = (Path(__file__).resolve().parents[1] / "compositor" / "app.py").read_text(encoding="utf-8")
+        source = (Path(__file__).resolve().parents[1] / "compositor" / "_internal" / "editor" / "composition_window.py").read_text(encoding="utf-8")
         self.assertIn("Capturar el modo Componer completo", source)
         self.assertIn("x,y=self.winfo_rootx(),self.winfo_rooty()", source)
         self.assertIn("w,h=self.winfo_width(),self.winfo_height()", source)
