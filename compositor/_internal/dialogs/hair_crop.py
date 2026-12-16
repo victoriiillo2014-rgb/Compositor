@@ -9,7 +9,9 @@ class HairCropDialog:
     def __init__(self,parent,image,slot_label="referencia",allow_full_image=False):
         self.image=image.copy(); self.result=None; self.scale=min(850/image.width,570/image.height,1.0)
         self.start=None; self.rect=None; self.photo=None; self._pan_origin=None
+        self.closed_by_window=False
         self.win=tk.Toplevel(parent); self.win.title(f"Seleccionar zona de {slot_label}")
+        self.win.protocol("WM_DELETE_WINDOW",self._close_from_titlebar)
         self.win.geometry("1000x760"); self.win.minsize(600,450); self.win.transient(parent)
         try: self.win.state("zoomed")
         except tk.TclError: pass
@@ -33,6 +35,10 @@ class HairCropDialog:
         area.rowconfigure(0,weight=1); area.columnconfigure(0,weight=1)
         self.canvas.bind("<ButtonPress-1>",self.begin); self.canvas.bind("<B1-Motion>",self.drag); self.canvas.bind("<ButtonRelease-1>",self.finish)
         self.draw(); self.win.bind("<Escape>",lambda _e:self.win.destroy()); parent.wait_window(self.win)
+    def _close_from_titlebar(self):
+        self.closed_by_window=True
+        self.win.destroy()
+
     def draw(self):
         w=max(1,int(self.image.width*self.scale)); h=max(1,int(self.image.height*self.scale))
         self.photo=ImageTk.PhotoImage(self.image.resize((w,h),Image.Resampling.LANCZOS))
