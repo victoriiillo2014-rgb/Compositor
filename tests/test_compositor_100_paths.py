@@ -36,6 +36,12 @@ class CompositorPortablePathsTests(unittest.TestCase):
         self.assertIn("output=self.generation_dir", source)
         self.assertNotIn("output=self.compositions_dir", source)
 
+    def test_file_picker_uses_only_supported_images_and_includes_jfif(self):
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[1] / "compositor" / "app.py").read_text(encoding="utf-8")
+        self.assertIn('("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff *.jfif")', source)
+        self.assertNotIn('("Todos los archivos", "*.*")', source)
+
     def test_default_design_save_and_preload_locations_remain_designs(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "Compositor"
