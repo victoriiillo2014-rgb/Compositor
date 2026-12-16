@@ -40,7 +40,7 @@ class CompositionWindow(tk.Frame):
         self.canvas.grid(row=0,column=0,sticky="nsew")
         panel=ttk.Frame(body,padding=7,width=245); panel.grid(row=0,column=1,sticky="ns"); panel.grid_propagate(False)
         ttk.Label(panel,text="PIEZAS DISPONIBLES",font=("Segoe UI",10,"bold")).pack(anchor="w",pady=(0,4))
-        ttk.Label(panel,text="Arrastra la persona (su identidad o pose) o el componente al escenario",wraplength=220,foreground="#64748b").pack(anchor="w",pady=(0,8))
+        ttk.Label(panel,text="Arrastra la persona (sus fotos de identidad) o el componente al escenario",wraplength=220,foreground="#64748b").pack(anchor="w",pady=(0,8))
         self.piece_canvas=tk.Canvas(panel,highlightthickness=0,width=225)
         scroll=ttk.Scrollbar(panel,orient="vertical",command=self.piece_canvas.yview)
         self.piece_canvas.configure(yscrollcommand=scroll.set)
