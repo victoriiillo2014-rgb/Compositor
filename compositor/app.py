@@ -169,9 +169,9 @@ class App(tk.Tk):
                 from datetime import datetime
                 import traceback
                 with log_path.open("a", encoding="utf-8") as log:
-                    log.write(f"[{datetime.now().astimezone().isoformat(timespec='seconds')}] Reader ERROR\\n")
+                    log.write(f"[{datetime.now().astimezone().isoformat(timespec='seconds')}] Reader ERROR\n")
                     log.write("".join(traceback.format_exception(type(exc), exc, exc.__traceback__)))
-                    log.write("\\nRESULTADO: ERROR\\n\\n")
+                    log.write("\nRESULTADO: ERROR\n\n")
             except Exception:
                 pass
             self.module_status_label.configure(text="REVISAR LOG", foreground="#c62828")
