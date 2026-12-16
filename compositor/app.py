@@ -1246,23 +1246,30 @@ class App(tk.Tk):
 
     def choose_person(self,index,kind):
         if kind not in ("identity","identity_alt"): return
-        selected=self._choose_image_paths("Seleccionar fotografía")
-        path=selected[0] if selected else None
-        if not path:return
-        try:
-            image=self._load_reference(path).convert("RGB")
-            caption="identidad principal" if kind=="identity" else "foto alternativa"
-            crop=HairCropDialog(self,image,f"Persona {index+1} · {caption}")
-            if crop.result is None:return
-            self.references_dir.mkdir(parents=True,exist_ok=True)
-            saved=self.references_dir/f"persona_{index+1}_{kind}_{uuid.uuid4().hex[:8]}.webp"
-            crop.result.save(saved,format="WEBP",lossless=True,method=6)
-            self.people[index][kind]=str(saved)
-            self._refresh_person_thumbnails(index)
-            self._refresh_person_traits(index)
-            self._refresh_person_clothing(index)
-            self._refresh_pieces(); self._persist_state()
-        except Exception as exc: messagebox.showerror("No se pudo cargar la fotografía",str(exc),parent=self)
+        while True:
+            selected=self._choose_image_paths("Seleccionar fotografía")
+            path=selected[0] if selected else None
+            if not path:return
+            try:
+                image=self._load_reference(path).convert("RGB")
+                caption="identidad principal" if kind=="identity" else "foto alternativa"
+                crop=HairCropDialog(self,image,f"Persona {index+1} · {caption}")
+                if crop.result is None:
+                    if getattr(crop,"closed_by_window",False):
+                        continue
+                    return
+                self.references_dir.mkdir(parents=True,exist_ok=True)
+                saved=self.references_dir/f"persona_{index+1}_{kind}_{uuid.uuid4().hex[:8]}.webp"
+                crop.result.save(saved,format="WEBP",lossless=True,method=6)
+                self.people[index][kind]=str(saved)
+                self._refresh_person_thumbnails(index)
+                self._refresh_person_traits(index)
+                self._refresh_person_clothing(index)
+                self._refresh_pieces(); self._persist_state()
+                return
+            except Exception as exc:
+                messagebox.showerror("No se pudo cargar la fotografía",str(exc),parent=self)
+                return
 
     def toggle_mirrors(self):
         enabled=bool(self.contains_mirrors_var.get())
@@ -1454,34 +1461,41 @@ class App(tk.Tk):
         if not path:
             selected=self._choose_image_paths("Seleccionar fondo de referencia")
             path=selected[0] if selected else None
-        if not path:return
-        try:
-            image=self._load_reference(path).convert("RGB")
-            crop=HairCropDialog(self,image,"fondo / ambientación",allow_full_image=True)
-            if crop.result is None:return
-            self.resources_dir.mkdir(parents=True,exist_ok=True)
-            saved=self.resources_dir/f"fondo_{uuid.uuid4().hex[:10]}.webp"
-            crop.result.save(saved,format="WEBP",lossless=True,method=6)
-            self.background=str(saved)
-            self.background_traits={key:"" for key,_label in BACKGROUND_TRAIT_LABELS}
-            self.contains_mirrors=False
-            self.mirror_zones=[]
-            self.hand_foot_zones=[]
-            self.interactions_enabled=False
-            self.interaction_zones=[]
-            if hasattr(self,"contains_mirrors_var"): self.contains_mirrors_var.set(False)
-            if hasattr(self,"mirror_zones_button"): self.mirror_zones_button.configure(state="disabled")
-            if hasattr(self,"mirror_zones_status_var"): self.mirror_zones_status_var.set("Sin zonas marcadas")
-            if hasattr(self,"hand_foot_zones_button"): self.hand_foot_zones_button.configure(state="normal")
-            if hasattr(self,"hand_foot_zones_status_var"): self.hand_foot_zones_status_var.set("Sin zonas marcadas")
-            if hasattr(self,"interactions_enabled_var"): self.interactions_enabled_var.set(False)
-            if hasattr(self,"interaction_zones_button"): self.interaction_zones_button.configure(state="disabled")
-            if hasattr(self,"interaction_zones_status_var"): self.interaction_zones_status_var.set("Sin zonas marcadas")
-            self._refresh_background_thumbnail()
-            self.status.configure(text=f"Fondo preparado: {Path(path).name}")
-            self._persist_state()
-        except Exception as exc:
-            messagebox.showerror("No se pudo preparar el fondo",str(exc),parent=self)
+        while path:
+            try:
+                image=self._load_reference(path).convert("RGB")
+                crop=HairCropDialog(self,image,"fondo / ambientación",allow_full_image=True)
+                if crop.result is None:
+                    if getattr(crop,"closed_by_window",False):
+                        selected=self._choose_image_paths("Seleccionar fondo de referencia")
+                        path=selected[0] if selected else None
+                        continue
+                    return
+                self.resources_dir.mkdir(parents=True,exist_ok=True)
+                saved=self.resources_dir/f"fondo_{uuid.uuid4().hex[:10]}.webp"
+                crop.result.save(saved,format="WEBP",lossless=True,method=6)
+                self.background=str(saved)
+                self.background_traits={key:"" for key,_label in BACKGROUND_TRAIT_LABELS}
+                self.contains_mirrors=False
+                self.mirror_zones=[]
+                self.hand_foot_zones=[]
+                self.interactions_enabled=False
+                self.interaction_zones=[]
+                if hasattr(self,"contains_mirrors_var"): self.contains_mirrors_var.set(False)
+                if hasattr(self,"mirror_zones_button"): self.mirror_zones_button.configure(state="disabled")
+                if hasattr(self,"mirror_zones_status_var"): self.mirror_zones_status_var.set("Sin zonas marcadas")
+                if hasattr(self,"hand_foot_zones_button"): self.hand_foot_zones_button.configure(state="normal")
+                if hasattr(self,"hand_foot_zones_status_var"): self.hand_foot_zones_status_var.set("Sin zonas marcadas")
+                if hasattr(self,"interactions_enabled_var"): self.interactions_enabled_var.set(False)
+                if hasattr(self,"interaction_zones_button"): self.interaction_zones_button.configure(state="disabled")
+                if hasattr(self,"interaction_zones_status_var"): self.interaction_zones_status_var.set("Sin zonas marcadas")
+                self._refresh_background_thumbnail()
+                self.status.configure(text=f"Fondo preparado: {Path(path).name}")
+                self._persist_state()
+                return
+            except Exception as exc:
+                messagebox.showerror("No se pudo preparar el fondo",str(exc),parent=self)
+                return
 
     def _refresh_background_thumbnail(self):
         label=getattr(self,"background_thumb",None)
@@ -1499,29 +1513,36 @@ class App(tk.Tk):
     def add_components(self):
         paths=self._choose_image_paths("Añadir componentes",multiple=True)
         for path in paths:
-            name=simpledialog.askstring("Nombre del componente",
-                f"Escribe un nombre reconocible para este elemento:\n{Path(path).name}",
-                initialvalue=Path(path).stem,parent=self)
-            if name is None: continue
-            name=name.strip()
-            if not name:
-                messagebox.showwarning("Nombre obligatorio","El componente necesita un nombre.",parent=self)
-                continue
-            try:
-                image=self._load_reference(path).convert("RGB")
-                crop=HairCropDialog(self,image,f"Componente · {name}")
-                if crop.result is None: continue
-                self.references_dir.mkdir(parents=True,exist_ok=True)
-                saved=self.references_dir/f"componente_{uuid.uuid4().hex[:10]}.webp"
-                crop.result.save(saved,format="WEBP",lossless=True,method=6)
-                path=str(saved)
-            except Exception as exc:
-                messagebox.showerror("No se pudo recortar el componente",str(exc),parent=self)
-                continue
-            piece_id="component_"+uuid.uuid4().hex[:12]
-            self.components.append(path)
-            self.component_ids.append(piece_id)
-            self.component_names[piece_id]=name
+            while path:
+                name=simpledialog.askstring("Nombre del componente",
+                    f"Escribe un nombre reconocible para este elemento:\n{Path(path).name}",
+                    initialvalue=Path(path).stem,parent=self)
+                if name is None: break
+                name=name.strip()
+                if not name:
+                    messagebox.showwarning("Nombre obligatorio","El componente necesita un nombre.",parent=self)
+                    break
+                try:
+                    image=self._load_reference(path).convert("RGB")
+                    crop=HairCropDialog(self,image,f"Componente · {name}")
+                    if crop.result is None:
+                        if getattr(crop,"closed_by_window",False):
+                            selected=self._choose_image_paths("Añadir componente",multiple=False)
+                            path=selected[0] if selected else None
+                            continue
+                        break
+                    self.references_dir.mkdir(parents=True,exist_ok=True)
+                    saved=self.references_dir/f"componente_{uuid.uuid4().hex[:10]}.webp"
+                    crop.result.save(saved,format="WEBP",lossless=True,method=6)
+                    path=str(saved)
+                except Exception as exc:
+                    messagebox.showerror("No se pudo recortar el componente",str(exc),parent=self)
+                    break
+                piece_id="component_"+uuid.uuid4().hex[:12]
+                self.components.append(path)
+                self.component_ids.append(piece_id)
+                self.component_names[piece_id]=name
+                break
         self._refresh_pieces()
 
     def remove_components(self):
