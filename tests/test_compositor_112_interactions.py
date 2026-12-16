@@ -16,7 +16,9 @@ class Compositor112InteractionTests(unittest.TestCase):
         self.assertIn("def _close_from_titlebar(self):", CROP)
         self.assertIn("self.closed_by_window=True", CROP)
         self.assertIn('if getattr(crop,"closed_by_window",False):', APP)
-        self.assertIn("continue", APP[APP.index("def choose_person"):APP.index("def _refresh_person_thumbnails")])
+        start = APP.index("def choose_person")
+        end = APP.index("\\n    def ", start + 5)
+        self.assertIn("continue", APP[start:end])
 
     def test_crop_dialog_supports_wheel_zoom_and_drag_pan(self):
         for binding in (
