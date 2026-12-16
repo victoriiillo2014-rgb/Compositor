@@ -147,7 +147,7 @@ class App(tk.Tk):
 
     def _build(self):
         self._active_screen="main"
-        self.title("Compositor 1.11e funcional")
+        self.title(f"Compositor {APP_VERSION}")
         # El editor sustituye temporalmente la pantalla; al volver, reconstruir
         # las listas de controles evita conservar referencias a widgets destruidos.
         self.person_instruction_vars=[]
@@ -165,6 +165,8 @@ class App(tk.Tk):
         self.rowconfigure(1, weight=3)
         self.rowconfigure(2, weight=0)
         self.rowconfigure(3, weight=2)
+        self.rowconfigure(4, weight=0, minsize=42)
+        self.rowconfigure(5, weight=0)
         bar=ttk.Frame(self,padding=(8,5)); bar.grid(row=0,column=0,sticky="ew")
         workspace=ttk.Frame(self,padding=(8,0,8,2))
         workspace.grid(row=1,column=0,sticky="nsew")
@@ -298,7 +300,12 @@ class App(tk.Tk):
         ttk.Checkbutton(instruction_header,text="Respetar escena y encuadre original",
             variable=self.respect_original_frame_var,command=self._persist_state).pack(side="right")
         self.instructions=tk.Text(lower,height=3,wrap="word"); self.instructions.pack(fill="both",expand=True)
-        row=ttk.Frame(lower); row.pack(anchor="center",pady=3)
+        # Reservar una fila independiente para las acciones principales.
+        # Las fichas de personas crecen al cargar fotos y rasgos; no deben
+        # empujar ni recortar los botones de composición.
+        action_bar=ttk.Frame(self,padding=(8,1))
+        action_bar.grid(row=4,column=0,sticky="ew")
+        row=ttk.Frame(action_bar); row.pack(anchor="center",pady=2)
         self.delete_comp_button=ttk.Button(row,text="Borrar escena",command=self.delete_composition)
         self.compose_button=ttk.Button(row,text="Editar escena" if self.saved_layout else "Crear escena",command=self.open_composition)
         if self.saved_layout: self.delete_comp_button.pack(side="left",padx=(10,4))
@@ -307,7 +314,7 @@ class App(tk.Tk):
         if self._saved_instructions: self.instructions.insert("1.0",self._saved_instructions)
         self.style.set(self._saved_style)
         statusbar=ttk.Frame(self,relief="sunken")
-        statusbar.grid(row=4,column=0,sticky="ew")
+        statusbar.grid(row=5,column=0,sticky="ew")
         statusbar.columnconfigure(0,weight=1)
         self.status=ttk.Label(statusbar,text="Selecciona las referencias y organiza la escena en Composición.",anchor="w",padding=(10,3))
         self.status.grid(row=0,column=0,sticky="ew")
