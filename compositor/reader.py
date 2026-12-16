@@ -59,8 +59,13 @@ def load_modules(log_path: str | Path) -> dict:
             detail = "".join(traceback.format_exception_only(type(exc), exc)).strip()
             records.append((module_name, "ERROR", detail))
 
-    reader_ok = True
-    all_modules_ok = loaded_count == expected_count and all(state == "OK" for _, state, _ in records)
+    reader_module = sys.modules.get(__name__)
+    reader_ok = reader_module is not None and getattr(reader_module, "load_modules", None) is load_modules
+    all_modules_ok = (
+        reader_ok
+        and loaded_count == expected_count
+        and all(state == "OK" for _, state, _ in records)
+    )
     lines = [
         f"[{timestamp}] Reader: {'OK' if reader_ok else 'ERROR'}",
         f"Esperados: {expected_count} | Cargados correctamente: {loaded_count}",
