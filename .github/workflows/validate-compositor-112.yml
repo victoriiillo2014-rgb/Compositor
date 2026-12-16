@@ -1,4 +1,5 @@
 name: Compositor 1.12 · validación
+# Build portable ZIP for user testing.
 
 on:
   push:
