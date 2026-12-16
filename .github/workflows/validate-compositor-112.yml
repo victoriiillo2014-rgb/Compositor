@@ -42,3 +42,16 @@ jobs:
           tests.test_instruction_architecture_111e
           tests.test_module_reader
           tests.test_compositor_112_interactions
+      - name: Compilar ejecutable portable
+        run: >-
+          python -m PyInstaller --noconfirm --clean --onedir --windowed
+          --name Compositor --icon=icono.ico --version-file version_info.txt
+          --add-data "icono.ico;."
+          --add-data "version.json;."
+          --collect-all google.genai app.py
+      - name: Verificar ejecutable generado
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "dist/Compositor/Compositor.exe")) {
+            throw "No se ha generado Compositor.exe."
+          }
