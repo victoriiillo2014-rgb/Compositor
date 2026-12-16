@@ -11,6 +11,10 @@ class ReaderModuleDiagnosticsTests(unittest.TestCase):
         self.assertGreater(len(EXPECTED_MODULES), 0)
         self.assertEqual(len(EXPECTED_MODULES), len(set(EXPECTED_MODULES)))
 
+    def test_dynamic_reader_modules_are_visible_to_pyinstaller(self):
+        app_source = (Path(__file__).resolve().parents[1] / "compositor" / "app.py").read_text(encoding="utf-8")
+        self.assertIn("from compositor import image_instructions as _image_instructions", app_source)
+
     def test_all_expected_modules_load_and_are_logged_individually(self):
         with tempfile.TemporaryDirectory() as temp:
             log_path = Path(temp) / "module_reader.log"
