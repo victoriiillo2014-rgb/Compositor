@@ -1,0 +1,33 @@
+name: Compositor 1.12 · validación
+
+on:
+  push:
+    branches: [compositor-1.12]
+    paths:
+      - "compositor/**"
+      - "tests/**"
+      - "requirements.txt"
+      - "version_info.txt"
+      - "version.json"
+      - ".github/workflows/validate-compositor-112.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Comprobar sintaxis
+        run: python -m compileall -q app.py compositor tests
+      - name: Ejecutar todas las pruebas
+        run: python -m unittest discover -s tests -v
