@@ -22,8 +22,8 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageGrab, ImageOps, ImageTk, ImageSequence
 
-APP_VERSION = "1.11e-funcional"
-IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff"), ("Todos los archivos", "*.*"))
+APP_VERSION = "1.12"
+IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff *.jfif"),)
 PERSON_TRAIT_LABELS = (("makeup", "Maquillaje"), ("footwear", "Calzado"), ("nails", "Uñas"), ("accessories", "Accesorios"))
 BACKGROUND_TRAIT_LABELS = (
     ("architecture", "Arquitectura"), ("walls", "Paredes"), ("floor", "Suelo"),
@@ -50,7 +50,7 @@ class App(tk.Tk):
         self.after(150, self._initialize_app)
 
     def _initialize_app(self):
-        self.title("Compositor 1.11e funcional")
+        self.title("Compositor 1.12")
         self._active_screen="main"
         self._last_generation_package=None
         self._last_generation_phases=[]
@@ -174,30 +174,25 @@ class App(tk.Tk):
         content_frame.grid(row=0,column=0,sticky="nsew")
         content_frame.columnconfigure(0,weight=1)
         content_frame.rowconfigure(0,weight=1)
-        toolbar_style=ttk.Style()
-        toolbar_style.configure("Generate.TButton",font=("Segoe UI",10,"bold"),padding=(12,7))
-        toolbar_style.configure("Toolbar.TButton",font=("Segoe UI",9,"bold"),padding=(8,6))
-        ttk.Button(bar,text="📋 Generar",command=self.generate,style="Generate.TButton").pack(side="left",padx=(2,4),pady=2)
-        ttk.Button(bar,text="🌐 Abrir Gemini",command=lambda:self.open_url("https://gemini.google.com/"),style="Toolbar.TButton").pack(side="left",padx=2,pady=2)
-        ttk.Button(bar,text="🔎 Abrir Google IA",command=lambda:self.open_url("https://www.google.com/webhp?hl=es"),style="Toolbar.TButton").pack(side="left",padx=2,pady=2)
-        ttk.Button(bar,text="🤖 Abrir ChatGPT",command=lambda:self.open_url("https://chatgpt.com/"),style="Toolbar.TButton").pack(side="left",padx=2,pady=2)
-        ttk.Separator(bar,orient="vertical").pack(side="left",fill="y",padx=4,pady=5)
+        ttk.Style().configure("Generate.TButton",font=("Segoe UI",10,"bold"),padding=(10,5))
+        ttk.Button(bar,text="📋 Generar",command=self.generate,style="Generate.TButton").pack(side="left",padx=3)
+        ttk.Button(bar,text="🌐 Abrir Gemini",command=lambda:self.open_url("https://gemini.google.com/")).pack(side="left",padx=3)
+        ttk.Button(bar,text="🤖 Abrir ChatGPT",command=lambda:self.open_url("https://chatgpt.com/")).pack(side="left",padx=3)
+        ttk.Button(bar,text="🔎 Abrir Google IA",command=lambda:self.open_url("https://www.google.com/webhp?hl=es")).pack(side="left",padx=3)
         self.catalogador_button=ttk.Button(
             bar,
             text="Catalogador OK" if self._catalogador_is_linked() else "Catalogador",
-            command=self.configure_catalogador,
-            style="Toolbar.TButton"
+            command=self.configure_catalogador
         )
-        self.catalogador_button.pack(side="left",padx=2,pady=2)
-        ttk.Separator(bar,orient="vertical").pack(side="left",fill="y",padx=4,pady=5)
-        ttk.Button(bar,text="Precargar montaje",command=self.load_project_file,style="Toolbar.TButton").pack(side="left",padx=2,pady=2)
-        ttk.Button(bar,text="Guardar como",command=self.save_project_file,style="Toolbar.TButton").pack(side="left",padx=2,pady=2)
-        ttk.Button(bar,text="Borrar proyecto",command=self.clear_project,style="Toolbar.TButton").pack(side="left",padx=2,pady=2)
-        ttk.Button(bar,text="Ajustes de carpetas",command=self.configure_folders,style="Toolbar.TButton").pack(side="left",padx=2,pady=2)
+        self.catalogador_button.pack(side="left",padx=3)
+        ttk.Button(bar,text="Ajustes de carpetas",command=self.configure_folders).pack(side="left",padx=3)
+        ttk.Button(bar,text="Precargar montaje",command=self.load_project_file).pack(side="left",padx=(10,3))
+        ttk.Button(bar,text="Guardar como",command=self.save_project_file).pack(side="left",padx=3)
+        ttk.Button(bar,text="Borrar proyecto",command=self.clear_project).pack(side="left",padx=3)
         self.style=tk.StringVar(value=self._saved_style)
-        self.style_button=ttk.Button(bar,text="Elegir estilo",command=self.choose_style,style="Toolbar.TButton")
-        self.style_button.pack(side="left",padx=2,pady=2)
-        ttk.Label(bar,text="COMPOSITOR, by VickIA",font=("Segoe UI",14,"bold")).pack(side="right",padx=8)
+        self.style_button=ttk.Button(bar,text="Elegir estilo",command=self.choose_style)
+        self.style_button.pack(side="left",padx=3)
+        ttk.Label(bar,text="COMPOSITOR, by VickIA",font=("Segoe UI",15,"bold")).pack(side="right",padx=8)
         refs=ttk.LabelFrame(content_frame,text="Referencias de la escena",padding=7); refs.grid(row=0,column=0,sticky="nsew",padx=2,pady=3)
         vickia_note=ttk.Label(content_frame,text="«Hago magia, pero no muevo montañas… Cuantas más fotos reales (y de mejor calidad) utilices, más real será el resultado final. Tú ocúpate solo de encajarlas y revisar correctamente todas las opciones para echarme una mano. Yo haré el resto.»",justify="center",anchor="center",font=("Segoe UI",10,"italic"))
         vickia_note.grid(row=1,column=0,sticky="ew",padx=8,pady=(0,0))
@@ -236,12 +231,15 @@ class App(tk.Tk):
         self.background_thumb.pack(fill="both",expand=True,pady=3)
         ttk.Label(bgbox,text="Resolución de referencia").pack(anchor="w")
         self.grid_resolution_var=tk.StringVar(value=self.grid_resolution)
-        ttk.Combobox(bgbox,textvariable=self.grid_resolution_var,state="readonly",values=["640 × 360","1280 × 720","1920 × 1080"],width=15).pack(fill="x",pady=(1,4))
+        resolution_combo=ttk.Combobox(bgbox,textvariable=self.grid_resolution_var,state="readonly",values=["640 × 360","1280 × 720","1920 × 1080"],width=15)
+        resolution_combo.pack(fill="x",pady=(1,4))
+        resolution_combo.bind("<<ComboboxSelected>>",self._on_grid_settings_changed)
         ttk.Label(bgbox,text="Dividir cada dimensión entre").pack(anchor="w")
         self.grid_divisor_var=tk.StringVar(value=str(self.grid_divisor))
-        ttk.Combobox(bgbox,textvariable=self.grid_divisor_var,state="readonly",values=["1","2","3"],width=5).pack(anchor="w",pady=(1,4))
+        divisor_combo=ttk.Combobox(bgbox,textvariable=self.grid_divisor_var,state="readonly",values=["1","2","3"],width=5)
+        divisor_combo.pack(anchor="w",pady=(1,4))
+        divisor_combo.bind("<<ComboboxSelected>>",self._on_grid_settings_changed)
         self.grid_result_label=ttk.Label(bgbox,text=self._grid_description(),foreground="#0b7890",wraplength=180); self.grid_result_label.pack(anchor="w")
-        ttk.Button(bgbox,text="Aplicar cuadrícula",command=self.apply_grid_resolution).pack(fill="x",pady=(5,0))
         for i in range(4):
             box=ttk.LabelFrame(refs,text=f"Persona {i+1}",padding=6); box.grid(row=0,column=i+1,sticky="nsew",padx=4)
             photo_buttons=ttk.Frame(box); photo_buttons.pack(fill="x")
@@ -1103,6 +1101,9 @@ class App(tk.Tk):
         return (max(1,(width+d-1)//d),max(1,(height+d-1)//d))
     def _grid_description(self):
         w,h=self._grid_dimensions(); return f"Resultado: {w} × {h} celdas"
+    def _on_grid_settings_changed(self,_event=None):
+        self.apply_grid_resolution()
+
     def apply_grid_resolution(self):
         try:
             self.grid_resolution=self.grid_resolution_var.get(); self.grid_divisor=int(self.grid_divisor_var.get())
@@ -1110,8 +1111,12 @@ class App(tk.Tk):
         except Exception as exc:
             messagebox.showwarning("Cuadrícula",str(exc),parent=self); return
         w,h=self._grid_dimensions(); self.grid_result_label.configure(text=self._grid_description())
-        self.saved_layout=None; self.compose_button.configure(text="Composición",command=self.open_composition); self.delete_comp_button.pack_forget()
-        self._persist_state(); self.status.configure(text=f"Cuadrícula aplicada: {w} × {h} celdas.")
+        self.saved_layout=None
+        if hasattr(self,"compose_button"):
+            self.compose_button.configure(text="Composición",command=self.open_composition)
+        if hasattr(self,"delete_comp_button"):
+            self.delete_comp_button.pack_forget()
+        self._persist_state(); self.status.configure(text=f"Cuadrícula aplicada automáticamente: {w} × {h} celdas.")
     def _refresh_person_thumbnails(self,index):
         for kind in ("identity","identity_alt"):
             label=getattr(self,f"person_thumb_{index}_{kind}",None)
