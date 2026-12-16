@@ -22,6 +22,15 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageGrab, ImageOps, ImageTk, ImageSequence
 
+# Reader es independiente: si no puede importarse, la aplicación sigue abriendo
+# y muestra un único aviso rojo para consultar el log.
+_READER_LOAD_MODULES = None
+_READER_IMPORT_ERROR = None
+try:
+    from compositor.reader import load_modules as _READER_LOAD_MODULES
+except Exception as exc:
+    _READER_IMPORT_ERROR = exc
+
 APP_VERSION = "1.12"
 IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff *.jfif"),)
 PERSON_TRAIT_LABELS = (("makeup", "Maquillaje"), ("footwear", "Calzado"), ("nails", "Uñas"), ("accessories", "Accesorios"))
@@ -122,11 +131,46 @@ class App(tk.Tk):
         self._load_state()
         self._apply_legacy_path_migrations()
         self._build()
+        self._run_module_diagnostics()
         if self._legacy_path_map: self._persist_state()
         self.protocol("WM_DELETE_WINDOW",self._on_close)
         self.after(120, self._ensure_main_maximized)
         self._startup_loading.close()
         self.deiconify()
+
+    def _run_module_diagnostics(self):
+        """Actualiza el indicador único y deja el detalle completo en el log."""
+        log_path = self._get_app_dir()/"Configuracion"/"Logs"/"module_reader.log"
+        try:
+            if _READER_LOAD_MODULES is None:
+                raise RuntimeError(f"Reader no disponible: {_READER_IMPORT_ERROR}")
+            report = _READER_LOAD_MODULES(log_path)
+            loaded = int(report.get("loaded_count", 0))
+            expected = int(report.get("expected_count", 0))
+            healthy = (
+                bool(report.get("reader_ok"))
+                and bool(report.get("modules_ok"))
+                and expected > 0
+                and loaded == expected
+            )
+            if healthy:
+                self.module_status_label.configure(
+                    text=f"Reader OK · {loaded}/{expected}", foreground="#16803c"
+                )
+            else:
+                self.module_status_label.configure(text="REVISAR LOG", foreground="#c62828")
+        except Exception as exc:
+            try:
+                log_path.parent.mkdir(parents=True, exist_ok=True)
+                from datetime import datetime
+                import traceback
+                with log_path.open("a", encoding="utf-8") as log:
+                    log.write(f"[{datetime.now().astimezone().isoformat(timespec='seconds')}] Reader ERROR\\n")
+                    log.write("".join(traceback.format_exception(type(exc), exc, exc.__traceback__)))
+                    log.write("\\nRESULTADO: ERROR\\n\\n")
+            except Exception:
+                pass
+            self.module_status_label.configure(text="REVISAR LOG", foreground="#c62828")
 
     def _ensure_main_maximized(self):
         try:
@@ -328,8 +372,10 @@ class App(tk.Tk):
                 last_update_text=f"Versión: {APP_VERSION} · Última actualización: "+date_value.strftime("%d/%m/%Y %H:%M")
         except (OSError,ValueError,TypeError):
             pass
+        self.module_status_label=ttk.Label(statusbar,text="Reader: comprobando…",anchor="e",padding=(8,3))
+        self.module_status_label.grid(row=0,column=1,sticky="e")
         self.last_update_label=ttk.Label(statusbar,text=last_update_text,anchor="e",padding=(10,3))
-        self.last_update_label.grid(row=0,column=1,sticky="e")
+        self.last_update_label.grid(row=0,column=2,sticky="e")
 
     @staticmethod
     def _get_app_dir():
