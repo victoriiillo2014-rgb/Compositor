@@ -18,6 +18,9 @@ from compositor._internal.utils.filesystem import safe_design_suffix
 from compositor.reality_rules import REALITY_RULES
 from compositor.verification_rules import VERIFICATION_RULES
 from compositor.generation_protocol import GENERATION_PROTOCOL
+# Importación explícita para que PyInstaller incluya también este módulo,
+# que Reader comprueba mediante importación dinámica.
+from compositor import image_instructions as _image_instructions
 from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageGrab, ImageOps, ImageTk, ImageSequence
