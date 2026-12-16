@@ -67,13 +67,15 @@ jobs:
           }
           Compress-Archive -Path "dist/Compositor/*" -DestinationPath "dist/Compositor-1.12-Windows-portable.zip" -CompressionLevel Optimal
           Get-FileHash "dist/Compositor-1.12-Windows-portable.zip" -Algorithm SHA256 | Format-List
-      - name: Publicar ZIP portable como artefacto descargable
-        uses: actions/upload-artifact@v4
-        with:
-          name: Compositor-1.12-Windows-portable
-          path: dist/Compositor-1.12-Windows-portable.zip
-          if-no-files-found: error
-          retention-days: 14
+      - name: Publicar ZIP como versión preliminar de prueba
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $shortSha = $env:GITHUB_SHA.Substring(0,7)
+          $tag = "v1-12-test-$shortSha"
+          gh release create $tag "dist/Compositor-1.12-Windows-portable.zip" --repo "${{ github.repository }}" --target "$env:GITHUB_SHA" --title "Compositor 1.12 - ZIP de prueba" --notes "Compilación Windows portable de prueba. Validación automática superada; pendiente de pruebas visuales manuales." --prerelease
+
         continue-on-error: true
       - name: Publicar ZIP como versión preliminar de prueba
         shell: pwsh
