@@ -38,6 +38,11 @@ class Compositor112InteractionTests(unittest.TestCase):
         self.assertIn('self.canvas.bind("<ButtonPress-3>",self._pan_begin)', ZONES)
         self.assertIn("Modo inicial: arrastra con el botón izquierdo para mover la fotografía.", ZONES)
 
+    def test_component_panel_fills_free_space_below_person_cards(self):
+        self.assertIn("refs.rowconfigure(1,weight=1)", APP)
+        self.assertIn('comp.grid(row=1,column=1,columnspan=4,sticky="nsew"', APP)
+        self.assertIn('self.instructions.pack(fill="both",expand=True)', APP)
+
     def test_grid_changes_are_applied_automatically_and_invalidate_old_layout(self):
         self.assertIn('resolution_combo.bind("<<ComboboxSelected>>",self._on_grid_settings_changed)', APP)
         self.assertIn('divisor_combo.bind("<<ComboboxSelected>>",self._on_grid_settings_changed)', APP)
