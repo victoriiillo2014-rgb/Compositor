@@ -45,11 +45,16 @@ def load_modules(log_path: str | Path) -> dict:
         try:
             module = importlib.import_module(module_name)
             module_file = getattr(module, "__file__", None)
-            if module_file and Path(module_file).is_file() and module_name in sys.modules:
+            module_spec = getattr(module, "__spec__", None)
+            # En PyInstaller los módulos pueden residir dentro de PYZ y no
+            # tener un archivo físico accesible; su presencia en sys.modules
+            # y su spec son la comprobación válida en modo portable.
+            if module_name in sys.modules and (module_file or module_spec):
                 loaded_count += 1
-                records.append((module_name, "OK", str(module_file)))
+                origin = module_file or getattr(module_spec, "origin", None) or "cargado en memoria"
+                records.append((module_name, "OK", str(origin)))
             else:
-                records.append((module_name, "ERROR", "El módulo no está cargado desde un archivo válido."))
+                records.append((module_name, "ERROR", "El módulo no figura cargado en el intérprete."))
         except Exception as exc:
             detail = "".join(traceback.format_exception_only(type(exc), exc)).strip()
             records.append((module_name, "ERROR", detail))
