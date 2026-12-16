@@ -55,3 +55,12 @@ jobs:
           if (-not (Test-Path "dist/Compositor/Compositor.exe")) {
             throw "No se ha generado Compositor.exe."
           }
+          Compress-Archive -Path "dist/Compositor/*" -DestinationPath "dist/Compositor-1.12-Windows-portable.zip" -CompressionLevel Optimal
+          Get-FileHash "dist/Compositor-1.12-Windows-portable.zip" -Algorithm SHA256 | Format-List
+      - name: Publicar ZIP portable como artefacto descargable
+        uses: actions/upload-artifact@v4
+        with:
+          name: Compositor-1.12-Windows-portable
+          path: dist/Compositor-1.12-Windows-portable.zip
+          if-no-files-found: error
+          retention-days: 14
