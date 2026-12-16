@@ -16,7 +16,7 @@ class HairCropDialog:
         try: self.win.state("zoomed")
         except tk.TclError: pass
         self.win.grab_set()
-        ttk.Label(self.win,text="Amplía con +/− y arrastra para marcar la zona exacta que quieres utilizar.").pack(pady=(10,5))
+        ttk.Label(self.win,text="Rueda: zoom · Botón derecho o rueda pulsada: desplazar · Botón izquierdo: marcar el recorte.").pack(pady=(10,5))
         tools=ttk.Frame(self.win); tools.pack(fill="x",padx=10)
         ttk.Button(tools,text="−",width=4,command=lambda:self.zoom(0.8)).pack(side="left")
         ttk.Button(tools,text="+",width=4,command=lambda:self.zoom(1.25)).pack(side="left",padx=4)
@@ -33,8 +33,21 @@ class HairCropDialog:
         xs.grid(row=1,column=0,sticky="ew"); ys.grid(row=0,column=1,sticky="ns")
         self.canvas.configure(xscrollcommand=xs.set,yscrollcommand=ys.set)
         area.rowconfigure(0,weight=1); area.columnconfigure(0,weight=1)
-        self.canvas.bind("<ButtonPress-1>",self.begin); self.canvas.bind("<B1-Motion>",self.drag); self.canvas.bind("<ButtonRelease-1>",self.finish)
-        self.draw(); self.win.bind("<Escape>",lambda _e:self.win.destroy()); parent.wait_window(self.win)
+        self.canvas.bind("<ButtonPress-1>",self.begin)
+        self.canvas.bind("<B1-Motion>",self.drag)
+        self.canvas.bind("<ButtonRelease-1>",self.finish)
+        self.canvas.bind("<MouseWheel>",self._wheel_zoom)
+        self.canvas.bind("<Button-4>",lambda event:self.zoom_at(1.2,event))
+        self.canvas.bind("<Button-5>",lambda event:self.zoom_at(1/1.2,event))
+        self.canvas.bind("<ButtonPress-2>",self._pan_begin)
+        self.canvas.bind("<B2-Motion>",self._pan_drag)
+        self.canvas.bind("<ButtonRelease-2>",self._pan_end)
+        self.canvas.bind("<ButtonPress-3>",self._pan_begin)
+        self.canvas.bind("<B3-Motion>",self._pan_drag)
+        self.canvas.bind("<ButtonRelease-3>",self._pan_end)
+        self.draw()
+        self.win.bind("<Escape>",lambda _e:self._close_from_titlebar())
+        parent.wait_window(self.win)
     def _close_from_titlebar(self):
         self.closed_by_window=True
         self.win.destroy()
@@ -48,6 +61,38 @@ class HairCropDialog:
         self.scale=min(850/self.image.width,570/self.image.height,1.0); self.draw()
     def zoom(self,factor):
         self.scale=max(.1,min(5.0,self.scale*factor)); self.draw()
+
+    def _wheel_zoom(self,event):
+        self.zoom_at(1.2 if event.delta>0 else 1/1.2,event)
+        return "break"
+
+    def zoom_at(self,factor,event):
+        old_w=max(1,int(self.image.width*self.scale))
+        old_h=max(1,int(self.image.height*self.scale))
+        image_x=self.canvas.canvasx(event.x)/old_w
+        image_y=self.canvas.canvasy(event.y)/old_h
+        self.scale=max(.1,min(5.0,self.scale*factor))
+        self.draw()
+        new_w=max(1,int(self.image.width*self.scale))
+        new_h=max(1,int(self.image.height*self.scale))
+        self.canvas.xview_moveto(max(0,min(1,(image_x*new_w-event.x)/new_w)))
+        self.canvas.yview_moveto(max(0,min(1,(image_y*new_h-event.y)/new_h)))
+
+    def _pan_begin(self,event):
+        self.canvas.scan_mark(event.x,event.y)
+        self._pan_origin=True
+        self.canvas.configure(cursor="fleur")
+        return "break"
+
+    def _pan_drag(self,event):
+        if not self._pan_origin:return "break"
+        self.canvas.scan_dragto(event.x,event.y,gain=1)
+        return "break"
+
+    def _pan_end(self,_event):
+        self._pan_origin=None
+        self.canvas.configure(cursor="")
+        return "break"
     def begin(self,event):
         x,y=self.canvas.canvasx(event.x),self.canvas.canvasy(event.y); self.start=(x,y)
         if self.rect:self.canvas.delete(self.rect)
