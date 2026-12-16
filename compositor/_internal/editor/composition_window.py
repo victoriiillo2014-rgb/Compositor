@@ -13,7 +13,7 @@ class CompositionWindow(tk.Frame):
     def __init__(self, app):
         super().__init__(app)
         self.app=app
-        self.app.title("Compositor")
+        self.app.title(f"Compositor {self.app.app_version}")
         self.columnconfigure(0,weight=1); self.rowconfigure(1,weight=1)
         self.rows=tk.IntVar(value=app._grid_dimensions()[1]); self.cols=tk.IntVar(value=app._grid_dimensions()[0])
         self.grid_preset=tk.StringVar(value=f"{self.cols.get()} × {self.rows.get()}")
@@ -496,7 +496,7 @@ class CompositionWindow(tk.Frame):
 
     def cancel(self):
         self.destroy()
-        self.app.title("Compositor")
+        self.app.title(f"Compositor {self.app.app_version}")
         self.app._build()
 
     def save(self):
@@ -522,7 +522,7 @@ class CompositionWindow(tk.Frame):
         except Exception:
             self.app._last_composition_capture=None
         self.destroy()
-        self.app.title("Compositor")
+        self.app.title(f"Compositor {self.app.app_version}")
         self.app._build()
         self.app._persist_state()
         self.app.status.configure(text=f"Composición guardada: {count} piezas colocadas. Puedes volver a editarla.")
