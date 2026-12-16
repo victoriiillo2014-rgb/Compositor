@@ -977,12 +977,20 @@ class App(tk.Tk):
                     archive.writestr("comentarios_adicionales.txt",payload["additional_comments"])
             temp_path.replace(destination)
             self.status.configure(text=f"Fotomontaje guardado: {Path(destination).name}")
+            # Cerrar el indicador antes de abrir cualquier diálogo modal.
+            # Así el estado de guardado queda visible y la animación no puede
+            # permanecer por encima de la pantalla principal.
+            self._hide_busy()
+            self.update_idletasks()
             messagebox.showinfo("Fotomontaje guardado","El archivo .compositor contiene todas las fotografías y la composición editable.",parent=self)
         except Exception as exc:
             try: temp_path.unlink(missing_ok=True)
             except Exception: pass
+            self._hide_busy()
+            self.update_idletasks()
             messagebox.showerror("No se pudo guardar",str(exc),parent=self)
         finally:
+            # Respaldo también para cancelaciones, errores y salidas inesperadas.
             self._hide_busy()
 
     def load_project_file(self):
