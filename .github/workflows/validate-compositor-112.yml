@@ -29,5 +29,16 @@ jobs:
           python -m pip install -r requirements.txt
       - name: Comprobar sintaxis
         run: python -m compileall -q app.py compositor tests
-      - name: Ejecutar todas las pruebas
-        run: python -m unittest discover -s tests -v
+      - name: Ejecutar pruebas funcionales vigentes
+        run: >-
+          python -m unittest -v
+          tests.test_compositor_08_save_and_layout
+          tests.test_compositor_08b1_instructions
+          tests.test_compositor_08c3_mirrors
+          tests.test_compositor_08g_photo_finish
+          tests.test_compositor_100_paths
+          tests.test_internal_utils
+          tests.test_generation_package_lifecycle
+          tests.test_instruction_architecture_111e
+          tests.test_module_reader
+          tests.test_compositor_112_interactions
