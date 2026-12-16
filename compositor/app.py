@@ -22,8 +22,8 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from PIL import Image, ImageGrab, ImageOps, ImageTk, ImageSequence
 
-APP_VERSION = "1.12"
-IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff *.jfif"),)
+APP_VERSION = "1.11e-funcional"
+IMAGE_TYPES = (("Imágenes compatibles", "*.jpg *.jpeg *.png *.webp *.bmp *.gif *.tif *.tiff"), ("Todos los archivos", "*.*"))
 PERSON_TRAIT_LABELS = (("makeup", "Maquillaje"), ("footwear", "Calzado"), ("nails", "Uñas"), ("accessories", "Accesorios"))
 BACKGROUND_TRAIT_LABELS = (
     ("architecture", "Arquitectura"), ("walls", "Paredes"), ("floor", "Suelo"),
@@ -50,7 +50,7 @@ class App(tk.Tk):
         self.after(150, self._initialize_app)
 
     def _initialize_app(self):
-        self.title("Compositor 1.12")
+        self.title("Compositor 1.11e funcional")
         self._active_screen="main"
         self._last_generation_package=None
         self._last_generation_phases=[]
@@ -147,7 +147,7 @@ class App(tk.Tk):
 
     def _build(self):
         self._active_screen="main"
-        self.title("Compositor 1.12")
+        self.title("Compositor 1.11e funcional")
         # El editor sustituye temporalmente la pantalla; al volver, reconstruir
         # las listas de controles evita conservar referencias a widgets destruidos.
         self.person_instruction_vars=[]
@@ -237,13 +237,11 @@ class App(tk.Tk):
         ttk.Label(bgbox,text="Resolución de referencia").pack(anchor="w")
         self.grid_resolution_var=tk.StringVar(value=self.grid_resolution)
         ttk.Combobox(bgbox,textvariable=self.grid_resolution_var,state="readonly",values=["640 × 360","1280 × 720","1920 × 1080"],width=15).pack(fill="x",pady=(1,4))
-        self.grid_resolution_var.trace_add("write",lambda *_: self._on_grid_setting_changed())
         ttk.Label(bgbox,text="Dividir cada dimensión entre").pack(anchor="w")
         self.grid_divisor_var=tk.StringVar(value=str(self.grid_divisor))
         ttk.Combobox(bgbox,textvariable=self.grid_divisor_var,state="readonly",values=["1","2","3"],width=5).pack(anchor="w",pady=(1,4))
-        self.grid_divisor_var.trace_add("write",lambda *_: self._on_grid_setting_changed())
         self.grid_result_label=ttk.Label(bgbox,text=self._grid_description(),foreground="#0b7890",wraplength=180); self.grid_result_label.pack(anchor="w")
-        
+        ttk.Button(bgbox,text="Aplicar cuadrícula",command=self.apply_grid_resolution).pack(fill="x",pady=(5,0))
         for i in range(4):
             box=ttk.LabelFrame(refs,text=f"Persona {i+1}",padding=6); box.grid(row=0,column=i+1,sticky="nsew",padx=4)
             photo_buttons=ttk.Frame(box); photo_buttons.pack(fill="x")
@@ -299,7 +297,7 @@ class App(tk.Tk):
         instruction_header=ttk.Frame(lower); instruction_header.pack(fill="x")
         ttk.Label(instruction_header,text="Instrucciones adicionales: VickIA y su Scene Creator incluirán lo que apuntes aquí en el paquete que le llegará a tu IA preferida, pero no será la propia VickIA quien tenga que interpretarlo. Guiño, guiño.",wraplength=1150,justify="left").pack(side="left",fill="x",expand=True)
         self.respect_original_frame_var=tk.BooleanVar(value=self._respect_original_frame)
-        ttk.Checkbutton(instruction_header,text="Impedir libertades creativas de la IA",
+        ttk.Checkbutton(instruction_header,text="Respetar escena y encuadre original",
             variable=self.respect_original_frame_var,command=self._persist_state).pack(side="right")
         self.instructions=tk.Text(lower,height=3,wrap="word"); self.instructions.pack(fill="both",expand=True)
         row=ttk.Frame(lower); row.pack(anchor="center",pady=3)
@@ -1105,12 +1103,6 @@ class App(tk.Tk):
         return (max(1,(width+d-1)//d),max(1,(height+d-1)//d))
     def _grid_description(self):
         w,h=self._grid_dimensions(); return f"Resultado: {w} × {h} celdas"
-    def _on_grid_setting_changed(self):
-        """Actualiza la cuadrícula inmediatamente al cambiar resolución o divisor."""
-        if not hasattr(self, "grid_result_label"):
-            return
-        self.apply_grid_resolution()
-
     def apply_grid_resolution(self):
         try:
             self.grid_resolution=self.grid_resolution_var.get(); self.grid_divisor=int(self.grid_divisor_var.get())
@@ -2131,4 +2123,5 @@ class App(tk.Tk):
     def open_url(url):
         import webbrowser
         webbrowser.open(url)
+
 
