@@ -199,6 +199,7 @@ class App(tk.Tk):
         self.person_trait_containers=[]
         self.person_clothing_vars=[]
         self.person_clothing_photo_vars=[]
+        self.person_clothing_photo_combos=[]
         self.person_clothing_photo_boxes=[]
         self.person_clothing_rows=[]
         self._component_thumbs=[]
@@ -314,6 +315,7 @@ class App(tk.Tk):
             clothing_combo=ttk.Combobox(clothing_choice,textvariable=clothing_photo_var,state="readonly",
                 values=("1","2"),width=4)
             clothing_combo.pack(side="left",padx=4)
+            self.person_clothing_photo_combos.append(clothing_combo)
             clothing_combo.bind("<<ComboboxSelected>>",lambda _e:self._persist_state())
             self._refresh_person_clothing(i)
             ttk.Label(box,text="Instrucción para esta persona:",font=("Segoe UI",8)).pack(anchor="w",pady=(4,0))
@@ -1192,6 +1194,15 @@ class App(tk.Tk):
         if index>=len(getattr(self,"person_clothing_photo_boxes",[])): return
         box=self.person_clothing_photo_boxes[index]
         has_identity=bool(self.people[index].get("identity") or self.people[index].get("identity_alt"))
+        available_photos=[
+            str(number) for number,key in ((1,"identity"),(2,"identity_alt"))
+            if self.people[index].get(key)
+        ]
+        combo=self.person_clothing_photo_combos[index]
+        combo.configure(values=tuple(available_photos) or ("1",))
+        current_photo=self.person_clothing_photo_vars[index].get()
+        if available_photos and current_photo not in available_photos:
+            self.person_clothing_photo_vars[index].set(available_photos[0])
         row=self.person_clothing_rows[index]
         if has_identity: row.pack(fill="x",pady=(3,0))
         else: row.pack_forget()
