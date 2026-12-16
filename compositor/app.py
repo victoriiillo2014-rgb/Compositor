@@ -50,6 +50,7 @@ def _default_person_traits():
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
+        self.app_version=APP_VERSION
         self.withdraw()
         self._busy_loading = None
         self._startup_loading = AnimatedLoadingWindow(
