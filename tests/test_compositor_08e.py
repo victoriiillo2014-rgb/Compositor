@@ -43,21 +43,21 @@ class Compositor08eIdentityTests(unittest.TestCase):
 
     def test_global_sequence_has_one_unified_order_of_eleven_steps(self):
         ordered = (
-            "1. ANALIZAR LOS ESPEJOS MARCADOS",
-            "2. ANALIZAR LAS INTERACCIONES MARCADAS",
-            "3. ANALIZAR LA FOTOGRAFÍA COMPLETA",
-            "4. COMPROBAR LOS REFLEJOS ORIGINALES",
-            "5. COMPROBAR LAS INTERACCIONES ORIGINALES",
-            "6. PREPARAR LAS SUSTITUCIONES",
-            "7. ANALIZAR TODAS LAS REFERENCIAS Y DECISIONES",
-            "8. ACTUALIZAR LOS REFLEJOS",
-            "9. RECONSTRUIR LAS INTERACCIONES",
-            "10. INCORPORAR E INTEGRAR LAS PERSONAS",
-            "11. COMPROBACIÓN FINAL CONJUNTA",
+            "1. **Analizar los espejos marcados**",
+            "2. **Analizar las interacciones marcadas**",
+            "3. **Analizar la fotografía completa**",
+            "4. **Comprobar los reflejos originales**",
+            "5. **Comprobar las interacciones originales**",
+            "6. **Preparar las sustituciones**",
+            "7. **Analizar todas las referencias y decisiones**",
+            "8. **Actualizar los reflejos**",
+            "9. **Reconstruir las interacciones**",
+            "10. **Incorporar e integrar las personas**",
+            "11. **Comprobación final conjunta**",
         )
-        positions = [APP.index(item) for item in ordered]
+        positions = [RULES.index(item) for item in ordered]
         self.assertEqual(positions, sorted(positions))
-        self.assertIn("La secuencia global de 11 pasos es la única secuencia de trabajo", APP)
+        self.assertIn("los 11 pasos de «Secuencia global obligatoria de análisis y generación» del documento 00_INSTRUCCIONES_GENERALES.txt", APP)
 
     def test_instruction_documents_share_the_same_unified_sequence(self):
         self.assertIn("## Secuencia global obligatoria de análisis y generación", RULES)
