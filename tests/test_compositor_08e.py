@@ -110,5 +110,11 @@ class Compositor08eIdentityTests(unittest.TestCase):
         self.assertIn("0.9b", VERSION_INFO)
 
 
+    def test_person_target_is_resolved_by_each_canvas_card_position(self):
+        self.assertIn("MAPA DE CORRESPONDENCIA DE PERSONAS", APP)
+        self.assertIn("la ubicación real de cada tarjeta", APP)
+        self.assertIn("PERSONA NUEVA {person_index} — OBJETIVO", APP)
+        self.assertNotIn("FIGURA ORIGINAL {person_index}", APP)
+
 if __name__ == "__main__":
     unittest.main()
