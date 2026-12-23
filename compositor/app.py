@@ -1872,7 +1872,7 @@ class App(tk.Tk):
                 )
                 if phase_index==1:
                     sequence_rules=(
-                        "\n\nOBJETIVO DE ESTA PRIMERA PARTE: crear una única composición final, no un collage. Utiliza la fotografía BASE como escenario; sustituye únicamente las figuras señaladas por las tarjetas PERSONA colocadas y conserva intacto el resto de la escena. Respeta las referencias y decisiones individuales. Aplica íntegramente el protocolo único de 11 pasos del documento general adjunto; espejos e interacciones se resuelven dentro de los pasos que les corresponden, sin procesos paralelos.\n"
+                        "\n\nOBJETIVO DE ESTA PRIMERA PARTE: crear una única composición final, no un collage. Utiliza la fotografía BASE como escenario; sustituye únicamente las figuras señaladas por las tarjetas PERSONA colocadas y conserva intacto el resto de la escena. Respeta las referencias y decisiones individuales.\n"
                         "Elimina únicamente las figuras que van a sustituirse y reconstruye lo que quedaba oculto sin borrar ni alterar mobiliario, herramientas, objetos, decoración, arquitectura, iluminación, sombras, distribución, perspectiva o encuadre. Aplica el estilo elegido sin alterar identidades, decisiones individuales, ubicaciones ni acciones. Devuelve únicamente la composición final."
                     )
                     role_rules=global_sequence_rules+zone_protocol_rules+sequence_rules+role_rules
