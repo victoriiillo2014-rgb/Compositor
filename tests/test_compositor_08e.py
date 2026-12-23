@@ -43,17 +43,17 @@ class Compositor08eIdentityTests(unittest.TestCase):
 
     def test_global_sequence_has_one_unified_order_of_eleven_steps(self):
         ordered = (
-            "1. **Analizar los espejos marcados**",
-            "2. **Analizar las interacciones marcadas**",
-            "3. **Analizar la fotografía completa**",
-            "4. **Comprobar los reflejos originales**",
-            "5. **Comprobar las interacciones originales**",
-            "6. **Preparar las sustituciones**",
-            "7. **Analizar todas las referencias y decisiones**",
-            "8. **Actualizar los reflejos**",
-            "9. **Reconstruir las interacciones**",
-            "10. **Incorporar e integrar las personas**",
-            "11. **Comprobación final conjunta**",
+            "1. **Analizar los espejos marcados:**",
+            "2. **Analizar las interacciones marcadas:**",
+            "3. **Analizar la fotografía completa:**",
+            "4. **Comprobar los reflejos originales:**",
+            "5. **Comprobar las interacciones originales:**",
+            "6. **Preparar las sustituciones:**",
+            "7. **Analizar todas las referencias y decisiones:**",
+            "8. **Actualizar los reflejos:**",
+            "9. **Reconstruir las interacciones:**",
+            "10. **Incorporar e integrar las personas:**",
+            "11. **Comprobación final conjunta:**",
         )
         positions = [RULES.index(item) for item in ordered]
         self.assertEqual(positions, sorted(positions))
