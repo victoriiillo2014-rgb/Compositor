@@ -27,9 +27,9 @@ class Compositor08cTests(unittest.TestCase):
         self.assertIn("Secuencia global obligatoria de análisis y generación", RULES)
         self.assertIn("SECUENCIA GLOBAL OBLIGATORIA", APP)
         self.assertIn("00_INSTRUCCIONES_GENERALES.txt", APP)
-        self.assertIn("1. **Analizar los espejos marcados**", RULES)
-        self.assertIn("2. **Analizar las interacciones marcadas**", RULES)
-        self.assertIn("11. **Comprobación final conjunta**", RULES)
+        self.assertIn("1. **Analizar los espejos marcados:**", RULES)
+        self.assertIn("2. **Analizar las interacciones marcadas:**", RULES)
+        self.assertIn("11. **Comprobación final conjunta:**", RULES)
         self.assertIn("Nunca mezcles rasgos entre personas", APP)
 
     def test_global_priority_controls_and_logic_are_removed(self):
