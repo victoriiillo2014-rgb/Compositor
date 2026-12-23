@@ -8,6 +8,23 @@ from PIL import Image, ImageOps
 
 class PromptMixin:
     @staticmethod
+    def _clean_prompt_text(prompt):
+        """Quita párrafos idénticos repetidos y espacios sobrantes sin reescribir reglas."""
+        normalized = str(prompt or "").replace("\r\n", "\n").strip()
+        paragraphs = []
+        seen = set()
+        for block in normalized.split("\n\n"):
+            block = "\n".join(line.rstrip() for line in block.splitlines()).strip()
+            if not block:
+                continue
+            key = " ".join(block.split()).casefold()
+            if key in seen:
+                continue
+            seen.add(key)
+            paragraphs.append(block)
+        return "\n\n".join(paragraphs)
+
+    @staticmethod
     def _join_bits(pairs):
         """Une «etiqueta: valor» para los selectores que no están en Automático."""
         return "; ".join(f"{label}: {value.lower()}" for label, value in pairs if value and value != AUTO)
@@ -423,8 +440,10 @@ class PromptMixin:
         """Devuelve el mensaje según el estilo elegido (breve o detallado)."""
         self._save_tattoo_location()
         if self.prompt_style_var.get().startswith("Breve"):
-            return self.build_prompt_brief()
-        return self.build_prompt_detailed()
+            prompt, order = self.build_prompt_brief()
+        else:
+            prompt, order = self.build_prompt_detailed()
+        return self._clean_prompt_text(prompt), order
 
 
 
